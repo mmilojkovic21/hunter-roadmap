@@ -163,7 +163,10 @@ provereno u najnovijim zvaničnim izvorima; greške nađene usput ispravljaju se
   (komentar u redu sa `COPY`/`USER` je argument), compose pogl. 36 bez `POSTGRES_USER`/`POSTGRES_DB` (prijava `lib` pada),
   `expose` je samo dokumentacija, postgres:19 (izašao 19. 11. 2026); pogl. 37: sam `UseForwardedHeaders()` ne radi
   (podrazumevano `None` i veruje se samo loopback-u; .NET 10 `KnownIPNetworks`). Zalihe su ispravne.)
-- ⬜ Deo IV: 38, 39 · 40, 41
+- ✅ Deo IV: 38, 39 (paket 1.2.14; workflow iz vodiča i lekcije prošao actionlint, akcije checkout v7, setup-dotnet v6,
+  setup-node v7 i dalje najnovije; health check live/ready uz ugašenu bazu i OTLP u Aspire dashboard pokrenuti;
+  u vodiču nije bilo grešaka)
+- ⬜ Deo IV: 40, 41
 - ⬜ Deo V i VI: 42, 43 · 44–47 · 48, 49
 - ⬜ `vodic-1-osnove-backend.md` … `vodic-5-intervju.md` (pitanja i kartice)
 - ⬜ dopune: uporediti sadržaj sa onim što se traži od full stack .NET inženjera i predložiti nova poglavlja

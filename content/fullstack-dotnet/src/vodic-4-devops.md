@@ -992,7 +992,132 @@ Proxy dešifruje HTTPS i aplikaciji prosleđuje običan HTTP u privatnoj mreži.
 =====
 ---
 id: 38
+subtitle: "pipeline od push-a do servera, GitHub Actions workflow, image sa tagom commit-a, tajne i prava, strategije isporuke, migracije bez zastoja, rollback"
+minutes: 45
 ---
+# 38 CI/CD i isporuka
+
+**CI** (Continuous Integration): svaka izmena se automatski build-uje i testira, pa se greška vidi za nekoliko minuta, a `main` ostaje zelen. **CD**: verzija koja prođe automatski se priprema za isporuku (Continuous Delivery, puštanje je jedan klik) ili se i isporučuje (Continuous Deployment, bez čoveka).
+
+## Pojmovi
+
+### Pipeline
+
+```
+push / PR ──▶ build + testovi ──▶ lint, tipovi ──▶ docker build ──▶ push u registry ──▶ deploy
+              dotnet test           tsc, eslint      tag = commit     GHCR              server povuče image
+              npm test
+```
+
+Ako bilo koji korak padne, ništa posle njega se ne izvršava. **Image se pravi jednom** i isti ide u test i u produkciju; okruženja se razlikuju samo po konfiguraciji (promenljive okruženja, tajne), pogl. 19.
+
+### GitHub Actions workflow
+
+```yaml
+# .github/workflows/ci.yml
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read                      # najmanja prava; posao koji objavljuje image traži više
+
+concurrency:                          # novi push na istu granu otkazuje stari run
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      # Testcontainers radi i ovde: runner ima Docker
+      - run: dotnet test
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci && npm test && npm run build
+        working-directory: web
+
+  image:
+    needs: test                       # tek kad testovi prođu
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write                 # push u GHCR sa GITHUB_TOKEN-om
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          push: true
+          tags: ghcr.io/${{ github.repository }}:${{ github.sha }}
+```
+
+- **`on`:** kad se pokreće (push na `main`, svaki pull request). **`jobs`** rade paralelno, osim kad `needs` zadaje redosled; **`steps`** u jednom poslu idu redom na istoj mašini (runner).
+- **`uses`** poziva gotovu akciju (verzija posle `@`), **`run`** izvršava komandu u shell-u.
+- **`npm ci`** instalira tačno ono što piše u `package-lock.json` (i pada ako lock fajl ne odgovara `package.json`-u); `npm install` u CI-ju može da promeni verzije.
+- **`GITHUB_TOKEN`** pravi GitHub za svaki run i ističe na kraju. Početna prava zavise od podešavanja repoa ili organizacije, a `permissions` u workflow-u ih sužava: ceo workflow dobija samo `contents: read`, a posao koji objavljuje image i `packages: write`.
+- **Tajne** (`secrets.DEPLOY_SSH_KEY`) su šifrovane i maskirane u logovima; nikad u YAML-u. Tajne iz **environment-a** (`environment: production`) dobija samo posao koji ga navodi, uz opciono ručno odobrenje.
+
+### Strategije isporuke
+
+| Strategija | Kako | Zastoj / rizik |
+|---|---|---|
+| Recreate | ugasi staru, pokreni novu | nekoliko sekundi zastoja |
+| Rolling | instance se menjaju jedna po jedna | bez zastoja; treba više instanci |
+| Blue-green | nova verzija paralelno, pa se prebaci saobraćaj | bez zastoja, trenutan povratak; duplo resursa tokom prelaza |
+| Canary | nova verzija prvo za mali procenat korisnika | najmanji rizik; treba dobro merenje grešaka |
+
+### Migracije baze i isporuka bez zastoja
+
+Kad stara i nova verzija rade istovremeno (rolling, blue-green), šema mora da odgovara obema. Zato **expand / contract** (parallel change):
+
+1. **Expand:** dodaj novu kolonu (nullable ili sa podrazumevanom vrednošću); nova verzija piše u obe, stara i dalje radi.
+2. **Migracija podataka:** prepiši stare redove.
+3. **Contract:** u sledećem izdanju, kad stara verzija više ne radi, obriši staru kolonu.
+
+Preimenovanje kolone u jednom koraku ruši staru verziju koja još radi. Pre rizične migracije: backup.
+
+### Rollback
+
+Pokreni **prethodni tag** image-a. Zato se image označava hešom commit-a ili verzijom, ne samo `latest`: tačno se zna šta radi u produkciji, a povratak je jedna komanda. Rollback koda ne vraća bazu: migracije zato moraju biti unazad kompatibilne (expand/contract).
+
+**Infrastructure as Code:** Dockerfile, compose fajlovi i Terraform su u Git-u, pa je infrastruktura ponovljiva i prolazi pregled koda kao i kod (poglavlja C u aplikaciji).
+
+## Dublje
+
+**Ime image-a mora malim slovima.** `ghcr.io/${{ github.repository }}` puca kad vlasnik ili repo imaju veliko slovo (`MojaFirma/App`), jer reference Docker image-a smeju da imaju samo mala slova. `docker/metadata-action` pravi ispravno ime i tagove (`sha`, verzija iz Git taga, `latest` za podrazumevanu granu).
+
+**Akcije kao zavisnosti.** `actions/checkout@v7` je pokazivač koji autor može da pomeri; za strožu bezbednost akcija se zaključava na pun heš commit-a (`@<sha>  # v7.0.1`), a Dependabot je ažurira. Isto važi za tuđe akcije koje dobijaju tajne: one izvršavaju kod u tvom pipeline-u (supply chain, OWASP 2025 A03).
+
+**Brz i pouzdan CI.** Keš paketa (`cache: npm`, NuGet keš), paralelni poslovi, `concurrency` da stari run-ovi ne troše vreme, i stabilni testovi: test koji ponekad padne („flaky”) uči tim da ignoriše crveno, pa se popravlja ili izbacuje odmah. Branch protection traži zelen CI pre merge-a (pogl. 34).
+
+**Migracije u pipeline-u.** Umesto `Migrate()` pri startu svake instance, migracije mogu biti poseban korak pre deploy-a: `dotnet ef migrations script --idempotent` (SQL koji se pregleda) ili `dotnet ef migrations bundle` (izvršni fajl). Tako se migracija izvrši jednom, a greška zaustavi deploy pre nego što nova verzija primi saobraćaj.
+
+## Lab
+
+1. U svom repou napravi `.github/workflows/ci.yml` sa poslom `test` iz lekcije i otvori pull request: vidi proveru na PR-u.
+2. Namerno pokvari jedan test i potvrdi da je PR crven; uključi branch protection koji traži zelen CI.
+3. Dodaj posao `image` koji na `main`-u objavljuje image u GHCR sa tagom commit-a; nađi ga pod Packages.
+4. Proveri workflow alatom `actionlint` (lokalno ili `docker run rhysd/actionlint`).
+5. Na papiru napiši expand/contract plan za preimenovanje kolone `Name` u `Title` kroz dva izdanja.
+6. Lokalno pokreni prethodni tag image-a (`docker run ghcr.io/...:<stari sha>`) i opiši rollback u jednoj rečenici.
+
+**Gotovo je kad:** svaki PR prolazi build i testove automatski, `main` proizvodi image sa tagom commit-a, a znaš kako bi vratio prethodnu verziju bez gubitka podataka.
+
 ## Pitanja sa intervjua
 
 **P: Koja je razlika između CI i CD?**
@@ -1003,6 +1128,15 @@ Ako je svako izdanje image sa tagom verzije ili commit heša, rollback je ponovn
 
 **P: Gde CI čuva tajne (lozinke, ključeve)?**
 U tajnama CI sistema (GitHub Actions secrets, environment secrets), koje se ubacuju kao promenljive okruženja i maskiraju u logovima. Nikad u YAML fajlu ili repozitorijumu.
+
+**P: Zašto se šema baze menja kroz expand/contract, a ne jednim korakom?**
+Tokom isporuke stara i nova verzija rade istovremeno, pa šema mora da odgovara obema. Prvo se doda nova kolona (expand) i nova verzija piše u obe, zatim se prepišu podaci, a stara kolona se briše tek u sledećem izdanju (contract). Preimenovanje u jednom koraku ruši staru verziju koja još radi, a i rollback koda tada ne radi.
+
+**P: Zašto `npm ci`, a ne `npm install` u CI-ju?**
+`npm ci` instalira tačno verzije iz `package-lock.json` i pada ako lock fajl ne odgovara `package.json`-u. `npm install` može da promeni verzije i lock fajl, pa build u CI-ju više nije ono što si testirao lokalno.
+
+**P: Koja prava treba da ima `GITHUB_TOKEN` u workflow-u?**
+Najmanje što treba: `permissions: contents: read` za ceo workflow, a dodatna prava samo poslu kome trebaju (npr. `packages: write` za push image-a u GHCR). Token ističe na kraju run-a, a tajne za deploy idu u environment sa ograničenim pristupom.
 
 ## Test
 
@@ -1040,10 +1174,116 @@ U tajnama CI sistema (GitHub Actions secrets, environment secrets), koje se ubac
 - [ ] Test, deploy, build
 - [ ] Samo deploy
 > Svaki korak se oslanja na prethodni. Ako testovi padnu, nema pakovanja ni deploy-a.
+
+## Izvori
+- [Workflow syntax for GitHub Actions (GitHub Docs)](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
+- [Building and testing .NET (GitHub Docs)](https://docs.github.com/en/actions/tutorials/build-and-test-code/net)
+- [Automatic token authentication (GitHub Docs)](https://docs.github.com/en/actions/how-tos/security-for-github-actions/security-guides/automatic-token-authentication)
+- [Managing environments for deployment (GitHub Docs)](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
+- [Working with the Container registry (GitHub Docs)](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)
+- [GitHub Actions with Docker (Docker Docs)](https://docs.docker.com/build/ci/github-actions/)
+- [docker/metadata-action (GitHub)](https://github.com/docker/metadata-action)
+- [ParallelChange (Martin Fowler)](https://martinfowler.com/bliki/ParallelChange.html)
+- [BlueGreenDeployment (Martin Fowler)](https://martinfowler.com/bliki/BlueGreenDeployment.html)
+- [Applying migrations (Microsoft Learn)](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/applying)
 =====
 ---
 id: 39
+subtitle: "logovi, metrike i tragovi, OpenTelemetry, health check (live i ready), alarmi po simptomima, backup i RPO/RTO, Twelve-Factor"
+minutes: 45
 ---
+# 39 Rad u produkciji
+
+Aplikacija u produkciji radi bez tebe za tastaturom. Kad nešto pukne, jedini svedoci su logovi, metrike i tragovi, a jedini spas je backup koji si probao da vratiš. Ovo poglavlje je o tome da problem vidiš pre korisnika i da ga posle možeš da objasniš.
+
+## Pojmovi
+
+### Observability: logovi, metrike, tragovi
+
+| | Šta je | Alati |
+|---|---|---|
+| Logovi | događaji sa kontekstom (strukturisani) | Seq, Loki, Elastic, Application Insights |
+| Metrike | brojevi kroz vreme (zahtevi/s, greške, latencija, CPU) | Prometheus + Grafana |
+| Tragovi (traces) | put jednog zahteva kroz servise, sa trajanjem svakog dela | OpenTelemetry, Jaeger, Tempo |
+| Alarmi | obavest kad nešto nije u redu | uptime monitor, Grafana alerts |
+
+**Strukturisani log** čuva vrednosti kao polja, ne samo kao tekst:
+
+```csharp
+log.LogInformation("Prodaja {OrderId} za {Amount} RSD", order.Id, order.Total);
+// JSON izlaz: "Message":"Prodaja 42 za 1250 RSD", "State":{"OrderId":42,"Amount":1250,...}
+// i u scope-u "TraceId":"e6332ef0...", pa se svi logovi jednog zahteva nađu zajedno
+```
+
+Šablon sa imenovanim mestima (ne `$"..."` interpolacija) omogućava filtriranje po `OrderId`. U logove ne idu lozinke, tokeni ni lični podaci.
+
+**OpenTelemetry** je otvoren standard za sve tri vrste signala. ASP.NET Core već meri zahteve; OpenTelemetry ih skuplja i šalje (OTLP) u alat po izboru:
+
+```csharp
+// paketi: OpenTelemetry.Extensions.Hosting, OpenTelemetry.Instrumentation.AspNetCore,
+// OpenTelemetry.Exporter.OpenTelemetryProtocol; adresa iz OTEL_EXPORTER_OTLP_ENDPOINT
+builder.Services.AddOpenTelemetry()
+    .WithTracing(t => t.AddAspNetCoreInstrumentation().AddOtlpExporter())
+    .WithMetrics(m => m.AddAspNetCoreInstrumentation().AddOtlpExporter());
+```
+
+### Health check
+
+```csharp
+builder.Services.AddHealthChecks()
+    .AddCheck("self", () => HealthCheckResult.Healthy(), tags: ["live"])
+    .AddCheck<DatabaseHealthCheck>("db", tags: ["ready"]);   // otvori vezu, "select 1"
+
+app.MapHealthChecks("/health/live",  new() { Predicate = c => c.Tags.Contains("live") });
+app.MapHealthChecks("/health/ready", new() { Predicate = c => c.Tags.Contains("ready") });
+```
+
+Odgovor je `Healthy` (200) ili `Unhealthy` (503). Koriste ga Docker (healthcheck), load balancer, Kubernetes i uptime monitor.
+
+| Provera | Pitanje | Kad padne |
+|---|---|---|
+| liveness | da li proces radi? | restart |
+| readiness | da li može da prima saobraćaj (baza dostupna, start završen)? | bez saobraćaja dok se ne vrati, bez restarta |
+| startup (Kubernetes) | da li je spor start završen? | liveness i readiness čekaju |
+
+Kad baza padne, ready vraća 503, a live i dalje 200. Da je baza u liveness proveri, pad baze bi restartovao sve instance, a restart ne popravlja bazu.
+
+### Alarmi
+
+Alarmira se **simptom koji oseća korisnik** (mnogo 5xx odgovora, p95 latencija iznad praga, sajt ne odgovara spolja), ne svaki uzrok (CPU 80%). Svaki alarm treba da traži reakciju čoveka; previše alarma i ljudi ih ignorišu. Google SRE meri četiri „zlatna signala”: latencija, saobraćaj, greške, zasićenost.
+
+### Backup
+
+- Redovno i automatski (cron, `pg_dump`), van servera i kod drugog provajdera. Pravilo **3-2-1**: tri kopije, na dva različita medija, jedna van lokacije.
+- **Proveren:** backup koji nikad nije vraćen je samo nada. Povratak se proba pre prvog pravog korisnika i povremeno posle, na odvojenu bazu.
+- **RPO** (Recovery Point Objective): koliko podataka smeš da izgubiš (backup jednom dnevno = do dan rada). **RTO** (Recovery Time Objective): koliko dugo smeš da budeš nedostupan.
+- Šifrovani podaci se ne mogu vratiti bez ključeva (npr. Data Protection ključevi u ASP.NET Core-u), pa se i ključevi čuvaju, odvojeno i pažljivo.
+
+### The Twelve-Factor App
+
+Principi za aplikacije u oblaku: jedan kod u verzionisanju, eksplicitne zavisnosti, **konfiguracija u okruženju**, spoljni servisi (baza, email) kao zamenljivi resursi, odvojeni build/release/run, **procesi bez stanja** (stanje u bazi), port binding, skaliranje procesima, **brz start i uredno gašenje**, razvoj i produkcija što sličniji, **logovi kao tok na izlaz** (stdout; skuplja ih platforma), administrativni zadaci kao jednokratni procesi.
+
+## Dublje
+
+**Trace ID povezuje sve.** Kad zahtev prolazi kroz API, bazu i drugi servis, svi delovi dele isti trace ID (W3C `traceparent` zaglavlje prenosi ga preko HTTP-a). Taj ID u odgovoru greške (ProblemDetails `traceId`, pogl. 11) i u logovima znači da korisnikova prijava „pukla mi je prodaja u 14:32” postaje jedan upit u alatu za logove.
+
+**Lokalno bez oblaka.** Aspire dashboard (`mcr.microsoft.com/dotnet/aspire-dashboard`) prima OTLP i prikazuje logove, metrike i tragove u browseru; za razvoj je dovoljan jedan kontejner. U produkciji isto šalje OTLP u Grafana stack, Application Insights ili drugi alat, bez izmene koda.
+
+**Health check ne sme da bude skup.** Poziva se na svakih nekoliko sekundi sa više mesta. Provera baze je jedan `select 1` sa kratkim timeout-om, ne pravi upit nad tabelama. Javni endpoint vraća samo status, bez detalja o greškama (otkrivaju infrastrukturu).
+
+**Incident i postmortem.** Prvo vrati uslugu (rollback, pogl. 38), pa traži uzrok. Posle incidenta: kratak zapis bez traženja krivca (šta se desilo, vremenska linija, uzrok, šta menjamo da se ne ponovi). Na intervjuu je dobra priča „kako sam pronašao problem u produkciji” sa konkretnim alatom i brojem.
+
+## Lab
+
+1. U ASP.NET Core aplikaciji uključi JSON logove (`builder.Logging.AddJsonConsole(o => o.IncludeScopes = true)`), zapiši log sa dva imenovana polja i nađi polja i `TraceId` u izlazu.
+2. Dodaj `/health/live` i `/health/ready` sa proverom baze; ugasi bazu (`docker stop`) i potvrdi: live 200, ready 503; upali bazu i vidi povratak.
+3. Pokreni Aspire dashboard u Docker-u, dodaj OpenTelemetry sa OTLP exporterom i pogledaj trag jednog zahteva.
+4. Napiši skriptu za `pg_dump` sa vremenom u imenu, pa backup **vrati** u novu bazu i prebroj redove.
+5. Za svoj projekat zapiši RPO i RTO i kako ih tvoj backup ispunjava.
+6. Prođi kroz 12 faktora i za svaki napiši da li ga tvoja aplikacija ispunjava.
+
+**Gotovo je kad:** iz logova nalaziš sve zapise jednog zahteva, health check razlikuje „proces radi” od „spreman za saobraćaj”, a backup si bar jednom vratio.
+
 ## Pitanja sa intervjua
 
 **P: Šta su strukturisani logovi i zašto su bolji?**
@@ -1054,6 +1294,15 @@ Liveness odgovara „da li je proces živ” (ako ne, restartuj ga). Readiness o
 
 **P: Kako znaš da backup radi?**
 Tek kad ga vratiš. Backup se automatski pravi i čuva van servera, a povremeno se vraća na odvojenu bazu i proverava. Backup koji nikad nije vraćen je samo nada.
+
+**P: Zašto provera baze ne ide u liveness?**
+Liveness odlučuje o restartu. Kad baza padne, restart aplikacije je ne popravlja, a sve instance bi se restartovale u krug. Baza ide u readiness: instanca privremeno ne dobija saobraćaj (503 na `/health/ready`), a liveness i dalje vraća 200.
+
+**P: Šta su logovi, metrike i tragovi i kad koristiš koje?**
+Metrike (brojevi kroz vreme) pokazuju da nešto nije u redu i pokreću alarm. Tragovi pokazuju gde u zahtevu se gubi vreme ili nastaje greška. Logovi daju detalje jednog događaja. OpenTelemetry skuplja sva tri i povezuje ih trace ID-jem.
+
+**P: Šta su RPO i RTO?**
+RPO: koliko podataka smeš da izgubiš (backup jednom dnevno znači do dan rada). RTO: koliko dugo smeš da budeš nedostupan dok se sistem ne vrati. Oba određuju koliko često se pravi backup i koliko brzo mora da se vrati, a proverava ih tek proba vraćanja.
 
 ## Test
 
@@ -1091,6 +1340,15 @@ Tek kad ga vratiš. Backup se automatski pravi i čuva van servera, a povremeno 
 - [x] Lozinke, tokene i pune brojeve kartica
 - [ ] Statusni kod odgovora
 > Logovi se čuvaju dugo i čita ih više ljudi. Osetljivi podaci u logu su curenje podataka.
+
+## Izvori
+- [Health checks in ASP.NET Core (Microsoft Learn)](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/health-checks)
+- [.NET observability with OpenTelemetry (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/observability-with-otel)
+- [Logging in .NET (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/core/extensions/logging)
+- [OpenTelemetry .NET (opentelemetry.io)](https://opentelemetry.io/docs/languages/dotnet/)
+- [Liveness, Readiness, and Startup Probes (Kubernetes)](https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/)
+- [Monitoring Distributed Systems (Google SRE Book)](https://sre.google/sre-book/monitoring-distributed-systems/)
+- [The Twelve-Factor App](https://12factor.net/)
 =====
 ---
 id: 41
