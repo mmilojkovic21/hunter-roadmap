@@ -61,6 +61,7 @@ public sealed class HunterApiFactory : WebApplicationFactory<Program>, IAsyncLif
         await db.TestAttempts.IgnoreQueryFilters().ExecuteDeleteAsync();
         await db.Settings.IgnoreQueryFilters().ExecuteDeleteAsync();
         await db.CardRatings.IgnoreQueryFilters().ExecuteDeleteAsync();
+        await db.StarStories.IgnoreQueryFilters().ExecuteDeleteAsync();
         await db.Packs.Where(p => p.Id != SeedPackId).ExecuteDeleteAsync();
         await db.Users.Where(u => u.Email != AdminEmail).ExecuteDeleteAsync();
     }

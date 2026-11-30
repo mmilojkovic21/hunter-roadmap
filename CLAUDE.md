@@ -277,7 +277,9 @@ Dogovorene odluke: Sistem 2.0 izgled prvi (stranice Prijava/Registracija i arena
    `DailyQuestTaskView.Step` je null za arenu; XP dodeljuje `ProgressService.ArenaRatedAsync` iz endpoint-a (arena ne zavisi od ProgressService).)
    Novi tip zadatka „Ponovi N kartica” kad ih ima na redu (`DailyQuestRules`). XP za ponavljanje
    (npr. 5 po kartici, dnevni limit), pravilo u Core-u sa testovima.
-8. **STAR priča.** Forma S/T/A/R sačuvana u bazi; prikaz u areni (kao na kanvasu) i u simulaciji. Popunjava se uz poglavlje 43.
+8. ✅ **STAR priča.** (`StarStory` (više priča po korisniku, migracija `AddStarStories`), `/api/stories` GET/POST/PUT/DELETE sa
+   validacijom u `Endpoints.cs`, `components/StarStories.tsx` u areni; `StoryTests.cs` (3), E2E u `arena.e2e.ts`.)
+   Forma S/T/A/R sačuvana u bazi; prikaz u areni (kao na kanvasu) i u simulaciji. Popunjava se uz poglavlje 43.
 9. **Simulacija intervjua.** 45 min sa tajmerom: 10 kartica iz svih oblasti (bira server, prednost slabijim), jedan zadatak na tabli,
    STAR priča; samoocenjivanje; izveštaj po oblastima se čuva (napredak kroz vreme). Ulazna animacija iz postojećeg sistema animacija.
 10. **Sadržaj: zadaci na tabli.** 10–15 SQL i algoritamskih zadataka sa rešenjem i objašnjenjem, u `vodic-*.md` formatu sa istom proverom.

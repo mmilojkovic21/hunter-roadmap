@@ -147,6 +147,36 @@ public static class Endpoints
             return TypedResults.Ok(new RateCardResult(r.Key, r.IntervalDays, r.DueOn, xp));
         });
 
+        // ---------- STAR stories ----------
+        // Personal answers to "tell me about a time when..." (guide, ch. 43); per user through the query filter.
+        api.MapGet("/stories", async (HunterDb db, CancellationToken ct) =>
+            (await db.StarStories.AsNoTracking().OrderByDescending(x => x.UpdatedAt).ToListAsync(ct)).Select(ToView).ToList());
+
+        api.MapPost("/stories", async Task<Results<Created<StarStoryView>, ValidationProblem>> (
+            SaveStarStoryRequest body, HunterDb db, TimeProvider clock, CancellationToken ct) =>
+        {
+            if (ValidateStory(body) is { } errors) return TypedResults.ValidationProblem(errors);
+            var story = new StarStory { Title = "" };
+            Apply(story, body, clock);
+            db.StarStories.Add(story);
+            await db.SaveChangesAsync(ct);
+            return TypedResults.Created($"/api/stories/{story.Id}", ToView(story));
+        });
+
+        api.MapPut("/stories/{id:long}", async Task<Results<Ok<StarStoryView>, NotFound, ValidationProblem>> (
+            long id, SaveStarStoryRequest body, HunterDb db, TimeProvider clock, CancellationToken ct) =>
+        {
+            if (ValidateStory(body) is { } errors) return TypedResults.ValidationProblem(errors);
+            // Another user's story is "not found": the query filter hides it, so there is nothing to tell apart.
+            if (await db.StarStories.FirstOrDefaultAsync(x => x.Id == id, ct) is not { } story) return TypedResults.NotFound();
+            Apply(story, body, clock);
+            await db.SaveChangesAsync(ct);
+            return TypedResults.Ok(ToView(story));
+        });
+
+        api.MapDelete("/stories/{id:long}", async Task<Results<NoContent, NotFound>> (long id, HunterDb db, CancellationToken ct) =>
+            await db.StarStories.Where(x => x.Id == id).ExecuteDeleteAsync(ct) > 0 ? TypedResults.NoContent() : TypedResults.NotFound());
+
         // ---------- settings ----------
         api.MapGet("/settings", async (HunterDb db, CancellationToken ct) =>
         {
@@ -168,5 +198,28 @@ public static class Endpoints
             await db.SaveChangesAsync(ct);
             return TypedResults.Ok(new SettingsView(s.ActivePackId, s.Theme, s.Glow, s.ReduceMotion, s.DailyGoalMinutes, s.PenaltyEnabled, s.ScanLines));
         });
+    }
+
+    private static StarStoryView ToView(StarStory s) => new(s.Id, s.Title, s.Situation, s.Task, s.Action, s.Result, s.UpdatedAt);
+
+    private static void Apply(StarStory story, SaveStarStoryRequest body, TimeProvider clock)
+    {
+        story.Title = body.Title!.Trim();
+        story.Situation = body.Situation?.Trim() ?? "";
+        story.Task = body.Task?.Trim() ?? "";
+        story.Action = body.Action?.Trim() ?? "";
+        story.Result = body.Result?.Trim() ?? "";
+        story.UpdatedAt = clock.GetUtcNow();
+    }
+
+    /// <summary>Title is required; every part has a length limit (the messages are shown in the UI, so they are Serbian).</summary>
+    private static Dictionary<string, string[]>? ValidateStory(SaveStarStoryRequest b)
+    {
+        var errors = new Dictionary<string, string[]>();
+        if (string.IsNullOrWhiteSpace(b.Title)) errors["title"] = ["Naslov priče je obavezan."];
+        else if (b.Title.Trim().Length > StarStory.TitleMax) errors["title"] = [$"Naslov može imati najviše {StarStory.TitleMax} znakova."];
+        foreach (var (field, value) in new[] { ("situation", b.Situation), ("task", b.Task), ("action", b.Action), ("result", b.Result) })
+            if (value?.Trim().Length > StarStory.PartMax) errors[field] = [$"Najviše {StarStory.PartMax} znakova."];
+        return errors.Count > 0 ? errors : null;
     }
 }

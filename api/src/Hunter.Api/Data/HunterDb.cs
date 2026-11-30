@@ -174,6 +174,25 @@ public class CardRatingEntry : IUserOwned
     public DateTimeOffset RatedAt { get; set; }
 }
 
+/// <summary>
+/// STAR priča za pitanja o iskustvu (faza 3, stavka 8; vodič, pogl. 43): Situacija, Zadatak, Akcija, Rezultat.
+/// Lična je (po korisniku), ne zavisi od paketa, a koristi je i simulacija intervjua.
+/// </summary>
+public class StarStory : IUserOwned
+{
+    public const int TitleMax = 120;
+    public const int PartMax = 2000;
+
+    public long Id { get; set; }
+    public string UserId { get; set; } = "";
+    public required string Title { get; set; }
+    public string Situation { get; set; } = "";
+    public string Task { get; set; } = "";
+    public string Action { get; set; } = "";
+    public string Result { get; set; } = "";
+    public DateTimeOffset UpdatedAt { get; set; }
+}
+
 /// <summary>Podešavanja jednog korisnika (jedan red po korisniku); nastaju pri prvom čitanju.</summary>
 public class UserSettings : IUserOwned
 {
@@ -211,6 +230,7 @@ public class HunterDb(DbContextOptions<HunterDb> options, ICurrentUser currentUs
     public DbSet<RegionClear> RegionClears => Set<RegionClear>();
     public DbSet<PenaltySkip> PenaltySkips => Set<PenaltySkip>();
     public DbSet<CardRatingEntry> CardRatings => Set<CardRatingEntry>();
+    public DbSet<StarStory> StarStories => Set<StarStory>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -246,6 +266,11 @@ public class HunterDb(DbContextOptions<HunterDb> options, ICurrentUser currentUs
         b.Entity<RegionClear>(e => e.HasIndex(x => new { x.UserId, x.PackId, x.RegionCode }).IsUnique());
         b.Entity<PenaltySkip>(e => e.HasIndex(x => new { x.UserId, x.PackId, x.Day }).IsUnique());
         b.Entity<UserSettings>().HasKey(x => x.UserId);
+        b.Entity<StarStory>(e =>
+        {
+            e.Property(x => x.Title).HasMaxLength(StarStory.TitleMax);
+            e.HasIndex(x => x.UserId);
+        });
         b.Entity<CardRatingEntry>(e =>
         {
             e.ToTable("CardRatings");
@@ -264,6 +289,7 @@ public class HunterDb(DbContextOptions<HunterDb> options, ICurrentUser currentUs
         b.Entity<StatPoint>().HasQueryFilter(x => x.UserId == CurrentUserId);
         b.Entity<UserSettings>().HasQueryFilter(x => x.UserId == CurrentUserId);
         b.Entity<CardRatingEntry>().HasQueryFilter(x => x.UserId == CurrentUserId);
+        b.Entity<StarStory>().HasQueryFilter(x => x.UserId == CurrentUserId);
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)

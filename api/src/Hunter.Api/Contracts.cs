@@ -116,3 +116,9 @@ public sealed record RateCardRequest(CardRating Rating);
 
 /// <summary>Novo stanje kartice posle ocene: interval i dan kada se ponovo pojavljuje.</summary>
 public sealed record RateCardResult(string Key, int IntervalDays, DateOnly DueOn, XpResult Xp);
+
+// ---------- STAR priče (faza 3, stavka 8) ----------
+
+public sealed record StarStoryView(long Id, string Title, string Situation, string Task, string Action, string Result, DateTimeOffset UpdatedAt);
+
+public sealed record SaveStarStoryRequest(string? Title, string? Situation, string? Task, string? Action, string? Result);

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type ArenaCard, type CardRating } from "../api";
 import { ErrorBox, Loading } from "../components/common";
 import { InlineText } from "../components/InlineText";
+import { StarStories } from "../components/StarStories";
 import { Window } from "../components/Window";
 
 const RATINGS: { rating: CardRating; key: string; label: string; next: string }[] = [
@@ -156,6 +157,8 @@ export function ArenaPage() {
           </ul>
         </Window>
       </div>
+
+      <StarStories />
     </div>
   );
 }

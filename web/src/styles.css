@@ -506,3 +506,21 @@ h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: 0.02em; }
 .arena-bar span { display: block; height: 100%; box-shadow: 0 0 8px currentColor; transition: width 0.4s ease; }
 .arena-bar-sub { font-size: 12px; color: var(--muted-2); }
 [data-motion="reduce"] .arena-answer, [data-motion="reduce"] .arena-bar span { animation: none; transition: none; }
+
+/* ---------- STAR priče (faza 3) ---------- */
+.stories-lead { margin: 0 0 16px; line-height: 1.55; }
+.story-form { display: flex; flex-direction: column; gap: 14px; margin-bottom: 18px; }
+.field textarea { padding: 10px 12px; border: 1px solid rgba(var(--accent-rgb), 0.35); background: rgba(var(--glass-rgb), 0.6); color: var(--bright); font: inherit; font-size: 15px; line-height: 1.5; resize: vertical; }
+.field textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--accent); }
+.story-letter { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 4px; border: 1px solid var(--label); font-family: var(--display); font-weight: 700; color: var(--label); }
+.story-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.story-list { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.story-list details { border: 1px solid rgba(var(--accent-rgb), 0.25); background: rgba(var(--glass-rgb), 0.45); }
+.story-list summary { min-height: 44px; display: flex; align-items: center; padding: 0 14px; cursor: pointer; font-family: var(--display); font-weight: 700; font-size: 17px; color: var(--bright); }
+.story-list summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.story-list details[open] { padding-bottom: 14px; }
+.story-list details[open] .story-actions { padding: 0 14px; }
+.story-parts { margin: 0; padding: 4px 14px 12px; display: flex; flex-direction: column; gap: 10px; }
+.story-parts dt { display: flex; align-items: center; font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--label); }
+.story-parts dd { margin: 4px 0 0; line-height: 1.55; color: #dce3f2; white-space: pre-line; }
+.btn.story-delete { border-color: #ff6b81; color: #ffb3c1; }

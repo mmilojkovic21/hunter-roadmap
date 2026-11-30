@@ -37,3 +37,31 @@ test("arena: filter po oblasti i trake spremnosti", async ({ page }) => {
   await expect(second).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("progressbar").first()).toHaveAttribute("aria-valuemin", "0");
 });
+
+test("STAR priča: nova, izmena i brisanje; kucanje „1” u polju ne ocenjuje karticu", async ({ page }) => {
+  await page.goto("/arena");
+  const stories = page.getByRole("region", { name: "STAR priče" });
+  await stories.getByRole("button", { name: "Nova priča" }).click();
+  await stories.getByLabel("Naslov").fill("Duplirani webhook-ovi");
+  await stories.getByLabel(/Situacija/).fill("Prodavnica šalje isti događaj 1 ili više puta.");
+  await stories.getByLabel(/Akcija/).fill("Obrada po razlici.");
+  await expect(page.getByRole("region", { name: "Odgovor" })).toHaveCount(0);   // „1” i razmaci nisu bili prečice
+  await stories.getByRole("button", { name: "Sačuvaj priču" }).click();
+
+  const summary = stories.getByText("Duplirani webhook-ovi");
+  await expect(summary).toBeVisible();
+  await summary.click();
+  await expect(stories).toContainText("Obrada po razlici.");
+
+  await stories.getByRole("button", { name: "Izmeni" }).click();
+  await stories.getByLabel(/Rezultat/).fill("Duplikati ne menjaju stanje.");
+  await stories.getByRole("button", { name: "Sačuvaj priču" }).click();
+  // Priča ostaje otvorena posle čuvanja (isti <details>), pa se otvara samo ako je zatvorena.
+  const details = stories.locator("details").first();
+  if (!(await details.evaluate((d) => (d as HTMLDetailsElement).open))) await stories.getByText("Duplirani webhook-ovi").click();
+  await expect(stories).toContainText("Duplikati ne menjaju stanje.");
+
+  await stories.getByRole("button", { name: "Obriši" }).click();
+  await stories.getByRole("button", { name: "Potvrdi brisanje" }).click();
+  await expect(stories).toContainText("Još nema priča.");
+});

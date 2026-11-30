@@ -66,6 +66,10 @@ export interface ArenaArea { key: string; name: string; color: string; cards: nu
 export interface ArenaView { area: string | null; queue: ArenaCard[]; dueCount: number; newCount: number; ratedToday: number; areas: ArenaArea[] }
 export interface RateCardResult { key: string; intervalDays: number; dueOn: string; xp: XpResult }
 
+// ---------- STAR priče (Contracts.cs: StarStoryView, SaveStarStoryRequest) ----------
+export interface StarStory { id: number; title: string; situation: string; task: string; action: string; result: string; updatedAt: string }
+export type StarStoryInput = Pick<StarStory, "title" | "situation" | "task" | "action" | "result">;
+
 /** Prijavljeni korisnik (MeView); isAdmin dozvoljava upload paketa. */
 export interface Me { email: string; isAdmin: boolean }
 export interface AntiforgeryView { token: string }
@@ -126,6 +130,10 @@ export const api = {
   arena: (area: string | null) => request<ArenaView>(area ? `/arena?area=${encodeURIComponent(area)}` : "/arena"),
   rateCard: (key: string, rating: CardRating) =>
     request<RateCardResult>(`/arena/cards/${encodeURIComponent(key)}/rate`, json("POST", { rating })),
+  stories: () => request<StarStory[]>("/stories"),
+  createStory: (s: StarStoryInput) => request<StarStory>("/stories", json("POST", s)),
+  updateStory: (id: number, s: StarStoryInput) => request<StarStory>(`/stories/${id}`, json("PUT", s)),
+  deleteStory: (id: number) => request<void>(`/stories/${id}`, { method: "DELETE" }),
   // Nalozi: Identity API na /api/auth; useCookies=true postavlja HttpOnly kolačić umesto tokena u odgovoru.
   me: () => request<Me>("/auth/me"),
   login: (email: string, password: string) => request<void>("/auth/login?useCookies=true", json("POST", { email, password })),
