@@ -170,7 +170,11 @@ provereno u najnovijim zvaničnim izvorima; greške nađene usput ispravljaju se
   DEPLOY.md), bez IP-a i imena bucket-a; healthcheck sa `bash /dev/tcp` pokrenut. U vodiču pogl. 40: CI/CD postoji od 6. 11. 2026
   (push na main/dev, SSH ključ ograničen sa `restrict,command=`), stvarni server koristi Nginx + certbot umesto Caddy-ja;
   pogl. 41 dva nova reda. Svih 49 poglavlja vodiča sada ima test: 400 pitanja, 332 kartice.)
-- ⬜ Deo V i VI: 42, 43 · 44–47 · 48, 49
+- ✅ Deo V: 42, 43 (paket 1.2.16; pogl. 42 proveren korak po korak na kodu Zaliha: prodaja je ručna porudžbina
+  (`POST /api/orders`, `OrdersController.Create` → `ManualOrderService` → `OrderMovements`, `FOR UPDATE` po redu id-ja,
+  201 sa porudžbinom R-0001, SignalR posle COMMIT-a preko interceptora); kartice i test 42 prepisani (stanje sme ispod nule
+  kod ručne prodaje). U vodiču: tabela i slika pogl. 42, deploy preko CI-ja; pogl. 43 priča i tabela odluka.)
+- ⬜ Deo VI: 44–47 · 48, 49
 - ⬜ `vodic-1-osnove-backend.md` … `vodic-5-intervju.md` (pitanja i kartice)
 - ⬜ dopune: uporediti sadržaj sa onim što se traži od full stack .NET inženjera i predložiti nova poglavlja
 
