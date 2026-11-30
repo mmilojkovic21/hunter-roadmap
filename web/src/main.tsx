@@ -14,6 +14,7 @@ const TestPage = lazy(() => import("./pages/TestPage").then((m) => ({ default: m
 const BossPage = lazy(() => import("./pages/BossPage").then((m) => ({ default: m.BossPage })));
 const LibraryPage = lazy(() => import("./pages/LibraryPage").then((m) => ({ default: m.LibraryPage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
+const ArenaPage = lazy(() => import("./pages/ArenaPage").then((m) => ({ default: m.ArenaPage })));
 const LoginPage = lazy(() => import("./pages/AuthPages").then((m) => ({ default: m.LoginPage })));
 const RegisterPage = lazy(() => import("./pages/AuthPages").then((m) => ({ default: m.RegisterPage })));
 import "./styles.css";
@@ -43,6 +44,7 @@ const router = createBrowserRouter([
       { path: "/chapters/:id", element: <ChapterPage /> },
       { path: "/chapters/:id/test", element: <TestPage /> },
       { path: "/boss/:code", element: <BossPage /> },
+      { path: "/arena", element: <ArenaPage /> },
       { path: "/library", element: <LibraryPage /> },
       { path: "/settings", element: <SettingsPage /> },
     ],

@@ -268,7 +268,9 @@ Dogovorene odluke: Sistem 2.0 izgled prvi (stranice Prijava/Registracija i arena
    za ceo paket, ne po oblasti; „ocenjeno danas” broji kartice; `ArenaTests.cs` (6).)
    `GET /api/arena?area=…` (današnji red, brojevi za danas, spremnost po oblasti = % kartica na intervalu ≥ 7 dana),
    `POST /api/arena/cards/{id}/rate`. Integracioni testovi. Izmene u `Contracts.cs` uz iste u `api.ts`.
-6. **Stranica „Intervju arena”** po kanvasu: stavka u meniju, filter po oblasti, kartica sa „Otkrij odgovor” i tri ocene,
+6. ✅ **Stranica „Intervju arena”** (`pages/ArenaPage.tsx`, ruta `/arena`, prozori INTERVJU ARENA / KARTICA / SPREMNOST; kanvas nije
+   bio dostupan, pa je izgled iz postojećeg Sistema 2.0; red se prolazi lokalno i osvežava posle poslednje kartice; E2E `arena.e2e.ts`.)
+   po kanvasu: stavka u meniju, filter po oblasti, kartica sa „Otkrij odgovor” i tri ocene,
    brojevi za danas, trake spremnosti. Prečice: Space = otkrij, 1/2/3 = ocena. E2E test toka.
 7. **Arena u dnevnom zadatku.** Novi tip zadatka „Ponovi N kartica” kad ih ima na redu (`DailyQuestRules`). XP za ponavljanje
    (npr. 5 po kartici, dnevni limit), pravilo u Core-u sa testovima.
