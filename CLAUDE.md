@@ -183,8 +183,12 @@ provereno u najnovijim zvaničnim izvorima; greške nađene usput ispravljaju se
   pet zadataka sa ivicama na .NET 10; u vodiču nije bilo grešaka. Najnovije: React 19.3.1, Next.js 16.4, React Router 8.5.)
 - ✅ Deo VI: 48, 49 (paket 1.2.19; svih 49 poglavlja vodiča puno, 348 kartica; commit-i iz priča u pogl. 48 postoje u Zalihama;
   u vodiču: Daily Scrum po Scrum Guide-u 2020 (bez obavezna tri pitanja), `dotnet package list --vulnerable`, 12 novih pojmova u rečniku.)
-- ⬜ `vodic-1-osnove-backend.md` … `vodic-5-intervju.md` (pitanja i kartice)
-- ⬜ dopune: uporediti sadržaj sa onim što se traži od full stack .NET inženjera i predložiti nova poglavlja
+- ✅ `vodic-1-osnove-backend.md` … `vodic-5-intervju.md` (pitanja i kartice): pregledani uz pisanje lekcija, svih 23 pitanja
+  sa kodom pokrenuto (C# na .NET 10, JS u Node 24, TS sa tsc 7.0.2); grešaka nije bilo.
+- 🔶 dopune (30. 11. 2026, čeka odluku vlasnika): predlog novog dodatka „Šta još traže oglasi”:
+  (1) SQL Server i T-SQL (razlike prema Postgres-u, planovi izvršavanja, Dapper), (2) Angular osnove (mnoge .NET firme),
+  (3) Blazor, (4) testiranje backend-a dublje (test dvojnici, NSubstitute, TDD), (5) .NET Framework → .NET migracija
+  (outsourcing), (6) gRPC i komunikacija između servisa. Ne raditi dok vlasnik ne izabere.
 
  (Sistem 2.0, nalozi i Intervju arena)
 
