@@ -7086,13 +7086,23 @@
   {
     "id": "46",
     "title": "JavaScript i React: zamke",
-    "subtitle": "",
-    "minutes": 30,
-    "externalRef": "PDF vodič „Od nule do posla”, poglavlje 46",
-    "intro": "",
-    "lessonMarkdown": "",
-    "deeperMarkdown": "",
-    "exercise": null,
+    "subtitle": "šta ispisuje JavaScript: event loop, var i let, this, kopije, sitnice; debounce i Promise na tabli; React zamke: setter, stale closure, zavisnosti, key, StrictMode",
+    "minutes": 45,
+    "externalRef": null,
+    "intro": "Na frontend intervjuima je omiljen format „šta ispisuje ovaj kod?”. Pokušaj da odgovoriš pre nego što pročitaš rešenje ispod koda. Svi JavaScript primeri su pokrenuti u Node-u 24, a React primeri sa React-om 19.3 u testu (jsdom).",
+    "lessonMarkdown": "### Šta ispisuje? JavaScript\n\n```js\n// 1. Event loop\nconsole.log('A')\nsetTimeout(() => console.log('B'), 0)\nPromise.resolve().then(() => console.log('C'))\nconsole.log('D')\n```\n\n**A D C B.** Prvo ide sav sinhroni kod. Zatim **mikrozadaci** (Promise `then`, nastavak posle `await`), i to svi, pa tek onda sledeći **makrozadatak** (`setTimeout`, događaj, render browsera). `setTimeout(…, 0)` znači „što pre, ali posle svega ovoga”.\n\n```js\n// 2. var i closure u petlji\nfor (var i = 0; i < 3; i++) setTimeout(() => console.log(i))\nfor (let j = 0; j < 3; j++) setTimeout(() => console.log(j))\n```\n\n**3 3 3, pa 0 1 2.** `var` ima jednu promenljivu za celu funkciju; kad tajmeri krenu, ona je već 3. `let` pravi novu promenljivu za svaki krug petlje.\n\n```js\n// 3. this\nconst shop = {\n  name: 'Nit',\n  regular() { return this.name },\n  arrow: () => this?.name,\n}\nshop.regular()                  // 'Nit'\nshop.arrow()                    // undefined: arrow funkcija nema svoj this, uzima ga iz okoline\nconst f = shop.regular; f()     // TypeError u modulu (strict mode): this je undefined\n```\n\n`this` zavisi od toga **kako** je funkcija pozvana, ne gde je napisana. Zato se metoda koja se prosleđuje kao callback veže (`bind`) ili piše kao arrow funkcija.\n\n```js\n// 4. Reference i kopije\nconst a = { qty: 1, tags: ['x'] }\nconst b = { ...a }              // plitka kopija\nb.qty = 2; b.tags.push('y')\nconsole.log(a.qty, a.tags)      // 1 ['x','y']: niz je i dalje zajednički\nconst c = structuredClone(a)    // duboka kopija\n```\n\n```js\n// 5. Sitnice koje se pitaju\ntypeof null                     // 'object' (istorijska greška jezika)\n0.1 + 0.2 === 0.3               // false; zato Zalihe računaju novac na serveru, u decimal-u\n[10, 9, 1].sort()               // [1, 10, 9]: sortira kao stringove; treba .sort((x, y) => x - y)\n[] + []                         // '' ; zato uvek === i bez oslanjanja na konverzije\n'5' + 1, '5' - 1                // '51' i 4: + sa stringom spaja, - pretvara u broj\n```\n\n### Napiši na tabli\n\n```ts\n// debounce: pozovi fn tek kad prođe ms bez novih poziva (pretraga dok kucaš)\nfunction debounce<A extends unknown[]>(fn: (...args: A) => void, ms: number) {\n  let timer: ReturnType<typeof setTimeout> | undefined\n  return (...args: A) => {\n    clearTimeout(timer)\n    timer = setTimeout(() => fn(...args), ms)\n  }\n}\n// throttle je srodan: najviše jednom na ms (skrol, promena veličine prozora)\n\n// isti posao kao hook: vrednost koja kasni za unosom\nfunction useDebounced<T>(value: T, ms = 300) {\n  const [debounced, setDebounced] = useState(value)\n  useEffect(() => {\n    const t = setTimeout(() => setDebounced(value), ms)\n    return () => clearTimeout(t)              // nov unos poništi stari tajmer\n  }, [value, ms])\n  return debounced\n}\n```\n\nZalihe za to koriste gotov `useDebouncedValue` iz Mantine-a (pretraga artikala čeka 150 ms posle poslednjeg slova); na tabli se traži da ga napišeš sam.\n\n```ts\nawait Promise.all([a(), b()])            // sve, ili prva greška (ostali i dalje rade, ali se rezultat gubi)\nawait Promise.allSettled([a(), b()])     // sve, svaki sa statusom fulfilled/rejected\nawait Promise.race([a(), timeout(5000)]) // ko prvi završi (uspeh ili greška)\nawait Promise.any([a(), b()])            // prvi uspeh; greška tek ako svi padnu\n```\n\n### Šta ispisuje? React\n\n```tsx\n// 1. Tri puta isti setter\nconst [count, setCount] = useState(0)\nfunction addThree() {\n  setCount(count + 1); setCount(count + 1); setCount(count + 1)\n}\n```\n\n**1, ne 3.** `count` je u ovom renderu konstanta 0; tri puta se zakaže „postavi na 1”. Ispravno: `setCount((c) => c + 1)`, funkcija dobija najnoviju vrednost. `console.log(count)` odmah posle settera i dalje ispisuje staru vrednost: novo stanje stiže u sledećem renderu.\n\n```tsx\n// 2. Zastareo closure (stale closure)\nuseEffect(() => {\n  const id = setInterval(() => setSeconds(seconds + 1), 1000)\n  return () => clearInterval(id)\n}, [])                           // seconds je zauvek 0 → ekran stane na 1\n// rešenje: setSeconds((s) => s + 1)\n```\n\n```tsx\n// 3. Objekat u nizu zavisnosti\nconst filter = { search, page }   // nov objekat u SVAKOM renderu\nuseEffect(() => { load(filter) }, [filter])   // efekat ide posle svakog rendera\n// rešenje: zavisnosti search i page, ili useMemo za filter (React Compiler ga pamti sam)\n```\n\n```tsx\n// 4. key = indeks\n{rows.map((row, i) => <Row key={i} row={row} />)}\n// obrišeš prvi red: React misli da je nestao POSLEDNJI, pa stanje (uneta vrednost\n// u inputu, otvoren meni) ostane na pogrešnom redu. key mora da bude ID iz podataka.\n```\n\n```tsx\n// 5. Zašto se efekat izvrši dvaput?\nuseEffect(() => {\n  const conn = connect()\n  return () => conn.stop()       // bez ovoga: dve veze (useLiveUpdates u Zalihama, pogl. 30)\n}, [])\n// U razvoju StrictMode namerno radi connect → stop → connect, da otkrije efekte bez cleanup-a.\n// U produkciji se to ne dešava.\n```\n\n```tsx\n// 6. && sa brojem\n{items.length && <List items={items} />}   // prazan niz: na ekranu „0”\n{items.length > 0 && <List items={items} />}\n```\n\n### Pojmovi koji se pitaju\n\n| Pojam | Kratko |\n|---|---|\n| Error boundary | komponenta koja uhvati grešku pri renderu dece i pokaže zamenski UI umesto bele stranice. Ne hvata greške u event handler-ima ni u asinhronom kodu. React Router ima `errorElement` (ili `ErrorBoundary`) po ruti. |\n| Suspense | „dok ovo nije spremno, pokaži fallback”: za lazy komponente i za podatke (biblioteke koje ga podržavaju, `use(promise)`). |\n| `useTransition`, `useDeferredValue` | ažuriranje manje hitno, da kucanje ostane glatko dok se velika lista ponovo crta. |\n| React 19 | Actions (async funkcija u `<form action>`), `useActionState`, `useOptimistic`, `use(promise)`, `ref` kao običan prop, `<Context value>`. React Compiler 1.0 sam dodaje memoizaciju, pa ručni `useMemo`/`useCallback` postaju ređi. |\n| Server Components, Next.js | komponente koje se izvršavaju na serveru i šalju gotov rezultat; dobro za javne stranice i SEO. Zalihe su SPA iza prijave, bez SEO-a, pa su Vite i React Router jednostavniji izbor. |\n| Redux, Zustand, Jotai | globalno stanje klijenta. Kad su podaci sa servera u TanStack Query-ju, a filter u URL-u, globalnog stanja ostane malo; Zalihe imaju mali Zustand store (brza pretraga, forma za utisak, pogl. 30). |\n| Kontrolisan / nekontrolisan input | vrednost u stanju i `onChange` / vrednost u DOM-u, čita se ref-om (react-hook-form radi nekontrolisano zbog brzine). |\n| Portal | renderuje dete na drugom mestu u DOM-u (modal na kraju `body`), a u React stablu ostaje gde jeste (context radi). |\n| Hidracija | React „oživi” HTML koji je server poslao (SSR); kad se server i klijent ne slažu, upozorenje o neslaganju. |",
+    "deeperMarkdown": "**Event loop sa `await`.** `await x` je „ostatak funkcije ide kao mikrozadatak kad se x završi”. Zato `async` funkcija radi sinhrono do prvog `await`-a, a beskonačan lanac mikrozadataka može da zaledi stranicu isto kao petlja: browser crta tek kad se red mikrozadataka isprazni.\n\n**Batching u React-u 18+.** React skuplja sve izmene stanja iz istog događaja, tajmera ili Promise-a i renderuje jednom. Zato tri settera daju jedan render, a pročitana vrednost je ona iz trenutnog rendera. Ako treba odmah izmeriti DOM posle izmene, postoji `flushSync`, ali to je retko.\n\n**Zašto `key` nije samo upozorenje.** React po `key`-u odlučuje da li je element isti između rendera. Promena `key`-a namerno briše stanje komponente (koristan trik: `<Form key={item.id} />` resetuje formu kad se promeni artikal), a indeks kao `key` u listi koja se menja pogrešno prenosi stanje.",
+    "exercise": {
+      "steps": [
+        "Pokreni primere 1–5 u Node-u ili konzoli browsera i pre pokretanja zapiši svoj odgovor.",
+        "Napiši `debounce` i `throttle` u TypeScript-u i test sa lažnim tajmerima (`vi.useFakeTimers`).",
+        "Napiši komponentu sa tri poziva settera i test (RTL) koji pokazuje 1; prepravi na funkcijski oblik i pokaži 3.",
+        "Napravi listu sa `key={i}` i input-om u svakom redu; obriši prvi red i vidi gde je ostao unet tekst; prepravi na ID.",
+        "U StrictMode-u zabeleži redosled efekta i cleanup-a; ukloni cleanup i pokaži dupli `connect`.",
+        "Objasni naglas razliku `Promise.all`, `allSettled`, `race` i `any` na primeru tri poziva API-ja."
+      ],
+      "done": "za svaki „šta ispisuje” odgovoriš pre pokretanja i objasniš zašto, a `debounce` napišeš na tabli bez gledanja."
+    },
     "cards": [
       {
         "q": "Zašto `{broj && <Bedz />}` ponekad prikaže „0”?",
@@ -7105,6 +7115,14 @@
       {
         "q": "Zašto je `0.1 + 0.2 !== 0.3` u JS-u?",
         "a": "Brojevi su binarni IEEE 754 double, a 0.1 i 0.2 nemaju tačan binarni zapis, pa je zbir 0.30000000000000004. Za novac se računa u najmanjim jedinicama (pare kao celi brojevi) ili se koristi biblioteka za decimale."
+      },
+      {
+        "q": "Zašto ovaj kod ispisuje A D C B: `log('A'); setTimeout(() => log('B')); Promise.resolve().then(() => log('C')); log('D')`?",
+        "a": "Prvo se izvrši sav sinhroni kod (A, D). Zatim svi mikrozadaci, kao Promise `then` i nastavak posle `await` (C). Tek onda sledeći makrozadatak, kao tajmer ili događaj (B). `setTimeout(…, 0)` znači „posle svega ovoga”, ne „odmah”."
+      },
+      {
+        "q": "Zašto `key={index}` u listi pravi greške?",
+        "a": "React po `key`-u prepoznaje isti element između rendera. Kad obrišeš prvi red, indeksi se pomere, pa React misli da je nestao poslednji, a stanje (unet tekst, otvoren meni) ostane na pogrešnom redu. `key` mora biti stabilan ID iz podataka; promena `key`-a namerno resetuje komponentu."
       }
     ],
     "test": [
@@ -7169,18 +7187,68 @@
         "why": "Funkcijski oblik uvek dobija najnovije stanje, pa lambda ne zavisi od uhvaćene vrednosti. Dodavanje zavisnosti bi takođe radilo, ali bi interval pravio iznova svake sekunde."
       }
     ],
-    "sources": []
+    "sources": [
+      {
+        "title": "Using microtasks in JavaScript (MDN)",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/HTML_DOM_API/Microtask_guide"
+      },
+      {
+        "title": "this (MDN)",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/this"
+      },
+      {
+        "title": "structuredClone (MDN)",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/structuredClone"
+      },
+      {
+        "title": "Promise.any (MDN)",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/any"
+      },
+      {
+        "title": "Array.prototype.sort (MDN)",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort"
+      },
+      {
+        "title": "Queueing a Series of State Updates (react.dev)",
+        "url": "https://react.dev/learn/queueing-a-series-of-state-updates"
+      },
+      {
+        "title": "StrictMode (react.dev)",
+        "url": "https://react.dev/reference/react/StrictMode"
+      },
+      {
+        "title": "Preserving and Resetting State (react.dev)",
+        "url": "https://react.dev/learn/preserving-and-resetting-state"
+      },
+      {
+        "title": "React Compiler (react.dev)",
+        "url": "https://react.dev/learn/react-compiler"
+      },
+      {
+        "title": "use-debounced-value (Mantine)",
+        "url": "https://mantine.dev/hooks/use-debounced-value/"
+      }
+    ]
   },
   {
     "id": "47",
     "title": "SQL i zadaci na tabli",
-    "subtitle": "",
-    "minutes": 30,
-    "externalRef": "PDF vodič „Od nule do posla”, poglavlje 47",
-    "intro": "",
-    "lessonMarkdown": "",
-    "deeperMarkdown": "",
-    "exercise": null,
+    "subtitle": "JOIN-ovi i česta greška sa LEFT, GROUP BY i HAVING, window funkcije, zašto je upit spor, Big O i strukture, zadaci uživo i za kuću",
+    "minutes": 50,
+    "externalRef": null,
+    "intro": "EF Core piše SQL umesto tebe, ali na intervjuu se SQL piše ručno. Posle toga obično dolazi mali programski zadatak, uživo ili kod kuće. Svi upiti ispod su pokrenuti na PostgreSQL-u 19, a zadaci na .NET 10.",
+    "lessonMarkdown": "### JOIN-ovi\n\nDve tabele iz Biblioteke: `books(id, title)` i `loans(id, book_id, member_id, returned_at)`; knjiga 1 ima dve pozajmice, knjiga 2 jednu, knjiga 3 nijednu.\n\n| | Rezultat (book · loan) |\n|---|---|\n| `INNER JOIN` | 1·1, 1·2, 2·3: samo parovi koji se poklapaju |\n| `LEFT JOIN` | 1·1, 1·2, 2·3, 3·NULL: svi iz leve, desna NULL ako nema para |\n| `LEFT JOIN … WHERE l.id IS NULL` | 3·NULL: knjige koje nikad nisu pozajmljene |\n\n```sql\nSELECT b.title FROM books b\nLEFT JOIN loans l ON l.book_id = b.id\nWHERE l.id IS NULL;\n-- isto, često jasnije: WHERE NOT EXISTS (SELECT 1 FROM loans l WHERE l.book_id = b.id)\n```\n\nOstali: `RIGHT JOIN` (obrnuto od LEFT, retko se piše), `FULL OUTER JOIN` (svi iz obe), `CROSS JOIN` (svaki sa svakim). **Česta greška:** uslov za desnu tabelu u `WHERE` umesto u `ON` pretvara LEFT u INNER, jer je za redove bez para kolona NULL i `WHERE` ih izbaci. Uslov ide u `ON … AND l.member_id = 10` ako treba zadržati sve iz leve tabele.\n\n### Grupisanje\n\n```sql\n-- koliko puta je pozajmljena svaka knjiga, samo one sa više od 5\nSELECT b.title, COUNT(l.id) AS loans\nFROM books b LEFT JOIN loans l ON l.book_id = b.id\nWHERE b.archived = false         -- WHERE filtrira REDOVE pre grupisanja\nGROUP BY b.id, b.title\nHAVING COUNT(l.id) > 5            -- HAVING filtrira GRUPE posle\nORDER BY loans DESC;\n```\n\n- `COUNT(*)` broji redove; `COUNT(l.id)` ne broji NULL, pa knjiga bez pozajmica dobija **0, a ne 1**.\n- Redosled izvršavanja: `FROM`/`JOIN` → `WHERE` → `GROUP BY` → `HAVING` → `SELECT` → `ORDER BY` → `LIMIT`. Zato alias iz `SELECT`-a ne radi u `WHERE`-u (`column \"x\" does not exist`), a radi u `ORDER BY`.\n- Duplikati: `GROUP BY email HAVING COUNT(*) > 1`.\n- `NULL` se poredi sa `IS NULL`; `= NULL` je uvek „nepoznato”, pa ne vraća ništa.\n\n### Window funkcije\n\nKao `GROUP BY`, ali bez spajanja redova: svaki red ostaje i dobija vrednost izračunatu nad svojom „grupom” (`PARTITION BY`).\n\n```sql\n-- Zalihe: stanje artikla posle svakog kretanja (tekući zbir), kao na grafiku istorije\nSELECT \"OccurredAt\", \"Quantity\",\n       SUM(\"Quantity\") OVER (PARTITION BY \"ItemId\" ORDER BY \"OccurredAt\") AS stock_after\nFROM \"StockMovements\"\nWHERE \"ItemId\" = @item;           -- indeks (ItemId, OccurredAt) već postoji\n-- kretanja 24, −2, +10, −5 → stanje 24, 22, 32, 27\n\n-- top 3 najprodavanija artikla PO KATEGORIJI (\"top N po grupi\")\nSELECT * FROM (\n  SELECT category, name, sold,\n         ROW_NUMBER() OVER (PARTITION BY category ORDER BY sold DESC) AS rn\n  FROM item_sales\n) t WHERE rn <= 3;\n\n-- drugi najveći iznos (pitaju često): DISTINCT, inače bi isti iznos dvaput bio „prvi i drugi”\nSELECT DISTINCT amount FROM orders ORDER BY amount DESC OFFSET 1 LIMIT 1;\n```\n\nZa iznose 300, 300, 200, 100: `ROW_NUMBER` daje 1, 2, 3, 4; `RANK` daje 1, 1, 3, 4; `DENSE_RANK` daje 1, 1, 2, 3. `LAG`/`LEAD` čitaju prethodni ili sledeći red (razlika u odnosu na prošli mesec). **CTE** (`WITH t AS (…) SELECT …`) je imenovan podupit, čitljiviji od ugnježdenog.\n\n### Zašto je upit spor\n\n```sql\nEXPLAIN ANALYZE\nSELECT \"ItemId\", SUM(-\"Quantity\") FROM \"StockMovements\"\nWHERE \"TenantId\" = @t AND \"Type\" = 'Sale' AND \"OccurredAt\" > now() - interval '30 days'\nGROUP BY \"ItemId\";                -- \"prodato u poslednjih 30 dana\"\n-- Seq Scan       → čita celu tabelu: nema odgovarajućeg indeksa\n-- Index Scan     → koristi indeks (TenantId, Type, OccurredAt), koji u Zalihama postoji baš zbog ovog upita\n-- rows=… actual  → ako se procena i stvarnost mnogo razlikuju: ANALYZE (statistika)\n```\n\n- **Složeni indeks se koristi s leva:** `(TenantId, Type, OccurredAt)` pomaže upitu po `TenantId`, ali ne upitu samo po `OccurredAt`.\n- **Funkcija nad kolonom** (`WHERE lower(email) = …`) ne koristi običan indeks; treba indeks nad izrazom.\n- **`LIKE '%abc'`** ne koristi B-tree indeks; za pretragu po delu teksta postoji trigram indeks (`pg_trgm`).\n- **Paginacija:** `OFFSET 100000` svejedno pročita 100.000 redova. Keyset (`WHERE id > @poslednji ORDER BY id LIMIT 20`) je stalno brz, ali nema „skoči na stranu 500”.\n\n### Složenost (Big O) i strukture\n\n| Struktura (.NET) | Traženje | Dodavanje | Kad |\n|---|---|---|---|\n| niz, `List<T>` | po indeksu O(1), po vrednosti O(n) | na kraj O(1)*, u sredinu O(n) | redosled, prolaz redom |\n| `Dictionary`, `HashSet` | O(1) prosečno | O(1) | „da li postoji”, brojanje, spajanje po ključu |\n| `SortedDictionary` (stablo) | O(log n) | O(log n) | sortirano uz česte izmene |\n| `Queue` / `Stack` | samo vrh | O(1) | FIFO (red poslova) / LIFO (zagrade, undo) |\n| `PriorityQueue` | najmanji O(1) | O(log n) | „sledeći najhitniji”, top K |\n\n\\* amortizovano: ponekad se unutrašnji niz udvostruči i prepiše. Sortiranje je O(n log n), binarna pretraga sortiranog niza O(log n). Dve ugnježdene petlje nad istim nizom su O(n²), i to se najčešće popravlja rečnikom.\n\n### Zadaci uživo\n\n**Postupak:** (1) ponovi zadatak svojim rečima i pitaj za ivice (prazan ulaz, duplikati, negativni brojevi, veličina ulaza); (2) uradi jedan primer ručno; (3) reci naglas prvo rešenje, makar sporo, i njegovu složenost; (4) poboljšaj ga; (5) piši kod uz komentarisanje naglas; (6) prođi kroz primer i ivice. Ćutanje je najgore: i pogrešan put izgovoren naglas pokazuje kako razmišljaš.\n\n```csharp\n// 1. Two sum: indeksi dva broja čiji je zbir target. Naivno O(n²); sa rečnikom O(n).\nstatic (int, int)? TwoSum(int[] nums, int target)\n{\n    var seen = new Dictionary<int, int>();         // vrednost → indeks\n    for (var i = 0; i < nums.Length; i++)\n    {\n        if (seen.TryGetValue(target - nums[i], out var j)) return (j, i);\n        seen[nums[i]] = i;\n    }\n    return null;\n}\n// [2,7,11,15], 9 → (0, 1); [3,3], 6 → (0, 1); [1,2], 7 → null\n\n// 2. Da li su zagrade ispravno zatvorene: \"([]{})\" da, \"([)]\" ne. Stack, O(n).\nstatic bool Balanced(string s)\n{\n    var pairs = new Dictionary<char, char> { [')'] = '(', [']'] = '[', ['}'] = '{' };\n    var stack = new Stack<char>();\n    foreach (var c in s)\n    {\n        if (c is '(' or '[' or '{') stack.Push(c);\n        else if (pairs.TryGetValue(c, out var open) && (stack.Count == 0 || stack.Pop() != open)) return false;\n    }\n    return stack.Count == 0;                       // \"((\" → false; \"\" → true\n}\n\n// 3. Prvi znak koji se ne ponavlja: \"lagerko\" → 'l'. Dva prolaza, O(n).\nstatic char? FirstUnique(string s)\n{\n    var counts = s.GroupBy(c => c).ToDictionary(g => g.Key, g => g.Count());\n    foreach (var c in s) if (counts[c] == 1) return c;\n    return null;\n}\n\n// 4. Stanje po artiklu iz liste kretanja (zadatak iz domena, LINQ)\nstatic Dictionary<string, decimal> StockBySku(IEnumerable<Movement> movements) =>\n    movements.GroupBy(m => m.Sku).ToDictionary(g => g.Key, g => g.Sum(m => m.Quantity));\n\n// 5. Anagrami: \"listen\" i \"silent\". Sortiranje O(n log n) ili brojanje slova O(n).\nstatic bool Anagram(string a, string b) =>\n    a.Length == b.Length && a.Order().SequenceEqual(b.Order());\n\nrecord Movement(string Sku, decimal Quantity);    // u Program.cs tip ide na kraj fajla (CS8803)\n```\n\n### Zadatak za kuću (take-home)\n\nObično mali API ili ekran za par dana. Ocenjuje se kao pravi posao: README sa pokretanjem u jednoj komandi, testovi za glavnu logiku, mali smisleni commit-ovi, bez zakomentarisanog koda, i odeljak „šta bih uradio sa više vremena”. Ne preteruj sa arhitekturom: tri sloja za CRUD od dve tabele izgleda kao da nisi procenio problem.",
+    "deeperMarkdown": "**Poslednji red po grupi u Postgres-u.** Osim `ROW_NUMBER` postoji `DISTINCT ON`: `SELECT DISTINCT ON (customer_id) * FROM orders ORDER BY customer_id, created_at DESC` vraća poslednju porudžbinu svakog kupca. Kraće je, ali nije standardni SQL; na intervjuu prvo napiši `ROW_NUMBER` (radi svuda), pa pomeni `DISTINCT ON` kao Postgres prečicu.\n\n**Indeks koji pokriva upit.** Kad indeks sadrži sve kolone koje upit čita (`INCLUDE (...)` u Postgres-u), baza odgovara samo iz indeksa (Index Only Scan) bez čitanja tabele. Svaki indeks ipak usporava upise i zauzima mesto, pa se dodaju za stvarne upite iz `EXPLAIN ANALYZE`, ne „za svaki slučaj”.\n\n**Kako da zadatak ne zaglavi.** Ako ne vidiš optimalno rešenje za par minuta, napiši naivno i reci njegovu složenost: radno rešenje sa O(n²) i jasnim objašnjenjem vredi više od nedovršenog O(n). Ispitivač često sam navede ka boljem („a da koristiš rečnik?”); slušaj nagoveštaje.",
+    "exercise": {
+      "steps": [
+        "Napravi tabele `books` i `loans` u Postgres-u (Docker), ubaci primer iz lekcije i pokreni sve upite iz JOIN i GROUP BY dela; pokaži razliku uslova u `ON` i u `WHERE`.",
+        "Na tabeli `orders` sa ponovljenim iznosima uporedi `ROW_NUMBER`, `RANK` i `DENSE_RANK`.",
+        "Napuni tabelu sa 200.000 redova (`generate_series`), uporedi `EXPLAIN ANALYZE` pre i posle složenog indeksa i za upit samo po drugoj koloni indeksa.",
+        "Napiši svih pet zadataka bez gledanja, sa testovima za ivice (prazan ulaz, nema rešenja, duplikati).",
+        "Uradi „top 3 po kategoriji” i „poslednja porudžbina po kupcu” na dva načina (`ROW_NUMBER` i `DISTINCT ON`)."
+      ],
+      "done": "JOIN, GROUP BY i window upit pišeš na tabli bez provere, čitaš `EXPLAIN ANALYZE`, a zadatak uživo rešavaš naglas, od naivnog do boljeg rešenja."
+    },
     "cards": [
       {
         "q": "Koja je razlika između WHERE i HAVING?",
@@ -7193,6 +7261,14 @@
       {
         "q": "Zašto `WHERE Email = NULL` ne vraća ništa?",
         "a": "NULL znači „nepoznato”, a poređenje sa nepoznatim daje nepoznato (ni true ni false), pa red ne prolazi. Za proveru se koristi `IS NULL` ili `IS NOT NULL`."
+      },
+      {
+        "q": "Koja je razlika između ROW_NUMBER, RANK i DENSE_RANK?",
+        "a": "Za vrednosti 300, 300, 200: `ROW_NUMBER` daje 1, 2, 3 (uvek različito, kod jednakih proizvoljan redosled), `RANK` daje 1, 1, 3 (preskače posle izjednačenja), a `DENSE_RANK` daje 1, 1, 2 (bez rupa). Za „top N po grupi” se najčešće koristi `ROW_NUMBER` sa `PARTITION BY`."
+      },
+      {
+        "q": "Zašto je `OFFSET 100000` spor i šta je keyset paginacija?",
+        "a": "Baza mora da pročita i odbaci svih 100.000 redova pre traženih. Keyset paginacija pamti poslednji ključ (`WHERE id > @poslednji ORDER BY id LIMIT 20`) i preko indeksa odmah skoči na mesto, pa je jednako brza na svakoj strani. Cena: nema skoka na proizvoljnu stranu."
       }
     ],
     "test": [
@@ -7257,7 +7333,40 @@
         "why": "Window funkcije računaju preko grupe redova bez spajanja redova u jedan, pa je lako izabrati „prvi u grupi”."
       }
     ],
-    "sources": []
+    "sources": [
+      {
+        "title": "SELECT: JOIN, GROUP BY, HAVING, LIMIT/OFFSET (PostgreSQL)",
+        "url": "https://www.postgresql.org/docs/current/sql-select.html"
+      },
+      {
+        "title": "Window Functions tutorial (PostgreSQL)",
+        "url": "https://www.postgresql.org/docs/current/tutorial-window.html"
+      },
+      {
+        "title": "Window Functions reference (PostgreSQL)",
+        "url": "https://www.postgresql.org/docs/current/functions-window.html"
+      },
+      {
+        "title": "Using EXPLAIN (PostgreSQL)",
+        "url": "https://www.postgresql.org/docs/current/using-explain.html"
+      },
+      {
+        "title": "Multicolumn Indexes (PostgreSQL)",
+        "url": "https://www.postgresql.org/docs/current/indexes-multicolumn.html"
+      },
+      {
+        "title": "Index-Only Scans and Covering Indexes (PostgreSQL)",
+        "url": "https://www.postgresql.org/docs/current/indexes-index-only-scans.html"
+      },
+      {
+        "title": "pg_trgm (PostgreSQL)",
+        "url": "https://www.postgresql.org/docs/current/pgtrgm.html"
+      },
+      {
+        "title": "Collections and Data Structures (Microsoft Learn)",
+        "url": "https://learn.microsoft.com/en-us/dotnet/standard/collections/"
+      }
+    ]
   },
   {
     "id": "48",

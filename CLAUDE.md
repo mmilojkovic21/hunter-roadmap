@@ -177,8 +177,11 @@ provereno u najnovijim zvaničnim izvorima; greške nađene usput ispravljaju se
 - ✅ Deo VI: 44, 45 (paket 1.2.17; stampede pokrenut: `IMemoryCache.GetOrCreateAsync` 500 zahteva = 500 učitavanja,
   HybridCache 1; .NET zamke pokrenute (async void, DbContext iz dve operacije, FromSql kao parametar, CS1996, CS1612, 333);
   C# 14 `field` i extension members na .NET 10, C# 15 (union) sa .NET 11, 10. 11. 2026. U vodiču: napomena o stampede-u,
-  `IgnoreQueryFilters()` uz noćno čišćenje, `Lock` tip, C# 14/15. PDF se pravi posle 47.)
-- ⬜ Deo VI: 46, 47 · 48, 49
+  `IgnoreQueryFilters()` uz noćno čišćenje, `Lock` tip, C# 14/15 (Zalihe ih još ne koriste).)
+- ✅ Deo VI: 46, 47 (paket 1.2.18; JS iz vodiča pokrenut u Node 24, React primeri (setter 3×, stale closure, StrictMode)
+  u testu sa React 19.3 i jsdom-om iz Zaliha; SQL na Postgres 19 (LEFT→INNER kroz WHERE, COUNT, RANK/DENSE_RANK, alias u WHERE),
+  pet zadataka sa ivicama na .NET 10; u vodiču nije bilo grešaka. Najnovije: React 19.3.1, Next.js 16.4, React Router 8.5.)
+- ⬜ Deo VI: 48, 49
 - ⬜ `vodic-1-osnove-backend.md` … `vodic-5-intervju.md` (pitanja i kartice)
 - ⬜ dopune: uporediti sadržaj sa onim što se traži od full stack .NET inženjera i predložiti nova poglavlja
 
