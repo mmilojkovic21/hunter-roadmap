@@ -257,7 +257,9 @@ Dogovorene odluke: Sistem 2.0 izgled prvi (stranice Prijava/Registracija i arena
    - CSRF: antiforgery se vraća na upload (kolačić sada nosi identitet); ukloniti `.DisableAntiforgery()`.
    - Migracija postojećih podataka: dosadašnji napredak dobija prvi (vlasnikov) nalog, koji je i `Admin`.
    - Frontend: stranice Prijava i Registracija, zaštićene rute, odjava u meniju; E2E se prijavljuje kroz fixture.
-3. **Pravila ponavljanja (`ReviewRules` u Core-u).** Leitner kutije 1/3/7/14 dana: „Nisam znao” → 1 dan, „Delimično” → 3 dana,
+3. ✅ **Pravila ponavljanja (`ReviewRules` u Core-u).** (`Progress/ReviewRules.cs`: `NextInterval`, `Replay`, `BuildQueue`,
+   `ReadinessPercent`, `CardKey` = id poglavlja + 12 heks znakova SHA-256 teksta pitanja; „Znao sam” za novu karticu → 7 dana; 16 testova.)
+   Leitner kutije 1/3/7/14 dana: „Nisam znao” → 1 dan, „Delimično” → 3 dana,
    „Znao sam” → sledeći interval (7, pa 14). Red za danas: zakasnele prve, najviše 10 novih kartica dnevno. Čiste funkcije sa testovima.
 4. **Ocena kartice je događaj.** Tabela `CardRatings` (kartica, ocena, vreme) + migracija; kutija i sledeći datum se računaju iz istorije
    (isti princip kao XP). Kartica se prepoznaje po id-ju poglavlja + hešu teksta pitanja, ne po indeksu, da izmena paketa ne pomeša istoriju.
