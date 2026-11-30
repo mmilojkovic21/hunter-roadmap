@@ -1183,7 +1183,112 @@ WHERE p.Status = 'Plaćena';
 =====
 ---
 id: 48
+subtitle: "krugovi intervjua, STAR priče iz projekta sa commit-ima, pitanje o AI alatima, rad u timu, engleski, plan pripreme za dve nedelje"
+minutes: 40
 ---
+# 48 Tok intervjua i plan pripreme
+
+Tehničko znanje je pola posla. Druga polovina je da znaš šta te čeka u kom krugu, da imaš spremne priče iz projekta i da vežbaš naglas.
+
+## Pojmovi
+
+### Krugovi i šta se u njima proverava
+
+| Krug | Šta se dešava | Kako se spremiš |
+|---|---|---|
+| HR razgovor (20–30 min) | motivacija, iskustvo, očekivanja, engleski | priča od dva minuta (pogl. 43), zašto baš ta firma, raspon plate koji si proverio |
+| Tehnički razgovor | „objasni razliku između…”, pitanja o tvom projektu | podsetnici 19, 31, 41; dijagrami po sećanju |
+| Zadatak uživo | mali algoritam ili SQL, ponekad ispravka koda sa greškom | pogl. 47; 2–3 zadatka dnevno naglas, sa tajmerom |
+| Zadatak za kuću | mali API ili ekran za 2–5 dana | README, testovi, commit-ovi, „šta bih dalje” (pogl. 47) |
+| Sistem dizajn (medior+) | „napravi sistem za…”, „kako bi skalirao…” | pogl. 44; tvoj projekat je gotov primer |
+| Razgovor sa timom | kako radiš u timu, kako primaš kritiku, code review | priče ispod i pitanja koja ti postavljaš (pogl. 43) |
+
+### Priče iz projekta za pitanja o iskustvu
+
+Svaku ispričaj po STAR-u (pogl. 43), za oko minut. Pre intervjua pročitaj commit da se setiš detalja: priča je jača kad navedeš konkretan uzrok i konkretan test.
+
+| Pitanje | Priča iz Zaliha |
+|---|---|
+| Najteži tehnički problem? | Porudžbine stižu duplirane i van redosleda → obrada po razlici umesto po prelazu statusa, zaključavanje porudžbine, `ON CONFLICT`. Ili: istovremene izmene stanja i test sa 10 paralelnih zahteva. |
+| Greška koju si napravio i kako si je našao? | Porudžbina napravljena pre nego što je proizvod povezan, a promenjena posle, skidala je robu drugi put. Rešenje: linija skida robu samo ako je proizvod bio povezan pre porudžbine; test reprodukuje slučaj (commit `75aac84`). |
+| Test koji ponekad padne? | Frontend testovi su padali kad je računar opterećen: čekali su pravu animaciju i kratke rokove. Testovi uključe „reduced motion”, rokovi su duži, a provere čekaju tačan događaj (commit `515e00a`). |
+| Bezbednost zavisnosti? | Hangfire i MimeKit su vukli verzije Newtonsoft.Json i Cryptography.Pkcs sa poznatim ranjivostima; zakucane su ispravljene verzije (commit `b3d870b`). Alati: `dotnet list package --vulnerable` (od .NET 10 i `dotnet package list --vulnerable`), `npm audit`. |
+| Odluka na osnovu korisnika? | Na telefonu se browser često zatvara, pa su ljudi bili odjavljivani. „Zapamti me” je podrazumevano uključeno, osim posle reseta lozinke, jer se to često radi na tuđem uređaju (commit `9893688`). |
+| Kako odlučuješ da dodaš biblioteku? | Prvo: da li problem već rešava nešto što imam. Za deljeno UI stanje `useState` nije bio dovoljan, a Context bi renderovao sve potrošače; izabran je Zustand (mali, bez Provider-a, selektori), uz proveru da lock fajl dobija samo taj paket i testove (commit `b86af0c`). |
+| Kompromis koji si svesno napravio? | Jedan server: rate limit, keš i SignalR u memoriji; tačno se zna šta treba za drugu instancu (pogl. 44). |
+| Neslaganje sa kolegom? | Ako radiš sam, budi iskren: kako si odlučivao između dve opcije (npr. pesimističko ili optimističko zaključavanje), šta si izmerio i kako bi to izneo timu. U code review-u pitaš za razlog, ne braniš kod po svaku cenu. |
+
+### Pitanje o AI alatima
+
+Sve češće se pita: „da li si koristio AI?”. Commit-ovi projekta imaju potpis `Co-Authored-By`, i ko pogleda GitHub to vidi. Najgori odgovor je prikrivanje; najbolji je da pokažeš da razumeš svaki deo:
+
+> „Da, koristio sam Claude Code kao saradnika: za predloge, prve verzije koda i pregled. Odluke su moje: specifikacija, arhitektura, pravila kao što su nepromenljiva kretanja i izolacija firmi, i šta ulazi u v1. Svaku izmenu pregledam, i zadatak nije gotov dok testovi ne prolaze. Mogu da objasnim i nacrtam svaki deo, od zaključavanja reda u Postgres-u do invalidacije keša na frontendu. Pitajte me bilo šta o kodu.”
+
+Posle toga očekuj proveru: „objasni ovaj deo koda”, „šta bi se desilo kad bi uklonio `FOR UPDATE`?”, „zašto je ovde `IgnoreQueryFilters`?”.
+
+### Rad u timu: pojmovi
+
+| Pojam | Kratko |
+|---|---|
+| Scrum | rad u sprintovima (do mesec dana, najčešće 1–2 nedelje); Sprint Planning, Daily Scrum, Sprint Review, Sprint Retrospective. |
+| Daily Scrum | 15 minuta za developere: pregled napretka ka cilju sprinta i plan za sledeći dan. Scrum Guide 2020 ne propisuje tri pitanja („juče, danas, šta me blokira”); to je samo jedan mogući format. |
+| Kanban | tabla sa kolonama (za uraditi, u radu, review, gotovo) i ograničenjem koliko je istovremeno „u radu”. |
+| Story points | procena složenosti u odnosu na druge zadatke, ne u satima; nije deo Scrum Guide-a, nego česta praksa. |
+| Definition of Done | šta znači „gotovo”: kod, testovi, review, dokumentacija, isporučeno. U Zalihama: testovi prolaze, prevodi u oba jezika, klijent regenerisan. |
+| Pull request i code review | izmena ide na granu, pa PR; neko drugi pregleda pre spajanja. Mali PR-ovi se pregledaju brže i bolje. |
+| Trunk-based / Git Flow | kratke grane i česta spajanja u glavnu / duge grane `develop` i `release`. Zalihe: `dev` i `main`, svaki push se testira i isporučuje. |
+| Tehnički dug | prečica koja danas štedi vreme, a kasnije košta; svesno se beleži i vraća. |
+
+### Na engleskom
+
+Mnoge firme u Srbiji intervjuišu na engleskom. Nauči da izgovoriš pojmove i nekoliko rečenica koje se stalno ponavljaju:
+
+| Srpski | English |
+|---|---|
+| Stanje se nikad ne menja direktno; svaka promena je novo kretanje. | Stock is never edited directly; every change is a new, immutable movement. |
+| Zaključam red stanja u transakciji. | I take a row lock on the stock level inside the transaction. |
+| Obrada webhook-a je idempotentna. | Webhook processing is idempotent, so duplicates are harmless. |
+| Firme dele bazu; izolacija je u četiri sloja. | Tenants share one database; isolation is enforced in four layers. |
+| Ne znam napamet, ali ovako bih razmišljao… | I don't know that off the top of my head, but here's how I'd approach it… |
+| Mogu li da nacrtam? | Can I sketch it out? |
+| Koji je obim podataka? | What scale are we talking about? |
+
+### Plan pripreme: dve nedelje
+
+| Dan | Šta |
+|---|---|
+| 1–2 | .NET temelji i srednji nivo (3–12); odgovori naglas na sva pitanja sa intervjua. |
+| 3–4 | .NET napredno (13–17, 45); nacrtaj po sećanju: pipeline, zaključavanje, webhook. |
+| 5 | Zalihe kroz .NET (18); otvori svaki pomenuti fajl u projektu i pročitaj ga. |
+| 6–7 | JavaScript i React (20–29, 46); reši sve „šta ispisuje” bez gledanja. |
+| 8 | Zalihe kroz React (30); napiši `debounce` i `useDebounced` bez gledanja. |
+| 9 | SQL i zadaci (47); 3 zadatka uživo sa tajmerom od 20 minuta. |
+| 10 | DevOps (32–41); objasni Dockerfile i deploy kao da ih predstavljaš timu. |
+| 11 | Sistem dizajn (44); „Zalihe na 10.000 prodavnica” naglas, sa crtežom. |
+| 12 | Priča od dva minuta, STAR priče, pitanje o AI-ju; snimi se telefonom i preslušaj. |
+| 13 | Probni intervju: neko ti postavlja nasumična pitanja iz podsetnika 19, 31 i 41. |
+| 14 | Odmor; pregled rečnika (49) i pitanja koja ti postavljaš. |
+
+**Dan pred intervju:** pročitaj oglas još jednom i podvuci tehnologije koje se poklapaju sa tvojim projektom; pogledaj sajt firme i njihov proizvod; pripremi projekat da možeš da ga pokažeš (pokrenut lokalno ili živ link, demo nalog); za online intervju proveri kameru, mikrofon i deljenje ekrana i imaj papir za crtanje; spremi 2–3 pitanja za njih.
+
+## Dublje
+
+**Kako se priprema za konkretnu firmu.** Iz oglasa izdvoji 5–6 tehnologija i za svaku jednu rečenicu iskustva i jedan primer iz projekta. Ako nešto nisi radio (npr. Azure Service Bus), znaj šta rešava i sa čim si radio slično (Hangfire red, pogl. 16): „nisam, ali radio sam X, a razlika je Y”. Pogledaj njihov GitHub, blog ili tehničke prezentacije: pitanje o njihovom stack-u pokazuje da si se pripremio.
+
+**Plata i pregovaranje.** Raspon proveri unapred (oglasi sa platom, ankete, poznanici iz struke). Na pitanje o očekivanjima daj raspon u kome bi dno bilo prihvatljivo. Ponudu ne prihvataj na licu mesta: zahvali se i traži dan-dva i ponudu u pisanom obliku (bruto ili neto, beneficije, rad od kuće, probni rad).
+
+**Posle intervjua.** Isti dan zapiši pitanja koja su te iznenadila i dopuni beleške; to je najvredniji materijal za sledeći intervju. Kratka zahvalnica mejlom je u redu, ali nije obavezna. Odbijanje nije presuda: pitaj za povratnu informaciju, ponekad je dobiješ.
+
+## Lab
+
+1. Napravi tabelu svojih STAR priča po uzoru na tabelu iz lekcije, sa commit-om ili testom kao dokazom za svaku.
+2. Napiši svoj odgovor na pitanje o AI alatima i ispričaj ga naglas; zatim neka te neko pita „objasni ovaj fajl” za nasumičan fajl iz projekta.
+3. Izgovori na engleskom pet rečenica iz tabele i dve svoje, o najzanimljivijoj odluci u projektu.
+4. Napravi svoj plan za dve nedelje sa datumima i označi dane kad nešto nije urađeno.
+5. Uradi probni intervju od 45 minuta (prijatelj ili snimak): 5 minuta priča, 20 tehnička pitanja, 15 zadatak, 5 tvoja pitanja.
+
+**Gotovo je kad:** za svaki krug znaš šta se proverava, imaš bar pet STAR priča sa dokazom i bar jedan probni intervju iza sebe.
+
 ## Pitanja sa intervjua
 
 **P: Šta odgovaraš kad ne znaš odgovor?**
@@ -1194,6 +1299,12 @@ Prvo ponoviš zadatak svojim rečima i pitaš za granične slučajeve. Kažeš p
 
 **P: Koja pitanja postavljaš ispitivaču?**
 Kako izgleda tipičan dan i proces (code review, deploy, dežurstva), kako tim donosi tehničke odluke, šta bi bio moj prvi zadatak, kako se meri uspeh u prvih 90 dana, kakav je mentorstvo i učenje. Pitanja pokazuju interes i pomažu tebi da proceniš posao.
+
+**P: Kako odgovaraš na pitanje „da li si koristio AI alate”?**
+Iskreno: da, kao saradnika za predloge, prve verzije i pregled, a odluke (specifikacija, arhitektura, pravila domena) su tvoje i svaka izmena prolazi tvoj pregled i testove. Odmah ponudi proveru: „pitajte me bilo šta o kodu”, i budi spreman da objasniš svaki fajl i šta bi se desilo kad bi nešto uklonio.
+
+**P: Šta je Daily Scrum po Scrum Guide-u?**
+Događaj od 15 minuta za developere, svaki radni dan u isto vreme, posvećen napretku ka cilju sprinta i planu za sledeći dan. Scrum Guide 2020 ne propisuje pitanja „juče, danas, šta me blokira”; tim bira format.
 
 ## Test
 
@@ -1231,10 +1342,141 @@ Kako izgleda tipičan dan i proces (code review, deploy, dežurstva), kako tim d
 - [ ] Obrisati i početi ispočetka u tišini
 - [ ] Reći da optimizacija nije bitna
 > Prvo ispravno, pa brzo. Svest o složenosti i ideja za poboljšanje su deo očekivanog odgovora.
+
+## Izvori
+- [The Scrum Guide (2020)](https://scrumguides.org/scrum-guide.html)
+- [What is Kanban (Atlassian)](https://www.atlassian.com/agile/kanban)
+- [Trunk Based Development](https://trunkbaseddevelopment.com/)
+- [TechnicalDebt (Martin Fowler)](https://martinfowler.com/bliki/TechnicalDebt.html)
+- [dotnet package list (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-package-list)
+- [npm audit (npm Docs)](https://docs.npmjs.com/cli/v11/commands/npm-audit)
+- [The STAR method for behavioral interviews (MIT CAPD)](https://capd.mit.edu/resources/the-star-method-for-behavioral-interviews/)
 =====
 ---
 id: 49
+subtitle: "svi važni pojmovi iz vodiča na jednom mestu, sa uputnicom na poglavlje"
+minutes: 30
 ---
+# 49 Rečnik
+
+Kratka značenja pojmova iz celog vodiča, abecednim redom. Broj u zagradi je poglavlje sa punim objašnjenjem. Rečnik služi za brzo ponavljanje pred intervju i kao provera: pojam koji ne umeš da objasniš rečenicom i primerom vredi otvoriti u poglavlju.
+
+## Pojmovi
+
+### Od A do Z
+
+| Pojam | Značenje |
+|---|---|
+| ACID | Atomičnost, konzistentnost, izolacija, trajnost transakcija. (14) |
+| Antiforgery token | Tajna vrednost koju samo naš JS može da pošalje; štiti od CSRF-a. (15) |
+| AOT / JIT | Kompilacija u mašinski kod unapred / pri izvršavanju. (3) |
+| Backplane | Zajednički kanal (npr. Redis) preko kog SignalR serveri jedni drugima prosleđuju poruke. (44) |
+| Big O | Kako vreme ili memorija rastu sa veličinom ulaza: O(1), O(log n), O(n), O(n²). (47) |
+| Bundle | Spojeni i umanjeni JS/CSS fajlovi za browser. (29) |
+| CA, sertifikat | Telo kome browser veruje; potpisuje vezu domena i javnog ključa. (33) |
+| Cache stampede | Mnogo istovremenih zahteva za ključ koji je upravo istekao, pa svi odu u bazu. (44) |
+| Cache-aside | Pogledaj u keš; ako nema, pročitaj iz baze i stavi u keš. (44) |
+| CAP | Pri prekidu mreže distribuiran sistem bira doslednost ili dostupnost. (44) |
+| Change Tracker | Deo EF-a koji pamti učitane objekte i njihove izmene. (12) |
+| CI / CD | Automatski build i testovi za svaku izmenu / automatska priprema ili isporuka verzije koja je prošla. (38) |
+| Claim | Tvrdnja o korisniku u cookie-ju ili tokenu (ID, firma, uloga). (15) |
+| Closure | Funkcija koja pamti promenljive iz opsega nastanka. (21) |
+| CLR | Runtime .NET-a: JIT, GC, izuzeci, niti. (3) |
+| Container / image | Pokrenuta instanca / nepromenljiv šablon u slojevima. (35) |
+| CORS | Zaglavlja kojima server dozvoljava drugom poreklu da čita odgovore. (2) |
+| Cron | Zapis rasporeda (`*/15 * * * *` = svakih 15 minuta). (32) |
+| CSRF | Napad gde tuđi sajt šalje zahtev sa cookie-jem žrtve. (15) |
+| Data Protection | ASP.NET API za šifrovanje (cookie, tokeni, API ključevi). (15) |
+| Deadlock | Kružno čekanje na zaključavanja. (14) |
+| DI kontejner | Pravi objekte i ubacuje im zavisnosti; upravlja životnim vekom. (9) |
+| DNS | Pretvara ime domena u IP adresu. (33) |
+| DOM | Stablo objekata koje predstavlja stranicu. (20) |
+| DTO | Objekat za prenos podataka preko API-ja, odvojen od entiteta. (11) |
+| Entitet | Domenski objekat sa identitetom (ID). (5, 13) |
+| Event loop | Mehanizam koji jednoj JS niti daje završene asinhrone poslove. (21) |
+| Expand / contract | Promena šeme u dva izdanja, tako da baza radi i sa starom i sa novom verzijom aplikacije. (38) |
+| Expression tree | Kod kao podatak; EF ga prevodi u SQL, Hangfire ga čuva kao posao. (6, 16) |
+| Forwarded headers | `X-Forwarded-Proto` i `X-Forwarded-For` od proxy-ja; aplikacija im veruje samo od poznatog proxy-ja. (37) |
+| Generik | Tip ili metoda sa tipom kao parametrom (`List`). (6) |
+| Global query filter | Uslov koji EF automatski dodaje u svaki upit za entitet. (18) |
+| Healthcheck | Endpoint ili komanda koja kaže da li je servis zdrav. (39) |
+| HMAC | Heš poruke sa tajnim ključem; potpis webhooka. (16) |
+| HMR | Zamena izmenjenog modula u browseru bez ponovnog učitavanja. (29) |
+| Hook | React funkcija `use…` koja komponenti daje stanje ili efekte. (24) |
+| HSTS | Zaglavlje: ovaj domen samo preko HTTPS-a. (37) |
+| HybridCache | .NET keš koji spaja memoriju i distribuirani keš i pušta samo jedno učitavanje istog ključa (zaštita od stampede-a). (44) |
+| Idempotentnost | Ponovljena operacija ostavlja isto stanje kao jedna. (2, 16) |
+| Indeks | Sortirana struktura koja ubrzava pretragu u bazi. (14) |
+| Interfejs | Ugovor bez implementacije. (5) |
+| Invarijanta | Pravilo koje uvek mora da važi (stanje = zbir kretanja). (13, 18) |
+| JSX | Sintaksa nalik HTML-u u JavaScriptu, za React elemente. (23) |
+| Kestrel | Ugrađeni web server ASP.NET Core-a. (8) |
+| Keyset paginacija | Sledeća strana po poslednjem ključu (`WHERE id > @poslednji`), umesto `OFFSET`; stalno brza. (47) |
+| LINQ | Upiti nad kolekcijama i bazom u C#-u. (6) |
+| Liveness / readiness | Provera da proces radi (inače restart) / da je spreman za saobraćaj (inače bez saobraćaja). (39) |
+| Load balancer | Raspoređuje zahteve na više instanci aplikacije. (44) |
+| Lockout | Privremeno zaključavanje naloga posle više pogrešnih lozinki. (15) |
+| Middleware | Komponenta u lancu obrade svakog HTTP zahteva. (10) |
+| Migracija | Opis promene šeme baze u kodu. (12) |
+| Mikrozadatak | Promise/await nastavak u JS-u; izvršava se pre tajmera i događaja. (46) |
+| Multi-stage build | Dockerfile sa više faza: alati za build ostaju u prvoj, konačni image ima samo runtime. (35) |
+| Multi-tenancy | Jedna aplikacija za više nezavisnih firmi. (18) |
+| N+1 | Jedan upit za listu i po jedan za svaki red. (12) |
+| OAuth 2.0 / OIDC | Delegirani pristup tokenom / prijava preko drugog servisa (id_token). (15) |
+| OpenAPI | Mašinski čitljiv opis HTTP API-ja. (11) |
+| OpenTelemetry | Otvoren standard za logove, metrike i tragove, povezane trace ID-jem. (39) |
+| ORM | Mapiranje objekata na tabele (EF Core). (12) |
+| Outbox | Poruka za spoljni sistem upisana u istoj transakciji, poslata posle. (16) |
+| PK / FK | Primarni ključ reda / strani ključ ka redu druge tabele. (12) |
+| PKCE | Dokaz da kod za token menja ista aplikacija koja je počela prijavu. (15) |
+| ProblemDetails | Standardni JSON format greške (RFC 9457). (11) |
+| Prop drilling | Prosleđivanje props-a kroz više nivoa samo da bi stigli do dubljeg deteta. (24, 30) |
+| Props / state | Ulaz komponente od roditelja / njeno sopstveno stanje. (23) |
+| Rate limiting | Ograničenje broja zahteva po ključu u vremenu; višak je 429. (15, 18) |
+| Read replika | Kopija baze samo za čitanje; može malo da kasni (replication lag). (44) |
+| Reconciliation | Reactovo poređenje starog i novog stabla i ažuriranje DOM-a. (23) |
+| Reverse proxy | Server ispred aplikacije: TLS, zaglavlja, prosleđivanje. (37) |
+| RPO / RTO | Koliko podataka smeš da izgubiš / koliko dugo smeš da budeš nedostupan. (39) |
+| SameSite | Atribut cookie-ja: da li ide uz zahteve sa drugih sajtova. (2, 15) |
+| Scope (DI) | Opseg jednog zahteva ili posla; scoped servisi žive koliko on. (9) |
+| Security stamp | Vrednost na korisniku; kad se promeni, stari cookie-ji prestaju da važe. (15) |
+| Selektor (store) | Funkcija koja iz store-a bira deo stanja; određuje kad se komponenta renderuje. (30) |
+| SignalR | .NET biblioteka za trajne veze server–klijent, sa grupama i ponovnim povezivanjem. (18, 25) |
+| SPA | Aplikacija sa jednom HTML stranicom i ekranima koje crta JavaScript. (1) |
+| SSE | Server-Sent Events: server šalje događaje jednom HTTP vezom. (25) |
+| Stale closure | Funkcija iz starog rendera koja vidi staro stanje. (46) |
+| Stale time | Koliko dugo TanStack Query smatra podatke svežim. (25) |
+| STAR | Struktura priče o iskustvu: situacija, zadatak, akcija, rezultat. (43) |
+| Stateless | Instanca ne čuva stanje između zahteva; uslov za horizontalno skaliranje. (44) |
+| Task | Posao koji će se završiti; ono što se `await`-uje. (7) |
+| Tenant | Firma u SaaS-u; svaki njen red ima `TenantId`. (18) |
+| Testcontainers | Biblioteka koja za testove podiže prave servise u Dockeru. (17) |
+| TLS | Protokol šifrovanja ispod HTTPS-a. (33) |
+| TLS terminacija | Proxy dešifruje HTTPS i aplikaciji šalje običan HTTP u privatnoj mreži. (37) |
+| Tree-shaking | Izbacivanje neiskorišćenog koda iz bundla. (29) |
+| Unit of work | Skup izmena koje se upisuju zajedno (DbContext + SaveChanges). (13) |
+| Volume | Trajni podaci van kontejnera. (35, 36) |
+| Webhook | HTTP poziv kojim drugi sistem javlja da se nešto desilo. (16) |
+| WebSocket | Trajna dvosmerna veza nastala iz HTTP zahteva. (25) |
+| Window funkcija | SQL agregat nad grupom redova bez spajanja redova (`OVER`). (47) |
+| XSS | Ubačen skript koji se izvršava u browseru drugog korisnika. (15) |
+| Zustand | Mala biblioteka za deljeno stanje klijenta: store van Reacta, hook sa selektorom, bez Providera. (30) |
+
+## Dublje
+
+**Kako se pojam objašnjava na intervjuu.** Tri koraka: definicija u jednoj rečenici, primer iz projekta, pa kompromis ili zamka. „Idempotentnost je kad ponovljena operacija ostavlja isto stanje kao jedna. U Zalihama webhook stiže više puta, pa računam ciljno stanje porudžbine i primenjujem samo razliku. Bez toga bi duplikat skinuo robu dvaput.” Isti obrazac radi za skoro svaki pojam iz tabele.
+
+**Parovi koji se pitaju zajedno.** Mnogi pojmovi se pitaju kao „razlika između”: props i state, image i kontejner, liveness i readiness, RPO i RTO, CI i CD, AOT i JIT, INNER i LEFT JOIN, `IEnumerable` i `IQueryable`, cookie i JWT. Za svaki par pripremi rečenicu razlike i kada biraš koji.
+
+## Lab
+
+1. Pokrij kolonu „Značenje” i objasni svaki pojam naglas; označi one gde zastaneš.
+2. Za 10 označenih pojmova napiši objašnjenje po obrascu definicija → primer iz projekta → zamka.
+3. Napravi listu 10 parova „razlika između” iz tabele i odgovori na svaki u dve rečenice.
+4. Izgovori 15 pojmova na engleskom u rečenici (npr. „The outbox pattern stores the message in the same transaction…”).
+
+**Gotovo je kad:** svaki pojam iz tabele objašnjavaš rečenicom i primerom, bez gledanja u poglavlje.
+
 ## Pitanja sa intervjua
 
 **P: Koja je razlika između latencije i propusnosti?**
@@ -1245,6 +1487,9 @@ Kompromis koji ubrzava isporuku danas, a kasnije košta dodatnim radom (nedostat
 
 **P: Šta je ORM i koja je njegova mana?**
 Object-Relational Mapper (EF Core) mapira tabele na klase i LINQ na SQL, pa nema ručnog pisanja SQL-a za tipične operacije. Mana: lako je napisati neefikasan upit (N+1, učitavanje previše kolona) bez da vidiš SQL, pa treba gledati generisane upite.
+
+**P: Kako objašnjavaš tehnički pojam na intervjuu?**
+Definicija u jednoj rečenici, primer iz svog projekta, pa kompromis ili zamka. Npr. idempotentnost: ponovljena operacija ostavlja isto stanje; u Zalihama webhook stiže više puta, pa se primenjuje samo razlika do ciljnog stanja; bez toga bi duplikat skinuo robu dvaput.
 
 ## Test
 
@@ -1282,3 +1527,9 @@ Object-Relational Mapper (EF Core) mapira tabele na klase i LINQ na SQL, pa nema
 - [ ] Aplikacija koja radi samo offline
 - [ ] Stranica bez CSS-a
 > Single Page Application: navigacija bez ponovnog učitavanja stranice, kao ova aplikacija sa React Router-om.
+
+## Izvori
+- [Microsoft Learn: .NET dokumentacija](https://learn.microsoft.com/en-us/dotnet/)
+- [MDN Web Docs: Glossary](https://developer.mozilla.org/en-US/docs/Glossary)
+- [react.dev: Learn React](https://react.dev/learn)
+- [PostgreSQL dokumentacija](https://www.postgresql.org/docs/current/)
