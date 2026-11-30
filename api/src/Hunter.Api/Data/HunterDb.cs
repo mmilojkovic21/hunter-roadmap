@@ -154,6 +154,21 @@ public class StatPoint : IUserOwned
     public DateTimeOffset CreatedAt { get; set; }
 }
 
+/// <summary>
+/// Ocena kartice sa intervjua u Intervju areni (događaj). Kutija i sledeći datum se ne čuvaju: računaju se iz istorije
+/// (ReviewRules.Replay), isto kao XP. Kartica je CardKey (poglavlje + heš pitanja), ne indeks u listi.
+/// </summary>
+public class CardRatingEntry : IUserOwned
+{
+    public long Id { get; set; }
+    public string UserId { get; set; } = "";
+    public required string PackId { get; set; }
+    public required string CardKey { get; set; }
+    public Hunter.Core.Progress.CardRating Rating { get; set; }
+    public DateOnly Day { get; set; }                    // lokalni dan (Hunter:TimeZone), za red „danas”
+    public DateTimeOffset RatedAt { get; set; }
+}
+
 /// <summary>Podešavanja jednog korisnika (jedan red po korisniku); nastaju pri prvom čitanju.</summary>
 public class UserSettings : IUserOwned
 {
@@ -190,6 +205,7 @@ public class HunterDb(DbContextOptions<HunterDb> options, ICurrentUser currentUs
     public DbSet<BossAttempt> BossAttempts => Set<BossAttempt>();
     public DbSet<RegionClear> RegionClears => Set<RegionClear>();
     public DbSet<PenaltySkip> PenaltySkips => Set<PenaltySkip>();
+    public DbSet<CardRatingEntry> CardRatings => Set<CardRatingEntry>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -225,6 +241,12 @@ public class HunterDb(DbContextOptions<HunterDb> options, ICurrentUser currentUs
         b.Entity<RegionClear>(e => e.HasIndex(x => new { x.UserId, x.PackId, x.RegionCode }).IsUnique());
         b.Entity<PenaltySkip>(e => e.HasIndex(x => new { x.UserId, x.PackId, x.Day }).IsUnique());
         b.Entity<UserSettings>().HasKey(x => x.UserId);
+        b.Entity<CardRatingEntry>(e =>
+        {
+            e.ToTable("CardRatings");
+            e.Property(x => x.Rating).HasConversion<string>().HasMaxLength(16);   // čitljivo u bazi: Forgot/Partial/Knew
+            e.HasIndex(x => new { x.UserId, x.PackId, x.CardKey });
+        });
 
         // Global query filter za svaki red koji pripada korisniku (vodič, pogl. 18: isti princip kao TenantId u Zalihama).
         b.Entity<StepCompletion>().HasQueryFilter(x => x.UserId == CurrentUserId);
@@ -236,6 +258,7 @@ public class HunterDb(DbContextOptions<HunterDb> options, ICurrentUser currentUs
         b.Entity<PenaltySkip>().HasQueryFilter(x => x.UserId == CurrentUserId);
         b.Entity<StatPoint>().HasQueryFilter(x => x.UserId == CurrentUserId);
         b.Entity<UserSettings>().HasQueryFilter(x => x.UserId == CurrentUserId);
+        b.Entity<CardRatingEntry>().HasQueryFilter(x => x.UserId == CurrentUserId);
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)

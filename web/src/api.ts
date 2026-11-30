@@ -56,6 +56,15 @@ export interface BossResultView { grade: TestResultView["grade"]; xp: XpResult; 
 export interface Settings { activePackId: string | null; theme: Theme; glow: boolean; reduceMotion: boolean; dailyGoalMinutes: number; penaltyEnabled: boolean; scanLines: boolean }
 export type Theme = "sistem" | "monarh" | "crveni" | "zlatni";
 
+// ---------- Intervju arena (Contracts.cs: ArenaView, RateCardResult) ----------
+export type CardRating = "Forgot" | "Partial" | "Knew";
+/** Kartica u današnjem redu; intervalDays je null za novu karticu. */
+export interface ArenaCard { key: string; chapterId: string; chapterTitle: string; area: string; question: string; answer: string; isNew: boolean; intervalDays: number | null }
+/** Spremnost oblasti: udeo kartica na intervalu od bar 7 dana. */
+export interface ArenaArea { key: string; name: string; color: string; cards: number; ready: number; readinessPercent: number; dueToday: number }
+export interface ArenaView { area: string | null; queue: ArenaCard[]; dueCount: number; newCount: number; ratedToday: number; areas: ArenaArea[] }
+export interface RateCardResult { key: string; intervalDays: number; dueOn: string }
+
 /** Prijavljeni korisnik (MeView); isAdmin dozvoljava upload paketa. */
 export interface Me { email: string; isAdmin: boolean }
 export interface AntiforgeryView { token: string }
@@ -113,6 +122,9 @@ export const api = {
   submitBoss: (attemptId: number, answers: number[]) => request<BossResultView>(`/boss/${attemptId}`, json("POST", { answers })),
   settings: () => request<Settings>("/settings"),
   saveSettings: (s: Settings) => request<Settings>("/settings", json("PUT", s)),
+  arena: (area: string | null) => request<ArenaView>(area ? `/arena?area=${encodeURIComponent(area)}` : "/arena"),
+  rateCard: (key: string, rating: CardRating) =>
+    request<RateCardResult>(`/arena/cards/${encodeURIComponent(key)}/rate`, json("POST", { rating })),
   // Nalozi: Identity API na /api/auth; useCookies=true postavlja HttpOnly kolačić umesto tokena u odgovoru.
   me: () => request<Me>("/auth/me"),
   login: (email: string, password: string) => request<void>("/auth/login?useCookies=true", json("POST", { email, password })),

@@ -261,9 +261,12 @@ Dogovorene odluke: Sistem 2.0 izgled prvi (stranice Prijava/Registracija i arena
    `ReadinessPercent`, `CardKey` = id poglavlja + 12 heks znakova SHA-256 teksta pitanja; „Znao sam” za novu karticu → 7 dana; 16 testova.)
    Leitner kutije 1/3/7/14 dana: „Nisam znao” → 1 dan, „Delimično” → 3 dana,
    „Znao sam” → sledeći interval (7, pa 14). Red za danas: zakasnele prve, najviše 10 novih kartica dnevno. Čiste funkcije sa testovima.
-4. **Ocena kartice je događaj.** Tabela `CardRatings` (kartica, ocena, vreme) + migracija; kutija i sledeći datum se računaju iz istorije
+4. ✅ **Ocena kartice je događaj.** (`CardRatingEntry` u `HunterDb`, tabela `CardRatings`, migracija `AddCardRatings`, ocena kao tekst.)
+   Tabela `CardRatings` (kartica, ocena, vreme) + migracija; kutija i sledeći datum se računaju iz istorije
    (isti princip kao XP). Kartica se prepoznaje po id-ju poglavlja + hešu teksta pitanja, ne po indeksu, da izmena paketa ne pomeša istoriju.
-5. **API arene.** `GET /api/arena?area=…` (današnji red, brojevi za danas, spremnost po oblasti = % kartica na intervalu ≥ 7 dana),
+5. ✅ **API arene.** (`Services/ArenaService.cs`, `GET /api/arena?area=`, `POST /api/arena/cards/{key}/rate`; limit novih je dnevni
+   za ceo paket, ne po oblasti; „ocenjeno danas” broji kartice; `ArenaTests.cs` (6).)
+   `GET /api/arena?area=…` (današnji red, brojevi za danas, spremnost po oblasti = % kartica na intervalu ≥ 7 dana),
    `POST /api/arena/cards/{id}/rate`. Integracioni testovi. Izmene u `Contracts.cs` uz iste u `api.ts`.
 6. **Stranica „Intervju arena”** po kanvasu: stavka u meniju, filter po oblasti, kartica sa „Otkrij odgovor” i tri ocene,
    brojevi za danas, trake spremnosti. Prečice: Space = otkrij, 1/2/3 = ocena. E2E test toka.

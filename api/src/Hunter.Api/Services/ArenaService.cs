@@ -1,0 +1,93 @@
+using Hunter.Api.Data;
+using Hunter.Core.Packs;
+using Hunter.Core.Progress;
+using Microsoft.EntityFrameworkCore;
+
+namespace Hunter.Api.Services;
+
+/// <summary>
+/// Intervju arena (faza 3): kartice „Pitanja sa intervjua” iz aktivnog paketa, ponavljanje po ReviewRules.
+/// Oblast kartice je statistika regiona kome poglavlje pripada, pa arena radi za svaki paket.
+/// </summary>
+public sealed class ArenaService(HunterDb db, PackCatalog catalog, ProgressService progress, TimeProvider clock, TimeZoneInfo zone)
+{
+    private sealed record Card(string Key, ChapterFile Chapter, StatDef Area, CardDef Def);
+
+    private DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).DateTime);
+
+    /// <summary>Sve kartice aktivnog paketa, redom paketa; null kad nema aktivnog paketa.</summary>
+    private async Task<(string PackId, List<Card> Cards, IReadOnlyList<StatDef> Stats)?> CardsAsync(CancellationToken ct)
+    {
+        if (await progress.ActivePackIdAsync(ct) is not { } packId || await catalog.GetAsync(packId, ct) is not { } loaded) return null;
+        var stats = loaded.Pack.Stats.ToDictionary(s => s.Key);
+        var chapters = loaded.Chapters.ToDictionary(c => c.Id);
+        var cards = new List<Card>();
+        var seen = new HashSet<string>();
+        foreach (var region in loaded.Pack.Regions)
+        foreach (var level in region.Levels)
+        foreach (var id in level.Chapters)
+        {
+            var chapter = chapters[id];
+            foreach (var def in chapter.Cards ?? [])
+            {
+                var key = ReviewRules.CardKey(chapter.Id, def.Q);
+                if (seen.Add(key)) cards.Add(new Card(key, chapter, stats[region.Stat], def));   // isto pitanje dvaput u poglavlju = jedna kartica
+            }
+        }
+        return (packId, cards, loaded.Pack.Stats);
+    }
+
+    private async Task<Dictionary<string, CardState?>> StatesAsync(string packId, CancellationToken ct)
+    {
+        var ratings = await db.CardRatings.AsNoTracking().Where(r => r.PackId == packId)
+            .OrderBy(r => r.RatedAt).Select(r => new { r.CardKey, r.Day, r.Rating }).ToListAsync(ct);
+        return ratings.GroupBy(r => r.CardKey)
+            .ToDictionary(g => g.Key, g => ReviewRules.Replay(g.Select(r => new CardRatingEvent(r.Day, r.Rating))));
+    }
+
+    public async Task<ArenaView?> GetAsync(string? area, CancellationToken ct)
+    {
+        if (await CardsAsync(ct) is not { } data) return null;
+        var (packId, cards, stats) = data;
+        var states = await StatesAsync(packId, ct);
+        var today = Today;
+        // Ista kartica može da se oceni više puta u danu (npr. „Nisam znao”, pa ponovo): broje se kartice, ne ocene.
+        var ratedToday = await db.CardRatings.AsNoTracking().Where(r => r.PackId == packId && r.Day == today)
+            .Select(r => r.CardKey).Distinct().CountAsync(ct);
+        var firstRatedToday = await db.CardRatings.AsNoTracking().Where(r => r.PackId == packId)
+            .GroupBy(r => r.CardKey).Where(g => g.Min(r => r.Day) == today).CountAsync(ct);
+
+        CardState? StateOf(Card c) => states.GetValueOrDefault(c.Key);
+        var areas = stats.Select(s =>
+        {
+            var inArea = cards.Where(c => c.Area.Key == s.Key).ToList();
+            var areaStates = inArea.Select(StateOf).ToList();
+            return new ArenaAreaView(s.Key, s.Name, s.Color, inArea.Count, areaStates.Count(x => x is { IntervalDays: >= ReviewRules.ReadyIntervalDays }),
+                ReviewRules.ReadinessPercent(areaStates), areaStates.Count(x => x is not null && x.DueOn <= today));
+        }).Where(a => a.Cards > 0).ToList();
+
+        var pool = area is null ? cards : cards.Where(c => c.Area.Key == area).ToList();
+        // Limit novih je dnevni za ceo paket, ne po oblasti: promena filtera ne sme da otvori još 10 novih.
+        var queue = ReviewRules.BuildQueue(pool.Select(c => new ReviewCard(c.Key, StateOf(c))), today, firstRatedToday);
+        var byKey = pool.ToDictionary(c => c.Key);
+        var view = queue.All.Select(k => byKey[k]).Select(c => new ArenaCardView(c.Key, c.Chapter.Id, c.Chapter.Title, c.Area.Key,
+            c.Def.Q, c.Def.A, StateOf(c) is null, StateOf(c)?.IntervalDays)).ToList();
+
+        return new ArenaView(area, view, queue.Due.Count, queue.New.Count, ratedToday, areas);
+    }
+
+    /// <summary>Upisuje ocenu (događaj) i vraća novo stanje; null kad kartica ne postoji u aktivnom paketu.</summary>
+    public async Task<RateCardResult?> RateAsync(string key, CardRating rating, CancellationToken ct)
+    {
+        if (await CardsAsync(ct) is not { } data || data.Cards.All(c => c.Key != key)) return null;
+        var packId = data.PackId;
+        var now = clock.GetUtcNow();
+        db.CardRatings.Add(new CardRatingEntry { PackId = packId, CardKey = key, Rating = rating, Day = Today, RatedAt = now });
+        await db.SaveChangesAsync(ct);
+
+        var history = await db.CardRatings.AsNoTracking().Where(r => r.PackId == packId && r.CardKey == key)
+            .OrderBy(r => r.RatedAt).Select(r => new CardRatingEvent(r.Day, r.Rating)).ToListAsync(ct);
+        var state = ReviewRules.Replay(history)!;
+        return new RateCardResult(key, state.IntervalDays, state.DueOn);
+    }
+}

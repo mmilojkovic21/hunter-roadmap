@@ -94,3 +94,23 @@ public record MeView(string Email, bool IsAdmin);
 
 /// <summary>Antiforgery token; frontend ga šalje u zaglavlju X-XSRF-TOKEN.</summary>
 public record AntiforgeryView(string Token);
+
+// ---------- Intervju arena (faza 3, stavke 4 i 5) ----------
+
+/// <summary>Kartica u današnjem redu. Odgovor ide uz pitanje: kartica nije test, korisnik ga otkriva sam.</summary>
+/// <param name="IntervalDays">Trenutni interval; null za novu karticu.</param>
+public sealed record ArenaCardView(string Key, string ChapterId, string ChapterTitle, string Area, string Question, string Answer,
+    bool IsNew, int? IntervalDays);
+
+/// <param name="Ready">Kartice na intervalu od bar 7 dana; ReadinessPercent je njihov udeo.</param>
+public sealed record ArenaAreaView(string Key, string Name, string Color, int Cards, int Ready, int ReadinessPercent, int DueToday);
+
+/// <param name="Area">Izabrana oblast (statistika paketa) ili null za sve.</param>
+/// <param name="RatedToday">Ocenjenih kartica danas (sve oblasti).</param>
+public sealed record ArenaView(string? Area, IReadOnlyList<ArenaCardView> Queue, int DueCount, int NewCount, int RatedToday,
+    IReadOnlyList<ArenaAreaView> Areas);
+
+public sealed record RateCardRequest(CardRating Rating);
+
+/// <summary>Novo stanje kartice posle ocene: interval i dan kada se ponovo pojavljuje.</summary>
+public sealed record RateCardResult(string Key, int IntervalDays, DateOnly DueOn);

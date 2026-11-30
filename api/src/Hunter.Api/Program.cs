@@ -24,6 +24,7 @@ builder.Services.AddSingleton<PackCatalog>();   // singleton: keš paketa (vidi 
 builder.Services.AddScoped<PackImporter>();
 builder.Services.AddScoped<ProgressService>();
 builder.Services.AddScoped<AccountService>();
+builder.Services.AddScoped<ArenaService>();
 
 // ---------- nalozi (faza 3) ----------
 // Identity sa kolačićem: frontend i API su na istoj adresi (nginx), pa nema CORS-a ni tokena u JavaScript-u.

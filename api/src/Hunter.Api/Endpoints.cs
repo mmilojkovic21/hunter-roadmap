@@ -132,6 +132,16 @@ public static class Endpoints
             return result is not null ? TypedResults.Ok(result) : TypedResults.Conflict(error!);
         });
 
+        // ---------- interview arena ----------
+        // Today's review queue (optionally one area = one pack stat) and readiness per area (guide, ch. 43, 48).
+        api.MapGet("/arena", async Task<Results<Ok<ArenaView>, NotFound>> (string? area, ArenaService s, CancellationToken ct) =>
+            await s.GetAsync(area, ct) is { } v ? TypedResults.Ok(v) : TypedResults.NotFound());
+
+        // A rating is an event; the card's interval and due day are replayed from its ratings (ReviewRules).
+        api.MapPost("/arena/cards/{key}/rate", async Task<Results<Ok<RateCardResult>, NotFound>> (
+            string key, RateCardRequest body, ArenaService s, CancellationToken ct) =>
+            await s.RateAsync(key, body.Rating, ct) is { } r ? TypedResults.Ok(r) : TypedResults.NotFound());
+
         // ---------- settings ----------
         api.MapGet("/settings", async (HunterDb db, CancellationToken ct) =>
         {
