@@ -1351,8 +1351,306 @@ RPO: koliko podataka smeš da izgubiš (backup jednom dnevno znači do dan rada)
 - [The Twelve-Factor App](https://12factor.net/)
 =====
 ---
-id: 41
+id: 40
+subtitle: "lokalni razvoj sa compose-om, Dockerfile u tri faze, produkcijski compose i Caddy, healthcheck bez curl-a, CI/CD na svaki push, server sa dve instance, backup sa ključevima"
+minutes: 45
 ---
+# 40 DevOps u Zalihama
+
+Kako Zalihe rade na računaru tokom razvoja, kako se pakuju u image, kako stižu na server i kako se čuvaju podaci. Sve je u repozitorijumu: `docker-compose.yml`, `Dockerfile`, `deploy/`, `.github/workflows/deploy.yml` i `docs/DEPLOY.md`. Ovo je odgovor na pitanje „kako tvoja aplikacija stiže do korisnika”, sa stvarnim fajlovima.
+
+## Pojmovi
+
+### Lokalni razvoj
+
+`docker-compose.yml` u korenu podiže samo ono što aplikaciji treba spolja; sama aplikacija i Vite rade van Docker-a, radi brzog razvoja i debug-ovanja.
+
+| Servis | Uloga | Adresa |
+|---|---|---|
+| `postgres` | baza (port 5433, jer je 5432 često zauzet lokalnim Postgres-om) | `localhost:5433` |
+| `wordpress` + `mariadb` | test WooCommerce prodavnica | `localhost:8080` |
+| `mailpit` | hvata sve emailove, ništa ne ide napolje | `localhost:8025` |
+| `wpcli` (profil `tools`) | skripte: instalacija, test proizvodi | jednokratno, `run --rm` |
+| profil `shop2` | druga prodavnica, samo na zahtev | `localhost:8081` |
+
+```bash
+docker compose up -d --wait                                  # baza, prodavnica, Mailpit
+docker compose run --rm wpcli bash /scripts/setup.sh         # WooCommerce + test proizvodi + API ključ
+dotnet run --project src/Zalihe.Web --launch-profile http    # API na :5131
+cd src/web && npm run dev                                    # React na :5173, /api i /hubs idu na :5131 (proxy)
+```
+
+Iz WordPress kontejnera aplikacija se vidi kao `host.docker.internal:5131` (pogl. 33: `localhost` u kontejneru je sam kontejner), pa je to adresa za webhook-ove u razvoju.
+
+### Dockerfile: tri faze
+
+```
+1. node:24-alpine        package.json + lock → npm ci → src/web → npm run build → dist/
+2. dotnet/sdk:10.0       samo *.csproj → dotnet restore → src/ → dotnet publish → /app
+3. dotnet/aspnet:10.0    /app + dist kao wwwroot, mkdir /data/keys (vlasnik app), USER $APP_UID, EXPOSE 8080
+```
+
+- **Jedan image** sadrži i API i React build: ASP.NET Core servira `wwwroot`, pa su frontend i API na istoj adresi (bez CORS-a, kolačić važi za oba).
+- Prvo se kopiraju samo `.csproj` i `package.json`, pa se restore ponavlja samo kad se zavisnosti promene (pogl. 35).
+- Folder `/data/keys` se pravi sa vlasnikom `app` pre `USER`: nov volumen preuzima vlasnika foldera, pa aplikacija bez root prava može da piše ključeve.
+
+### Produkcijski compose i Caddy
+
+```yaml
+# deploy/docker-compose.yml (izvod)
+name: ${COMPOSE_PROJECT_NAME:?Set COMPOSE_PROJECT_NAME in deploy/.env (zalihe-prod or zalihe-dev)}
+services:
+  app:
+    build: { context: .. }
+    depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      ConnectionStrings__Default: Host=postgres;Database=zalihe;Username=zalihe;Password=${POSTGRES_PASSWORD:?}
+      Database__MigrateOnStartup: "true"        # nova verzija sama primeni migracije
+      ForwardedHeaders__Enabled: "true"          # iza proxy-ja
+      DataProtection__KeysPath: /data/keys       # ključevi za šifrovanje preživljavaju deploy
+    volumes: [keys:/data/keys]
+    expose: ["8080"]                             # bez ports: spolja se ne vidi
+    healthcheck:                                 # image nema curl; bash sam otvori TCP vezu
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8080 && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q Healthy <&3"]
+      start_period: 30s
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+```
+
+```
+# deploy/Caddyfile
+{$DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		-Server
+	}
+	reverse_proxy app:8080
+}
+```
+
+- **Ime projekta je obavezno** (`name: ${COMPOSE_PROJECT_NAME:?...}`). Po njemu se zovu kontejneri, volumeni i image, pa beta i dev instanca na istom serveru ne mogu da preuzmu bazu jedna drugoj.
+- **Healthcheck bez `curl`-a:** .NET image nema `curl` (pogl. 35), pa `bash` otvori TCP vezu preko `/dev/tcp`, pošalje HTTP zahtev i traži `Healthy` u odgovoru. „Unhealthy” ne sadrži „Healthy” (veliko H), pa provera tada pada.
+- **Logovi** se rotiraju (5 × 10 MB po kontejneru): bez toga Docker log jednog dana napuni disk (pogl. 32).
+- **Forwarded headers:** aplikacija čita `X-Forwarded-*` i prazni liste pouzdanih proxy-ja (pogl. 37), jer joj port nije dostupan spolja; do nje stiže samo proxy.
+- U aplikaciji: `UseHsts` van razvoja, `/health` proverava bazu (`DatabaseHealthCheck`), fajlovi iz `/assets` se keširaju godinu dana, `index.html` nikad.
+
+### Isporuka: CI/CD na svaki push
+
+```
+push na main ili dev ──▶ GitHub Actions: dotnet test (Testcontainers), npm ci, test, build, lint
+                    ──▶ ako prođe: SSH na server ──▶ "app deploy" za tu granu
+                         main → beta instanca, dev → dev instanca; jedan deploy u isto vreme
+```
+
+- Workflow (`.github/workflows/deploy.yml`) ima `permissions: contents: read`, `timeout-minutes` i `concurrency: server-deploy`, jer dva build-a odjednom ne staju u memoriju servera (4 GB).
+- Deploy se ne izvršava dok ne postoji promenljiva repoa `DEPLOY_HOST`, pa se CI može uključiti pre nego što je server spreman.
+- **SSH ključ za CI sme samo jedno:** u `authorized_keys` stoji `restrict,command="/usr/local/bin/lagerko-ci"`. Skripta prima isključivo `beta` ili `dev`; ko dođe do ključa, ne dobija shell. `known_hosts` je u tajni, pa CI proverava da je server pravi.
+- Na serveru `git pull --ff-only`, build image-a i `docker compose up -d --wait`; migracije primeni aplikacija pri startu (EF Core od verzije 9 tada zaključava bazu, a radi jedna instanca). Strategija je **recreate** (pogl. 38): nekoliko sekundi zastoja, prihvatljivo za jedan server.
+
+**Stvarni server se razlikuje od postavke u repou.** Server deli još jedna aplikacija, pa HTTPS za sve domene radi **Nginx** sa certbot-om, a ne Caddy; `docker-compose.override.yml` (samo na serveru) isključuje Caddy i objavljuje aplikaciju samo na `127.0.0.1`. Nginx mora da šalje `X-Forwarded-For`, inače aplikacija sve posetioce vidi kao jednu adresu i ograničenje registracije po IP-u važi za sve zajedno. Caddy postavka iz repoa ostaje za lokalnu probu i za samostalan server.
+
+### Backup i povratak
+
+```bash
+# deploy/backup.sh (izvod), cron svake noći
+"${compose[@]}" exec -T postgres pg_dump -U zalihe -d zalihe --format=custom > "$target/zalihe.dump.part"
+mv "$target/zalihe.dump.part" "$target/zalihe.dump"           # neuspeo dump nikad ne izgleda kao gotov
+"${compose[@]}" exec -T app tar -C /data -cf - keys > "$target/keys.tar"   # ključevi idu uz bazu
+chmod 600 "$target"/*
+"${compose[@]}" exec -T postgres pg_restore --list < "$target/zalihe.dump" > /dev/null   # dump je čitljiv
+rclone copy "$target" "$BACKUP_REMOTE/$stamp"                   # kopija kod drugog provajdera
+```
+
+- **Ključevi i baza zajedno:** bez Data Protection ključeva šifrovani API ključevi prodavnica se ne mogu pročitati, a svi korisnici su odjavljeni.
+- Kopija van servera ide šifrovano (rclone `crypt`), a lozinke za nju su i van servera: bez njih backup je neupotrebljiv.
+- `restore.sh` vraća backup i pita pre nego što bilo šta promeni. Vraćanje je isprobano (6. 11. 2026., u privremenom Postgres kontejneru): sve tabele su vraćene, a ključevi su u kopiji.
+
+### Proba cele produkcije lokalno
+
+```bash
+docker compose -f deploy/docker-compose.yml up -d --build --wait   # https://localhost:8443
+```
+
+U `deploy/.env` za probu: `DOMAIN=localhost`, `HTTP_PORT=8081` i `HTTPS_PORT=8443`, jer su 80 i 443 na računaru često zauzeti.
+
+Ista postavka kao produkcija (Caddy sa lokalnim sertifikatom, emailovi u Mailpit preko `host.docker.internal`), da se proxy, keširanje, kolačići i backup provere pre servera.
+
+## Dublje
+
+**Šta bi sledeće popravio (i zašto još nije).** Image se pravi na serveru: jednostavno, ali build traži 1,5–2 GB memorije i usporava server tokom deploy-a. Sledeći korak je build u GitHub Actions-u, image u GHCR sa tagom commit-a, a server samo radi `docker compose pull` (pogl. 38); to donosi i lak rollback na prethodni tag. Zatim: spoljni uptime monitor koji gađa `/health` i alarm, centralni logovi (pogl. 39), a za rast više instanci iza load balancer-a uz migracije kao poseban korak isporuke.
+
+**Zašto dev instanca.** Izmena ide na granu `dev`, automatski stiže na dev adresu, proveri se, pa se spaja u `main`. Migracije se tako prvo izvrše na dev bazi. Pravila: na dev se povezuju samo test prodavnice (ista prodavnica na dve instance znači da obe menjaju njeno stanje) i baza bete se ne kopira na dev.
+
+**Dve aplikacije na jednom serveru.** Plan iz `DEPLOY.md`: jedan proxy za sve domene sa zajedničkom Docker mrežom, jedan Postgres sa bazom i korisnikom po aplikaciji, `mem_limit` po kontejneru (.NET ga poštuje; uz `DOTNET_gcServer: "0"` troši manje memorije) i backup svake baze. Rizik: kad server padne, padaju sve aplikacije, pa je backup na drugom mestu obavezan.
+
+## Lab
+
+1. Kloniraj Zalihe, pokreni lokalni compose i `setup.sh`, pa API i Vite; napravi porudžbinu u test prodavnici i vidi webhook u logu aplikacije.
+2. Pokreni probu produkcije (`deploy/docker-compose.yml`) i proveri: `curl -kI https://localhost:8443` (zaglavlja iz Caddyfile-a), `docker compose ps` (healthy), da port 8080 nije dostupan sa domaćina.
+3. Pokreni healthcheck komandu ručno (`docker compose exec app bash -c "..."`) i vidi izlazni kod; ugasi bazu i ponovi.
+4. Pokreni `backup.sh`, napravi izmenu u aplikaciji, pa `restore.sh`: izmena nestaje, a prijava i dalje važi (ključevi su vraćeni).
+5. Pročitaj `.github/workflows/deploy.yml` i nacrtaj put od push-a do nove verzije na serveru; označi gde se proveravaju testovi, ko sme šta na serveru i šta sprečava dva deploy-a odjednom.
+
+**Gotovo je kad:** za svaki fajl u `deploy/` i workflow znaš šta radi i zašto, i možeš na intervjuu da ispričaš put od commit-a do korisnika, sa backup-om i povratkom.
+
+## Pitanja sa intervjua
+
+**P: Kako isporučuješ novu verziju?**
+Push na `main` pokrene GitHub Actions: backend testovi sa Testcontainers-om, frontend testovi, build i lint. Ako prođu, CI se preko SSH-a poveže na server ključem koji sme da pokrene samo skriptu za deploy; ona povuče kod, napravi image i restartuje uz čekanje na healthcheck, a aplikacija pri startu primeni migracije. Za `dev` granu isto ide na dev instancu.
+
+**P: Zašto Caddy, a na serveru ipak Nginx?**
+Caddy daje automatski HTTPS i jednostavnu konfiguraciju, pa je u repou za samostalan server i lokalnu probu. Stvarni server deli još jedna aplikacija, pa jedan Nginx sa certbot-om radi HTTPS za sve domene, a aplikacija je objavljena samo na `127.0.0.1`. Bitno je da proxy šalje `X-Forwarded-For` i `X-Forwarded-Proto`.
+
+**P: Kako bi vratio podatke posle greške?**
+`restore.sh` vraća noćni dump i Data Protection ključeve zajedno; bez ključeva šifrovani API ključevi prodavnica ne mogu da se pročitaju i korisnici su odjavljeni. Backup je šifrovan i kod drugog provajdera, a vraćanje je isprobano, ne samo pravljenje backup-a.
+
+**P: Šta bi poboljšao u isporuci?**
+Build image-a u CI-ju umesto na serveru (manje memorije na serveru, image sa tagom commit-a i rollback na prethodni tag), spoljni monitor za `/health` sa alarmom, centralne logove, a za rast više instanci iza load balancer-a i migracije kao poseban korak.
+
+**P: Kako CI dobija pristup serveru, a da ključ ne bude opasan?**
+Poseban SSH ključ samo za CI, u GitHub tajni. Na serveru je u `authorized_keys` ograničen sa `restrict,command="..."`, pa može da pokrene samo jednu skriptu, koja prihvata samo ime instance. I `known_hosts` je u tajni, pa CI odbija lažni server.
+
+## Test
+
+### 1. Zašto Dockerfile Zaliha pravi `/data/keys` sa vlasnikom `app` pre naredbe `USER`?
+- [ ] Da bi image bio manji
+- [x] Nov volumen montiran tu preuzima vlasnika foldera, pa aplikacija bez root prava može da upisuje ključeve
+- [ ] Jer Docker ne dozvoljava volumene van `/app`
+- [ ] Da bi ključevi bili u image-u
+> Posle `USER $APP_UID` aplikacija nije root. Bez pripremljenog foldera volumen bi pripadao root-u i upis ključeva bi pao.
+
+### 2. Kako radi healthcheck aplikacije kad .NET image nema `curl`?
+- [ ] Docker sam zna da li je aplikacija zdrava
+- [x] `bash` otvori TCP vezu preko `/dev/tcp`, pošalje `GET /health` i traži `Healthy` u odgovoru
+- [ ] Healthcheck se preskače
+- [ ] Caddy proverava aplikaciju umesto Docker-a
+> `grep -q Healthy` vraća 0 samo kad je odgovor `Healthy`; „Unhealthy” ima malo h, pa provera pada.
+
+### 3. Zašto backup Zaliha uvek čuva bazu i Data Protection ključeve zajedno?
+- [ ] Ključevi su deo baze
+- [x] Bez ključeva šifrovani API ključevi prodavnica ne mogu da se pročitaju, a korisnici su odjavljeni
+- [ ] Zbog brzine backup-a
+- [ ] Ključevi se ne mogu ponovo napraviti, a baza može
+> Vraćena baza bez svojih ključeva ima šifrovane podatke koje niko ne može da dešifruje.
+
+### 4. Šta sme da uradi SSH ključ koji GitHub Actions koristi za deploy?
+- [ ] Sve što i root
+- [x] Samo da pokrene skriptu za deploy (`restrict,command=...` u `authorized_keys`), koja prima samo ime instance
+- [ ] Samo da čita fajlove
+- [ ] Da otvori shell bez lozinke
+> Ograničen ključ smanjuje štetu ako tajna procuri: nema shell-a ni proizvoljnih komandi.
+
+### 5. Zašto produkcijski compose traži `COMPOSE_PROJECT_NAME`?
+- [ ] Zbog lepšeg imena u logovima
+- [x] Po njemu se zovu kontejneri, volumeni i image, pa beta i dev na istom serveru ne dele bazu
+- [ ] Compose bez njega ne radi uopšte
+- [ ] Zbog Caddy sertifikata
+> Bez različitog imena projekta druga instanca bi preuzela kontejnere i volumene prve, uključujući bazu.
+
+## Izvori
+- [Services: healthcheck (Docker Docs)](https://docs.docker.com/reference/compose-file/services/#healthcheck)
+- [Configure ASP.NET Core Data Protection (Microsoft Learn)](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/configuration/overview)
+- [What's New in EF Core 9: Protection against concurrent migrations (Microsoft Learn)](https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-9.0/whatsnew)
+- [pg_dump (PostgreSQL)](https://www.postgresql.org/docs/current/app-pgdump.html)
+- [pg_restore (PostgreSQL)](https://www.postgresql.org/docs/current/app-pgrestore.html)
+- [Crypt remote (rclone)](https://rclone.org/crypt/)
+- [sshd: authorized_keys, command i restrict (OpenBSD manual)](https://man.openbsd.org/sshd.8)
+- [Configure ASP.NET Core to work with proxy servers and load balancers (Microsoft Learn)](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/proxy-load-balancer)
+=====
+---
+id: 41
+subtitle: "ceo DevOps deo na jednom mestu: brza pitanja i odgovori, sa uputnicom na poglavlje"
+minutes: 30
+---
+# 41 Podsetnik: DevOps
+
+Kratki odgovori na pitanja koja se najčešće čuju o Linux-u, mreži, Git-u, Docker-u i isporuci. Broj u zagradi je poglavlje sa punim objašnjenjem. Ako odgovor ne možeš da objasniš primerom iz svog projekta, vrati se na poglavlje.
+
+## Pojmovi
+
+### Linux, mreža, Git
+
+| Pitanje | Odgovor |
+|---|---|
+| `chmod 600`? | Samo vlasnik čita i piše (fajlovi sa tajnama). (32) |
+| Exit kod? | 0 uspeh, ostalo greška; po njemu odlučuju skripte i CI. (32) |
+| `set -euo pipefail`? | Prekini na grešci, nedefinisanoj promenljivoj i grešci u pipe-u. (32) |
+| SIGTERM ili SIGKILL? | Molba da se proces uredno ugasi / gašenje koje se ne može uhvatiti; `docker stop` šalje SIGTERM, pa posle 10 s SIGKILL. (32) |
+| SSH ključ? | Par ključeva: javni na serveru, privatni kod tebe; prijava lozinkom isključena. (32) |
+| IP ili port? | Računar / program na njemu. (33) |
+| DNS `A` ili `CNAME`? | Ime → IPv4 / ime → drugo ime; TTL je koliko se odgovor kešira. (33) |
+| TCP ili UDP? | Pouzdana veza sa redosledom / bez garancija, manje kašnjenja (DNS, HTTP/3 preko QUIC-a). (33) |
+| Kako radi HTTPS (TLS 1.3)? | Razmena ključeva u prvoj poruci, pa sertifikat i potpis; simetričan ključ nikad ne putuje mrežom; jedan povratni put. (33) |
+| „Connection refused” ili timeout? | Računar dostupan, a na portu niko ne sluša / paketi ne stižu (često firewall). (33) |
+| Merge ili rebase? | Čuva istoriju / pravi linearnu sa novim heševima; ne rebase deljene grane. (34) |
+| `revert` ili `reset`? | Nov commit koji poništava / pomeranje grane (samo lokalno). (34) |
+| Commitovana tajna? | Smatra se procurelom: ključ se odmah menja, brisanje ne briše istoriju. (34) |
+
+### Docker i Compose
+
+| Pitanje | Odgovor |
+|---|---|
+| Image ili kontejner? | Nepromenljiv šablon / pokrenuta instanca sa slojem za pisanje. (35) |
+| Docker ili VM? | Deljen kernel domaćina / ceo svoj OS. (35) |
+| Keš slojeva? | Prvo fajlovi zavisnosti i restore, pa kod. (35) |
+| Multi-stage build? | SDK samo za build, mali runtime image na kraju. (35) |
+| Komentar u Dockerfile-u? | Samo na početku reda; posle naredbe je argument. (35) |
+| `CMD` ili `ENTRYPOINT`? | Podrazumevani argumenti / program koji se pokreće; exec oblik da proces dobije SIGTERM. (35) |
+| Root u kontejneru? | Ne: `USER $APP_UID` u .NET image-u, chiseled već radi bez root-a. (35) |
+| `ports` ili `expose`? | Otvoreno na domaćinu / samo dokumentacija (u mreži se servisi ionako vide). (36) |
+| `depends_on`? | Samo redosled; spremnost uz healthcheck i `condition: service_healthy`. (36) |
+| Volumen ili bind mount? | Docker upravlja (baza) / folder domaćina (konfiguracija). (36) |
+| `down` ili `down -v`? | Gasi kontejnere / gasi i briše volumene, pa i podatke baze. (36) |
+| Compose ili Kubernetes? | Jedan server / mnogo servera sa raspoređivanjem i samoizlečenjem, uz mnogo više složenosti. (36) |
+
+### Server, isporuka, produkcija
+
+| Pitanje | Odgovor |
+|---|---|
+| Reverse proxy? | Ispred aplikacije: TLS terminacija, sertifikati, zaglavlja, raspoređivanje. (37) |
+| HSTS? | Browser N sekundi otvara domen samo preko HTTPS-a. (37) |
+| `X-Forwarded-Proto`? | Originalna šema iza proxy-ja; čita se samo od pouzdanog proxy-ja (`KnownProxies`/`KnownIPNetworks`). (37) |
+| Docker i `ufw`? | Objavljeni portovi zaobilaze `ufw`; baza bez `ports` ili na `127.0.0.1`. (37) |
+| CI ili CD? | Automatski build i testovi / automatska priprema ili isporuka verzije koja je prošla. (38) |
+| Tag image-a? | Heš commit-a ili verzija, ne samo `latest`; rollback je prethodni tag. (38) |
+| Blue-green ili canary? | Dve verzije pa prebacivanje / postepeno za deo korisnika. (38) |
+| Expand / contract? | Šema koja radi i sa starom i sa novom verzijom; stara kolona se briše tek u sledećem izdanju. (38) |
+| Tajne u CI-ju? | Secrets i environment, minimalna `permissions`; nikad u YAML-u ni u image-u. (38) |
+| Logovi, metrike, tragovi? | Detalj događaja / brojevi kroz vreme i alarmi / put zahteva; povezuje ih trace ID. (39) |
+| Liveness ili readiness? | Živ (inače restart) / spreman za saobraćaj; baza ide u readiness. (39) |
+| Backup 3-2-1? | Tri kopije, dva medija, jedna van lokacije; važi tek kad je vraćanje isprobano. (39) |
+| RPO ili RTO? | Koliko podataka smeš da izgubiš / koliko dugo smeš da budeš dole. (39) |
+| Put commit-a u Zalihama? | Push → testovi u GitHub Actions-u → SSH ključ ograničen na skriptu → build, restart, healthcheck, migracije pri startu. (40) |
+
+### Kako odgovarati
+
+1. **Definicija u jednoj rečenici**, pa **primer iz projekta** („u Zalihama aplikacija nema objavljen port, pa sme da veruje zaglavljima od proxy-ja”).
+2. **Kompromis**: šta si svesno odložio i zašto („image se pravi na serveru; sledeći korak je build u CI-ju i GHCR”).
+3. **Incident**: prvo vrati uslugu (rollback), pa traži uzrok; posle kratak postmortem bez traženja krivca.
+
+## Dublje
+
+**Najčešće greške u DevOps delu (i šta reći umesto njih).**
+- Baza sa `ports: 5432:5432` na serveru → bez `ports`, servisi se vide po imenu u Docker mreži.
+- `latest` u produkciji → tag commit-a, da se zna šta radi i kako se vraća.
+- Lozinka u `docker-compose.yml` ili image-u → `.env` van Git-a, tajne u CI-ju.
+- Backup koji nikad nije vraćen → proba vraćanja na odvojenu bazu.
+- Migracija koja preimenuje kolonu u jednom koraku → expand/contract.
+- `kill -9` kao prvi korak → SIGTERM i uredno gašenje; ENTRYPOINT u exec obliku.
+
+**Šta je novo, da ne zvučiš zastarelo (stanje: novembar 2026).** .NET 10 image-i na Ubuntu 24.04, port 8080 i korisnik `app`; PostgreSQL 19 (novembar 2026.) i nova putanja volumena od verzije 18 (`/var/lib/postgresql`); `KnownIPNetworks` umesto `KnownNetworks` u .NET 10; GitHub akcije `checkout@v7`, `setup-dotnet@v6`, `setup-node@v7`; Node 24 LTS; Let's Encrypt sertifikati sa 90 na 64 dana (februar 2027.) pa na 45 (februar 2028.); Git 2.56 (Git 3.0 sa `main` i SHA-256 još nije izašao).
+
+## Lab
+
+1. Pokrij desnu kolonu tabela i odgovori naglas na svako pitanje; označi ona gde zastaneš.
+2. Za svako označeno pitanje otvori poglavlje iz zagrade i napiši odgovor svojim rečima sa jednim primerom iz svog projekta.
+3. Za 2 minuta ispričaj put jednog commit-a do produkcije u svom projektu, uključujući šta se dešava kad nešto pukne.
+
+**Gotovo je kad:** na svako pitanje iz tabela odgovaraš za manje od 30 sekundi, sa primerom.
+
 ## Pitanja sa intervjua
 
 **P: Kako bi opisao put koda od commit-a do produkcije?**
@@ -1363,6 +1661,9 @@ Prvo vratiš uslugu (rollback ili restart), pa tek onda tražiš uzrok. Pogleda�
 
 **P: Koje komande najčešće koristiš pri otklanjanju problema na serveru?**
 `docker ps -a`, `docker logs -f`, `docker compose ps`, `df -h` (disk), `free -m` (memorija), `top` ili `htop`, `ss -ltnp` (portovi), `curl -v` (da li odgovara), `journalctl -u servis`.
+
+**P: Koje su najčešće DevOps greške koje vidiš u projektima?**
+Baza objavljena na portu servera (Docker zaobilazi `ufw`), `latest` tag u produkciji (ne zna se šta radi ni kako se vraća), tajne u compose fajlu ili image-u, backup koji nikad nije vraćen, migracija koja u jednom koraku preimenuje kolonu dok stara verzija još radi i `ENTRYPOINT` u shell obliku, pa aplikacija ne dobija SIGTERM.
 
 ## Test
 
@@ -1400,3 +1701,9 @@ Prvo vratiš uslugu (rollback ili restart), pa tek onda tražiš uzrok. Pogleda�
 - [ ] Docker ne podržava tajne
 - [ ] Usporava pokretanje
 > Tajne se ubacuju pri pokretanju (promenljive okruženja, secrets). Image treba da bude isti za sva okruženja.
+
+## Izvori
+- [Docker Docs](https://docs.docker.com/)
+- [GitHub Actions documentation (GitHub Docs)](https://docs.github.com/en/actions)
+- [Host and deploy ASP.NET Core (Microsoft Learn)](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/)
+- [The Twelve-Factor App](https://12factor.net/)

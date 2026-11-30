@@ -166,7 +166,10 @@ provereno u najnovijim zvaničnim izvorima; greške nađene usput ispravljaju se
 - ✅ Deo IV: 38, 39 (paket 1.2.14; workflow iz vodiča i lekcije prošao actionlint, akcije checkout v7, setup-dotnet v6,
   setup-node v7 i dalje najnovije; health check live/ready uz ugašenu bazu i OTLP u Aspire dashboard pokrenuti;
   u vodiču nije bilo grešaka)
-- ⬜ Deo IV: 40, 41
+- ✅ Deo IV: 40, 41 (paket 1.2.15; pogl. 40 dobilo prvi blok, sa testom, provereno na kodu Zaliha (Dockerfile, deploy/, workflow,
+  DEPLOY.md), bez IP-a i imena bucket-a; healthcheck sa `bash /dev/tcp` pokrenut. U vodiču pogl. 40: CI/CD postoji od 6. 11. 2026
+  (push na main/dev, SSH ključ ograničen sa `restrict,command=`), stvarni server koristi Nginx + certbot umesto Caddy-ja;
+  pogl. 41 dva nova reda. Svih 49 poglavlja vodiča sada ima test: 400 pitanja, 332 kartice.)
 - ⬜ Deo V i VI: 42, 43 · 44–47 · 48, 49
 - ⬜ `vodic-1-osnove-backend.md` … `vodic-5-intervju.md` (pitanja i kartice)
 - ⬜ dopune: uporediti sadržaj sa onim što se traži od full stack .NET inženjera i predložiti nova poglavlja
