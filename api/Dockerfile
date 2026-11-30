@@ -15,6 +15,9 @@ RUN dotnet publish src/Hunter.Api/Hunter.Api.csproj -c Release -o /app --no-rest
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app .
+# Ključevi za šifrovanje kolačića prijave idu u volumen montiran ovde. Folder se pravi sa vlasnikom app,
+# pa nov volumen preuzima tog vlasnika i aplikacija (ne root) može da piše (vodič, pogl. 40).
+RUN mkdir -p /data/keys && chown "$APP_UID" /data/keys
 USER $APP_UID
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "Hunter.Api.dll"]

@@ -88,3 +88,9 @@ public sealed record SettingsView(string? ActivePackId, string Theme, bool Glow,
 
 /// <summary>Preskočen kazneni zadatak: niz pre prekida (za „NIZ PREKINUT · X → 0”) i da li je time završen dnevni zadatak.</summary>
 public sealed record PenaltySkipResult(int StreakBefore, bool QuestCompleted);
+
+/// <summary>Prijavljeni korisnik; IsAdmin dozvoljava upload paketa.</summary>
+public record MeView(string Email, bool IsAdmin);
+
+/// <summary>Antiforgery token; frontend ga šalje u zaglavlju X-XSRF-TOKEN.</summary>
+public record AntiforgeryView(string Token);

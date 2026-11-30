@@ -1,9 +1,21 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Hunter.Api.Data;
 
 // Sadržaj paketa (struktura i poglavlja) čuva se kao JSON (jsonb) jer se samo čita u celini.
 // Napredak (koraci, testovi, XP) su prave tabele jer se po njima filtrira i sabira.
+// Napredak pripada korisniku (IUserOwned): paketi su zajednički, a koraci, XP i podešavanja su lični.
+
+/// <summary>
+/// Red koji pripada jednom korisniku. HunterDb ga filtrira po prijavljenom korisniku (global query filter)
+/// i sam upisuje UserId pri dodavanju, pa nijedan upit u servisima ne mora (ni ne može da zaboravi) da filtrira.
+/// </summary>
+public interface IUserOwned
+{
+    string UserId { get; set; }
+}
 
 public class PackEntity
 {
@@ -28,18 +40,20 @@ public class ChapterEntity
     public required string ContentJson { get; set; }   // jedno poglavlje iz chapters.json
 }
 
-public class StepCompletion
+public class StepCompletion : IUserOwned
 {
     public long Id { get; set; }
+    public string UserId { get; set; } = "";
     public required string PackId { get; set; }
     public required string ChapterId { get; set; }
     public required string Step { get; set; }
     public DateTimeOffset CompletedAt { get; set; }
 }
 
-public class TestAttempt
+public class TestAttempt : IUserOwned
 {
     public long Id { get; set; }
+    public string UserId { get; set; } = "";
     public required string PackId { get; set; }
     public required string ChapterId { get; set; }
     public int CorrectCount { get; set; }
@@ -51,9 +65,10 @@ public class TestAttempt
 }
 
 /// <summary>Svaki osvojeni XP je događaj. Ukupan XP, nivo i niz dana se računaju iz događaja.</summary>
-public class XpEvent
+public class XpEvent : IUserOwned
 {
     public long Id { get; set; }
+    public string UserId { get; set; } = "";
     public required string PackId { get; set; }
     public string? ChapterId { get; set; }
     public required string Reason { get; set; }
@@ -65,9 +80,10 @@ public class XpEvent
 /// Dnevni zadatak paketa za jedan dan. Zadaci se biraju jednom i čuvaju (zaključani za taj dan);
 /// da li je zadatak urađen ne čuva se ovde, nego se čita iz <see cref="StepCompletion"/>.
 /// </summary>
-public class DailyQuest
+public class DailyQuest : IUserOwned
 {
     public long Id { get; set; }
+    public string UserId { get; set; } = "";
     public required string PackId { get; set; }
     public DateOnly Day { get; set; }                    // lokalni dan (Hunter:TimeZone), ne UTC
     public DateTimeOffset CreatedAt { get; set; }
@@ -91,9 +107,10 @@ public class DailyQuestTask
 /// Jedan boss test: server bira pitanja i pamti ih ovde, pa klijent nikad ne dobija tačne odgovore,
 /// a ocena se računa nad istim pitanjima koja su poslata. Pitanje i = (ChapterIds[i], QuestionIndexes[i]).
 /// </summary>
-public class BossAttempt
+public class BossAttempt : IUserOwned
 {
     public long Id { get; set; }
+    public string UserId { get; set; } = "";
     public required string PackId { get; set; }
     public required string RegionCode { get; set; }
     public string[] ChapterIds { get; set; } = [];
@@ -105,9 +122,10 @@ public class BossAttempt
 }
 
 /// <summary>Region čiji je boss poražen. Jedinstven indeks: Boss XP se dobija samo jednom po regionu.</summary>
-public class RegionClear
+public class RegionClear : IUserOwned
 {
     public long Id { get; set; }
+    public string UserId { get; set; } = "";
     public required string PackId { get; set; }
     public required string RegionCode { get; set; }
     public DateTimeOffset ClearedAt { get; set; }
@@ -117,26 +135,29 @@ public class RegionClear
 /// Preskočen kazneni zadatak (događaj). Niz se računa iz XP događaja, a ovaj red ga prekida
 /// od dana preskakanja (StreakRules.Current, brokenOn). Jednom po paketu i danu.
 /// </summary>
-public class PenaltySkip
+public class PenaltySkip : IUserOwned
 {
     public long Id { get; set; }
+    public string UserId { get; set; } = "";
     public required string PackId { get; set; }
     public DateOnly Day { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
 }
 
 /// <summary>Jedan slobodan poen dodeljen statistici paketa. Potrošeni poeni = broj ovih redova.</summary>
-public class StatPoint
+public class StatPoint : IUserOwned
 {
     public long Id { get; set; }
+    public string UserId { get; set; } = "";
     public required string PackId { get; set; }
     public required string StatKey { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
 }
 
-public class UserSettings
+/// <summary>Podešavanja jednog korisnika (jedan red po korisniku); nastaju pri prvom čitanju.</summary>
+public class UserSettings : IUserOwned
 {
-    public int Id { get; set; } = 1;  // aplikacija je lokalna, za jednog korisnika
+    public string UserId { get; set; } = "";
     public string? ActivePackId { get; set; }
     public string Theme { get; set; } = "sistem";
     public bool Glow { get; set; } = true;
@@ -146,8 +167,18 @@ public class UserSettings
     public bool ScanLines { get; set; } = true;  // dekor pozadine (Sistem 2.0); neki ih ne vole, pa se gase
 }
 
-public class HunterDb(DbContextOptions<HunterDb> options) : DbContext(options)
+/// <summary>Ko je prijavljen u ovom zahtevu; null van zahteva (pokretanje, keš paketa).</summary>
+public interface ICurrentUser
 {
+    string? Id { get; }
+}
+
+public class HunterDb(DbContextOptions<HunterDb> options, ICurrentUser currentUser) : IdentityDbContext<IdentityUser>(options)
+{
+    // Query filter čita ovo svojstvo pri svakom upitu, pa svaka instanca konteksta (jedan zahtev) vidi samo svoje redove.
+    // Van zahteva je null, a filter UserId == null ne vraća ništa: bez prijave nema tuđeg napretka.
+    public string? CurrentUserId => currentUser.Id;
+
     public DbSet<PackEntity> Packs => Set<PackEntity>();
     public DbSet<ChapterEntity> Chapters => Set<ChapterEntity>();
     public DbSet<StepCompletion> StepCompletions => Set<StepCompletion>();
@@ -162,6 +193,8 @@ public class HunterDb(DbContextOptions<HunterDb> options) : DbContext(options)
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        base.OnModelCreating(b);   // Identity tabele (AspNetUsers, AspNetRoles...)
+
         b.Entity<PackEntity>(e =>
         {
             e.HasKey(x => x.Id);
@@ -175,22 +208,59 @@ public class HunterDb(DbContextOptions<HunterDb> options) : DbContext(options)
         });
         b.Entity<StepCompletion>(e =>
         {
-            // Jedinstven indeks: isti korak se ne može završiti (i naplatiti XP) dvaput.
-            e.HasIndex(x => new { x.PackId, x.ChapterId, x.Step }).IsUnique();
+            // Jedinstven indeks: isti korisnik ne može da završi (i naplati XP) isti korak dvaput.
+            e.HasIndex(x => new { x.UserId, x.PackId, x.ChapterId, x.Step }).IsUnique();
         });
-        b.Entity<TestAttempt>(e => e.HasIndex(x => new { x.PackId, x.ChapterId, x.CreatedAt }));
-        b.Entity<XpEvent>(e => e.HasIndex(x => x.CreatedAt));
+        b.Entity<TestAttempt>(e => e.HasIndex(x => new { x.UserId, x.PackId, x.ChapterId, x.CreatedAt }));
+        b.Entity<XpEvent>(e => e.HasIndex(x => new { x.UserId, x.CreatedAt }));
         b.Entity<DailyQuest>(e =>
         {
-            // Jedan zadatak po paketu po danu; štiti i od dva istovremena prva učitavanja statusa.
-            e.HasIndex(x => new { x.PackId, x.Day }).IsUnique();
+            // Jedan zadatak po korisniku, paketu i danu; štiti i od dva istovremena prva učitavanja statusa.
+            e.HasIndex(x => new { x.UserId, x.PackId, x.Day }).IsUnique();
             e.HasMany(x => x.Tasks).WithOne().HasForeignKey(t => t.DailyQuestId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<DailyQuestTask>().ToTable("DailyQuestTasks");
-        b.Entity<StatPoint>(e => e.HasIndex(x => x.PackId));
-        b.Entity<BossAttempt>(e => e.HasIndex(x => new { x.PackId, x.RegionCode }));
-        b.Entity<RegionClear>(e => e.HasIndex(x => new { x.PackId, x.RegionCode }).IsUnique());
-        b.Entity<PenaltySkip>(e => e.HasIndex(x => new { x.PackId, x.Day }).IsUnique());
-        b.Entity<UserSettings>().HasData(new UserSettings { Id = 1 });
+        b.Entity<StatPoint>(e => e.HasIndex(x => new { x.UserId, x.PackId }));
+        b.Entity<BossAttempt>(e => e.HasIndex(x => new { x.UserId, x.PackId, x.RegionCode }));
+        b.Entity<RegionClear>(e => e.HasIndex(x => new { x.UserId, x.PackId, x.RegionCode }).IsUnique());
+        b.Entity<PenaltySkip>(e => e.HasIndex(x => new { x.UserId, x.PackId, x.Day }).IsUnique());
+        b.Entity<UserSettings>().HasKey(x => x.UserId);
+
+        // Global query filter za svaki red koji pripada korisniku (vodič, pogl. 18: isti princip kao TenantId u Zalihama).
+        b.Entity<StepCompletion>().HasQueryFilter(x => x.UserId == CurrentUserId);
+        b.Entity<TestAttempt>().HasQueryFilter(x => x.UserId == CurrentUserId);
+        b.Entity<XpEvent>().HasQueryFilter(x => x.UserId == CurrentUserId);
+        b.Entity<DailyQuest>().HasQueryFilter(x => x.UserId == CurrentUserId);
+        b.Entity<BossAttempt>().HasQueryFilter(x => x.UserId == CurrentUserId);
+        b.Entity<RegionClear>().HasQueryFilter(x => x.UserId == CurrentUserId);
+        b.Entity<PenaltySkip>().HasQueryFilter(x => x.UserId == CurrentUserId);
+        b.Entity<StatPoint>().HasQueryFilter(x => x.UserId == CurrentUserId);
+        b.Entity<UserSettings>().HasQueryFilter(x => x.UserId == CurrentUserId);
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        StampOwner();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken ct = default)
+    {
+        StampOwner();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, ct);
+    }
+
+    /// <summary>
+    /// Nov red dobija prijavljenog korisnika. Red bez korisnika se ne upisuje: filter ga posle ne bi vratio nikome,
+    /// pa je to sigurno greška (npr. upis van zahteva). Testovi i preuzimanje starih podataka postavljaju UserId sami.
+    /// </summary>
+    private void StampOwner()
+    {
+        foreach (var entry in ChangeTracker.Entries<IUserOwned>().Where(e => e.State == EntityState.Added))
+        {
+            if (entry.Entity.UserId.Length > 0) continue;
+            entry.Entity.UserId = CurrentUserId
+                ?? throw new InvalidOperationException($"{entry.Entity.GetType().Name} se upisuje bez prijavljenog korisnika.");
+        }
     }
 }

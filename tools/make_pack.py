@@ -30,14 +30,13 @@ pack = {
     "format": "hunter-pack/1",
     "id": "fullstack-dotnet",
     "title": "Full Stack .NET inženjer",
-    # Opis se računa iz sadržaja, jer poglavlja vodiča postepeno dobijaju punu lekciju u aplikaciji.
+    # Svih 49 poglavlja vodiča ima punu lekciju u aplikaciji (od paketa 1.2.19).
     "description": "Od nule do posla: .NET, React, DevOps, cloud, AI i priprema za intervju. "
-                   f"49 poglavlja iz vodiča, od toga {sum('lessonMarkdown' in g for g in guide.values())} "
-                   "sa punom lekcijom u aplikaciji (ostala: lekcija u PDF vodiču, test i pitanja ovde), "
-                   "i 31 poglavlje dodataka.",
+                   "49 poglavlja vodiča i 31 poglavlje dodataka, svako sa lekcijom, vežbom, testom, "
+                   "pitanjima sa intervjua i izvorima.",
     "language": "sr-Latn",
     # Nova verzija: API pri startu ponovo uvozi paket samo kad se verzija promeni (PackImporter.SeedFromFolderAsync).
-    "version": "1.2.19",
+    "version": "1.2.20",
     "author": "Miljan",
     "passPct": manifest["passPct"],
     "xp": manifest["xp"],

@@ -23,8 +23,10 @@ services:
       ConnectionStrings__Db: "Host=db;Database=hunter;Username=hunter;Password=${POSTGRES_PASSWORD:-hunter}"
       Hunter__PacksPath: /packs
       Hunter__TimeZone: Europe/Belgrade
+      Hunter__KeysPath: /data/keys
     volumes:
       - ./packs:/packs:ro       # paketi iz foldera se uvoze pri pokretanju
+      - keys:/data/keys         # ključevi kolačića prijave: bez volumena svaki rebuild odjavi korisnike
     depends_on:
       db:
         condition: service_healthy
@@ -38,3 +40,4 @@ services:
 
 volumes:
   pgdata:
+  keys:

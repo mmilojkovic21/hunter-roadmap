@@ -5,11 +5,37 @@ import { splitInlineCode } from "../src/lib/inlineCode";
 // Pomoćne funkcije za E2E testove. Tačne odgovore API namerno ne šalje pre predaje, pa ih test
 // čita iz samog paketa (isti fajl koji API uvozi), kao što bi ih znao korisnik koji je naučio lekciju.
 
+/** Nalog za E2E. Prvi nalog na svežoj instanci (tools/e2e.sh), pa postaje Admin. */
+export const E2E_EMAIL = "lovac@hunter.test";
+export const E2E_PASSWORD = "lozinka-za-e2e";
+
 /**
- * `test` za sve E2E testove osim boot-a: pre svakog učitavanja upiše da je današnji pun boot već prikazan,
- * pa ide kratka verzija (~0,8 s) umesto 4 s, a Playwright sam sačeka da nestane pre klika. Boot ima svoje testove.
+ * Prijava kroz API: kolačić ostaje u kontekstu pregledača, pa stranica i `request` rade kao prijavljen korisnik.
+ * Registracija vraća 400 kad nalog već postoji (prethodni test), što je u redu.
  */
-export const test = base.extend<{ shortBoot: void }>({
+export async function signIn(request: APIRequestContext, email = E2E_EMAIL) {
+  await request.post("/api/auth/register", { data: { email, password: E2E_PASSWORD } });
+  const login = await request.post("/api/auth/login?useCookies=true", { data: { email, password: E2E_PASSWORD } });
+  expect(login.ok(), "prijava E2E naloga").toBeTruthy();
+  expect((await request.get("/api/auth/me")).ok()).toBeTruthy();
+}
+
+/**
+ * `test` za sve E2E testove osim boot-a i naloga: prijavi E2E nalog, a pre svakog učitavanja upiše da je današnji
+ * pun boot već prikazan, pa ide kratka verzija (~0,8 s) umesto 4 s. Boot ima svoje testove.
+ * `request` je zamenjen API kontekstom pregledača, da deli kolačić prijave sa stranicom.
+ */
+export const test = base.extend<{ shortBoot: void; signedIn: void }>({
+  request: async ({ context }, use) => {
+    await use(context.request);
+  },
+  signedIn: [
+    async ({ context }, use) => {
+      await signIn(context.request);
+      await use();
+    },
+    { auto: true },
+  ],
   shortBoot: [
     async ({ page }, use) => {
       await page.addInitScript(() => {

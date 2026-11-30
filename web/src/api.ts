@@ -56,25 +56,36 @@ export interface BossResultView { grade: TestResultView["grade"]; xp: XpResult; 
 export interface Settings { activePackId: string | null; theme: Theme; glow: boolean; reduceMotion: boolean; dailyGoalMinutes: number; penaltyEnabled: boolean; scanLines: boolean }
 export type Theme = "sistem" | "monarh" | "crveni" | "zlatni";
 
+/** Prijavljeni korisnik (MeView); isAdmin dozvoljava upload paketa. */
+export interface Me { email: string; isAdmin: boolean }
+export interface AntiforgeryView { token: string }
+
+/**
+ * Greška API-ja. `codes` su ključevi iz ValidationProblem (Identity: DuplicateUserName, PasswordTooShort...)
+ * ili `detail` iz ProblemDetails (prijava: Failed, LockedOut), da UI prikaže poruku na srpskom.
+ */
 export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(public status: number, message: string, public codes: string[] = []) { super(message); }
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, init);
+  const text = await res.text();
   if (!res.ok) {
     let message = res.statusText;
-    const text = await res.text();
+    let codes: string[] = [];
     try {
       const body = JSON.parse(text);
       // ValidationProblem iz API-ja: { errors: { pack: ["...", "..."] } }
       message = body.errors ? Object.values(body.errors).flat().join("\n") : (body.detail ?? body.title ?? text);
+      codes = body.errors ? Object.keys(body.errors) : body.detail ? [body.detail] : [];
     } catch {
       if (text) message = text;
     }
-    throw new ApiError(res.status, message);
+    throw new ApiError(res.status, message, codes);
   }
-  return res.status === 204 ? (undefined as T) : res.json();
+  // Prijava, registracija i 204 vraćaju prazno telo.
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 const json = (method: string, body: unknown): RequestInit => ({
@@ -88,10 +99,12 @@ export const api = {
   completeStep: (id: string, step: Step) => request<XpResult>(`/chapters/${encodeURIComponent(id)}/steps/${step}`, { method: "POST" }),
   submitTest: (id: string, answers: number[]) => request<TestResultView>(`/chapters/${encodeURIComponent(id)}/test`, json("POST", { answers })),
   packs: () => request<PackSummary[]>("/packs"),
-  uploadPack: (file: File) => {
+  uploadPack: async (file: File) => {
     const form = new FormData();
     form.append("file", file);
-    return request<PackSummary>("/packs", { method: "POST", body: form });
+    // Upload je forma sa kolačićem prijave, pa traži antiforgery token (CSRF, vodič pogl. 15).
+    const { token } = await request<AntiforgeryView>("/auth/antiforgery");
+    return request<PackSummary>("/packs", { method: "POST", body: form, headers: { "X-XSRF-TOKEN": token } });
   },
   activatePack: (id: string) => request<void>(`/packs/${encodeURIComponent(id)}/activate`, { method: "POST" }),
   skipPenalty: () => request<PenaltySkipResult>("/penalty/skip", { method: "POST" }),
@@ -100,4 +113,11 @@ export const api = {
   submitBoss: (attemptId: number, answers: number[]) => request<BossResultView>(`/boss/${attemptId}`, json("POST", { answers })),
   settings: () => request<Settings>("/settings"),
   saveSettings: (s: Settings) => request<Settings>("/settings", json("PUT", s)),
+  // Nalozi: Identity API na /api/auth; useCookies=true postavlja HttpOnly kolačić umesto tokena u odgovoru.
+  me: () => request<Me>("/auth/me"),
+  login: (email: string, password: string) => request<void>("/auth/login?useCookies=true", json("POST", { email, password })),
+  register: (email: string, password: string) => request<void>("/auth/register", json("POST", { email, password })),
+  logout: () => request<void>("/auth/logout", { method: "POST" }),
 };
+
+export const isUnauthorized = (e: unknown) => e instanceof ApiError && e.status === 401;

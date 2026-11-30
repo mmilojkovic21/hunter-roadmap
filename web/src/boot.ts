@@ -1,5 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { api, ApiError } from "./api";
+import { api, ApiError, isUnauthorized } from "./api";
 import { CLOSE_MS, closeIn, GRANT_AT, okDelay, type BootMode } from "./lib/bootTiming";
 
 /**
@@ -50,6 +50,15 @@ export function runBoot(queryClient: QueryClient) {
     overlay.classList.remove("failed");
     errorBox.hidden = true;
     try {
+      // Bez prijave nema šta da se učita: boot se završi odmah, a aplikacija pokaže Prijavu (nije greška sistema).
+      const signedIn = await queryClient.query({ queryKey: ["me"], queryFn: api.me }).then(() => true, (e: unknown) => {
+        if (isUnauthorized(e)) return false;
+        throw e;
+      });
+      if (!signedIn) {
+        finish();
+        return;
+      }
       await Promise.all([
         queryClient.query({ queryKey: ["settings"], queryFn: api.settings }).then(() => markOk("rank")),
         queryClient.query({ queryKey: ["status"], queryFn: api.status }).catch(allow404)

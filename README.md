@@ -26,6 +26,7 @@ The app is **content-agnostic**. Everything you learn comes from a **content pac
 - **Penalty quest:** if yesterday's daily quest was not finished, you first review your weak spots. Skipping it breaks the streak. It can be turned off.
 - **Boss test:** once every chapter of a region is cleared, you get 20–25 random questions from the whole region. The pass mark is 80% and the reward is +500 XP.
 - **Library:** upload a pack as a `.zip`. It is validated before import, and errors are shown per field. You can switch between packs.
+- **Accounts:** registration and sign-in with an HttpOnly cookie. Progress, streak and settings are per user; packs are shared, and only an admin uploads them.
 - **Settings:** 4 themes, glow, scan lines, reduced motion, daily goal.
 - **Accessibility:** real buttons and links, ARIA for tabs, switches and dialogs, visible focus, 44 px touch targets, text contrast ≥ 4.5:1. Every animation falls back to a short fade under `prefers-reduced-motion`.
 
@@ -34,6 +35,8 @@ The app is **content-agnostic**. Everything you learn comes from a **content pac
 These are the decisions I would walk through in an interview:
 
 - **Game rules are pure functions.** `Hunter.Core` has no NuGet dependencies, no database and no HTTP. It holds levels, ranks, streaks, grading, and the daily quest, penalty, free point and boss rules, and it is covered by 53 xUnit tests. Endpoints and services only call these rules.
+- **Per-user data that no query can forget.** Every progress row has a `UserId`, and an EF Core global query filter limits each request to the signed-in user; `SaveChanges` stamps the owner and refuses rows without one. An integration test checks that user A never sees user B's progress.
+- **Cookie auth, not JWT in the browser.** ASP.NET Core Identity with `MapIdentityApi`: the cookie is HttpOnly and SameSite=Strict, pack upload also needs an antiforgery token, and the first account becomes admin and takes over progress made before accounts existed.
 - **XP is an event, not a number.** Total XP, level and streak are computed from `XpEvent` rows, never stored as counters. A unique index on step completion stops the same step from paying twice, even under concurrent requests.
 - **Rank comes from completion, not XP.** Rank is based on the percentage of chapters cleared, so it cannot be "farmed" by repeating easy steps.
 - **The server is the only source of truth for grading.** `PublicQuestion` has no `Correct` or `Why` fields. Correct answers and explanations come back only in the result of a submission.
@@ -49,9 +52,9 @@ These are the decisions I would walk through in an interview:
 | Level | Tools | What is covered |
 |---|---|---|
 | Unit | xUnit (53 tests) | all game rules in `Hunter.Core` |
-| Integration | `WebApplicationFactory<Program>` + Testcontainers PostgreSQL (32 tests) | pack import and activation, rejected invalid zip, XP paid once, answers hidden before submit, test pass/fail, daily and penalty quests, free points, boss |
-| Frontend unit | Vitest (17 tests) | answer shuffling, count-up animation, boot timing, inline code in questions |
-| End-to-end | Playwright in real Chrome (15 tests) | full flows: steps and +XP, level up, test gate, daily quest, penalty dialog, boss and region clear, reduced motion |
+| Integration | `WebApplicationFactory<Program>` + Testcontainers PostgreSQL (40 tests) | accounts and per-user isolation, admin-only upload with antiforgery, pack import and activation, rejected invalid zip, XP paid once, answers hidden before submit, test pass/fail, daily and penalty quests, free points, boss |
+| Frontend unit | Vitest (21 tests) | answer shuffling, count-up animation, boot timing, inline code in questions, sign-in error messages |
+| End-to-end | Playwright in real Chrome (17 tests) | full flows: sign-up and sign-out, steps and +XP, level up, test gate, daily quest, penalty dialog, boss and region clear, reduced motion |
 
 E2E tests run against a separate Compose project (`hunter-e2e`, port 8099, its own database), so they never touch your local progress.
 
@@ -64,7 +67,7 @@ cp .env.example .env          # optional: a different database password
 docker compose up --build
 ```
 
-Open **http://localhost:8088**. On first start the API creates the database (migrations) and imports every pack in `packs/`.
+Open **http://localhost:8088** and create an account. On first start the API creates the database (migrations) and imports every pack in `packs/`. The first account becomes the admin and keeps any progress from before accounts existed.
 
 Development with hot reload (database in Docker, API with `dotnet watch`, frontend with Vite):
 
@@ -112,7 +115,5 @@ A new version of a pack replaces its content and keeps your progress, because pr
 
 - ✅ Phase 1: core app (status, map, chapters, tests, library, settings)
 - ✅ Phase 2: migrations, integration and E2E tests, daily and penalty quests, free points, boss tests, animations, boot screen
-- 🔄 Phase 3: new "system window" UI (done), then user accounts (ASP.NET Core Identity, cookie auth, per-user data via global query filters), spaced-repetition interview arena (Leitner boxes 1/3/7/14 days), timed interview simulation
+- 🔄 Phase 3: new "system window" UI and user accounts (ASP.NET Core Identity, cookie auth, per-user data via global query filters) are done; next: spaced-repetition interview arena (Leitner boxes 1/3/7/14 days), timed interview simulation
 - ⬜ Phase 4: GitHub Actions CI/CD and deployment to a VPS behind HTTPS
-
-**Current limitation:** the app is single-user and has no login, which is why pack upload has no antiforgery yet. Accounts in phase 3 will add both.

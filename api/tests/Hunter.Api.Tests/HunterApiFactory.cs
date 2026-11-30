@@ -1,4 +1,7 @@
+using System.Net;
+using System.Net.Http.Json;
 using Hunter.Api.Data;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -16,6 +19,10 @@ namespace Hunter.Api.Tests;
 public sealed class HunterApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string SeedPackId = "primer-filozofija";
+    public const string Password = "lozinka-za-test";
+
+    /// <summary>Vlasnik: prvi nalog u bazi, pa postaje Admin (AccountService.EnsureOwnerAsync).</summary>
+    public const string AdminEmail = "vlasnik@hunter.test";
 
     private readonly PostgreSqlContainer _db = new PostgreSqlBuilder("postgres:17").Build();
 
@@ -35,25 +42,43 @@ public sealed class HunterApiFactory : WebApplicationFactory<Program>, IAsyncLif
         builder.UseSetting("Hunter:PacksPath", Path.Combine(AppContext.BaseDirectory, "packs"));
     }
 
-    /// <summary>Briše napredak i ostale pakete, a seed paket vraća kao aktivan.</summary>
+    /// <summary>
+    /// Briše napredak svih korisnika, podešavanja, ostale pakete i naloge osim vlasnika. Van zahteva nema
+    /// prijavljenog korisnika, pa query filter ne bi vratio ništa: zato IgnoreQueryFilters.
+    /// Podešavanja se posle prave iznova, sa seed paketom kao aktivnim (jedini preostali paket).
+    /// </summary>
     public async Task ResetProgressAsync()
     {
         await using var scope = Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HunterDb>();
-        await db.XpEvents.ExecuteDeleteAsync();
-        await db.DailyQuests.ExecuteDeleteAsync();
-        await db.StatPoints.ExecuteDeleteAsync();
-        await db.BossAttempts.ExecuteDeleteAsync();
-        await db.RegionClears.ExecuteDeleteAsync();
-        await db.PenaltySkips.ExecuteDeleteAsync();
-        await db.StepCompletions.ExecuteDeleteAsync();
-        await db.TestAttempts.ExecuteDeleteAsync();
+        await db.XpEvents.IgnoreQueryFilters().ExecuteDeleteAsync();
+        await db.DailyQuests.IgnoreQueryFilters().ExecuteDeleteAsync();
+        await db.StatPoints.IgnoreQueryFilters().ExecuteDeleteAsync();
+        await db.BossAttempts.IgnoreQueryFilters().ExecuteDeleteAsync();
+        await db.RegionClears.IgnoreQueryFilters().ExecuteDeleteAsync();
+        await db.PenaltySkips.IgnoreQueryFilters().ExecuteDeleteAsync();
+        await db.StepCompletions.IgnoreQueryFilters().ExecuteDeleteAsync();
+        await db.TestAttempts.IgnoreQueryFilters().ExecuteDeleteAsync();
+        await db.Settings.IgnoreQueryFilters().ExecuteDeleteAsync();
         await db.Packs.Where(p => p.Id != SeedPackId).ExecuteDeleteAsync();
-        await db.Settings.ExecuteUpdateAsync(s => s
-            .SetProperty(x => x.ActivePackId, SeedPackId)
-            .SetProperty(x => x.DailyGoalMinutes, 60)
-            .SetProperty(x => x.PenaltyEnabled, true)
-            .SetProperty(x => x.ScanLines, true));
+        await db.Users.Where(u => u.Email != AdminEmail).ExecuteDeleteAsync();
+    }
+
+    /// <summary>Napravi nalog (ako ga nema) i prijavi klijent kolačićem; /me pri prvoj prijavi vlasnika daje mu Admin.</summary>
+    public static async Task SignInAsync(HttpClient client, string email)
+    {
+        var register = await client.PostAsJsonAsync("/api/auth/register", new { email, password = Password });
+        if (register.StatusCode != HttpStatusCode.OK && register.StatusCode != HttpStatusCode.BadRequest)
+            register.EnsureSuccessStatusCode();   // 400 = nalog već postoji
+        (await client.PostAsJsonAsync("/api/auth/login?useCookies=true", new { email, password = Password })).EnsureSuccessStatusCode();
+        (await client.GetAsync("/api/auth/me")).EnsureSuccessStatusCode();
+    }
+
+    public async Task<string> UserIdAsync(string email)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<IdentityUser>>();
+        return (await users.FindByEmailAsync(email))!.Id;
     }
 
     /// <summary>
@@ -62,22 +87,23 @@ public sealed class HunterApiFactory : WebApplicationFactory<Program>, IAsyncLif
     /// </summary>
     public async Task SeedPenaltyAsync(bool yesterdayCompleted)
     {
+        var owner = await UserIdAsync(AdminEmail);   // van zahteva nema prijave, pa se vlasnik reda upisuje sam
         await using var scope = Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<HunterDb>();
         var zone = scope.ServiceProvider.GetRequiredService<TimeZoneInfo>();
         var yesterdayAt = DateTimeOffset.UtcNow.AddDays(-1);
         var yesterday = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(yesterdayAt, zone).DateTime);
 
-        db.StepCompletions.Add(new StepCompletion { PackId = SeedPackId, ChapterId = "1", Step = "Test", CompletedAt = yesterdayAt });
-        db.XpEvents.Add(new XpEvent { PackId = SeedPackId, ChapterId = "1", Reason = "Test", Amount = 80, CreatedAt = yesterdayAt });   // juče je bilo učenja (niz)
+        db.StepCompletions.Add(new StepCompletion { UserId = owner, PackId = SeedPackId, ChapterId = "1", Step = "Test", CompletedAt = yesterdayAt });
+        db.XpEvents.Add(new XpEvent { UserId = owner, PackId = SeedPackId, ChapterId = "1", Reason = "Test", Amount = 80, CreatedAt = yesterdayAt });   // juče je bilo učenja (niz)
         db.TestAttempts.Add(new TestAttempt
         {
-            PackId = SeedPackId, ChapterId = "1", CorrectCount = 1, Total = 2, Percent = 50, Passed = true,
+            UserId = owner, PackId = SeedPackId, ChapterId = "1", CorrectCount = 1, Total = 2, Percent = 50, Passed = true,
             WrongQuestions = [0], CreatedAt = yesterdayAt
         });
         db.DailyQuests.Add(new DailyQuest
         {
-            PackId = SeedPackId, Day = yesterday, CreatedAt = yesterdayAt,
+            UserId = owner, PackId = SeedPackId, Day = yesterday, CreatedAt = yesterdayAt,
             CompletedAt = yesterdayCompleted ? yesterdayAt : null,
             Tasks = [new DailyQuestTask { Order = 0, ChapterId = "1", Step = "Lesson", Minutes = 9 }]
         });

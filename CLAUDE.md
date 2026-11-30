@@ -52,7 +52,7 @@ Posle svake izmene pokreni build i testove dela koji si menjao. Zadatak nije got
 - Faza 2 dodala: dnevni i kazneni zadatak, slobodni poeni, boss test regiona, animacije sistema, boot ekran, E2E testovi (`tools/e2e.sh`), `tools/dev.sh`, testovi za poglavlja vodiča (paket 1.1.0, 385 pitanja, 203 kartice).
 - Radi: status, mapa, poglavlje (lekcija/dublje/vežba/kartice/izvori), test sa mešanjem opcija i objašnjenjima, biblioteka (upload .zip, aktivacija), podešavanja (4 teme, sjaj, animacije, dnevni cilj).
 - Baza se pravi EF migracijama (`Data/Migrations`, `MigrateAsync` pri startu). Posle izmene modela: `dotnet ef migrations add <Ime> --project src/Hunter.Api --output-dir Data/Migrations`.
-- Jedan korisnik, bez prijave; upload je zato bez antiforgery (`.DisableAntiforgery()`).
+- Nalozi (faza 3, stavka 2): Identity + kolačić `hunter.auth`; `UserId` i global query filter u `HunterDb`; upload samo Admin uz antiforgery (`X-XSRF-TOKEN`).
 - Stranice su `React.lazy` (main.tsx), `Suspense` je u Layout-u. Početni JS je ~354 kB; react-markdown je samo u delu ChapterPage (`components/Markdown.tsx`, ne uvoziti ga u common.tsx).
 
 ## Faza 2 (gotova)
@@ -241,7 +241,13 @@ Dogovorene odluke: Sistem 2.0 izgled prvi (stranice Prijava/Registracija i arena
        bljeska (alarm) i animacijom otvaranja; lista zadataka sa [x/N] i preostalim vremenom. Dugmad: „PRIHVATI” i
        „PRESKOČI · NIZ SE PREKIDA”. **Novo pravilo** (Core, sa testovima): preskakanje odmah prekida niz i nema druge kazne.
        Uz `reduceMotion`: bez bljeskova, samo fade.
-2. **Nalozi (registracija i prijava).** ASP.NET Core Identity (`Microsoft.AspNetCore.Identity.EntityFrameworkCore`, odobreno)
+2. ✅ **Nalozi (registracija i prijava).** (Urađeno 30. 11. 2026: `IUserOwned` + `HasQueryFilter` + `StampOwner` u `HunterDb`,
+   `Services/Accounts.cs` (`HttpCurrentUser`, `MySettingsAsync` sa podrazumevanim paketom, `AccountService.EnsureOwnerAsync`
+   preko `/api/auth/me` + `RefreshSignInAsync`), migracija `AddAccounts` (ručno uklonjen `DeleteData` seed reda; stari redovi
+   dobijaju `UserId = ''`), ključevi u volumenu `keys` (`Hunter:KeysPath`), lozinka bar 8 znakova (NIST). Frontend:
+   `pages/AuthPages.tsx`, Layout čuva rute, `QueryCache` na 401 ponovo pita `/me`, boot bez prijave završi odmah.
+   Testovi: `AccountTests.cs` (8), E2E `nalozi.e2e.ts`; fixture u `e2e/helpers.ts` prijavljuje `lovac@hunter.test`, a `request` = `context.request`.)
+   Original: ASP.NET Core Identity (`Microsoft.AspNetCore.Identity.EntityFrameworkCore`, odobreno)
    sa `MapIdentityApi`; prijava kolačićem (HttpOnly, SameSite), ne JWT: frontend i API su na istom domenu preko nginx-a.
    - `UserId` u svim tabelama napretka (StepCompletions, XpEvents, TestAttempts, DailyQuests, StatPoints, BossAttempts, RegionClears);
      jedinstveni indeksi uključuju korisnika; `UserSettings` jedan red po korisniku (više nema `Id = 1`).

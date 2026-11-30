@@ -7,6 +7,8 @@ import { Icon } from "../components/Icon";
 export function LibraryPage() {
   const qc = useQueryClient();
   const packs = useQuery({ queryKey: ["packs"], queryFn: api.packs });
+  // Paketi su zajednički za sve naloge, pa nov paket učitava samo Admin (API vraća 403 ostalima).
+  const me = useQuery({ queryKey: ["me"], queryFn: api.me });
   const input = useRef<HTMLInputElement>(null);
 
   const refresh = () => {
@@ -23,6 +25,7 @@ export function LibraryPage() {
         <span className="muted">Paket je jedna oblast učenja: Full Stack, cybersecurity, nemački, medicina… Aktivan paket određuje mapu, statistike i rang.</span>
       </header>
 
+      {me.data?.isAdmin ? (
       <section className="sys row between" aria-label="Učitaj paket">
         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           <h2 style={{ fontSize: 20 }}>Učitaj paket</h2>
@@ -34,6 +37,9 @@ export function LibraryPage() {
           <Icon name="upload" /> {upload.isPending ? "Učitavam…" : "Izaberi .zip"}
         </button>
       </section>
+      ) : (
+        <p className="muted">Paketi su zajednički za sve naloge; nov paket učitava administrator. Ti biraš koji je aktivan za tebe.</p>
+      )}
       {upload.isError && <ErrorBox error={upload.error} />}
       {upload.isSuccess && <div className="card" role="status">Paket „{upload.data.title}” je učitan: {upload.data.chapterCount} poglavlja.</div>}
 

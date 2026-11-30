@@ -1,8 +1,12 @@
 import { expect, test } from "@playwright/test";
+import { signIn } from "./helpers";
 
 // Boot ekran (faza 2, stavka 9). Običan `test` iz Playwright-a, bez fixture-a za kratak boot:
 // svaki test ima svež pregledač (prazan localStorage), pa je prvo učitavanje „prvo u danu” = puna verzija.
 test.describe("boot ekran", () => {
+  // Boot učitava podatke prijavljenog korisnika; bez prijave se završi odmah (vidi nalozi.e2e.ts).
+  test.beforeEach(async ({ page }) => signIn(page.context().request));
+
   test("prvi ulazak u danu: OK redovi prate podatke, PRISTUP ODOBREN, pa fokus na sadržaj", async ({ page }) => {
     await page.goto("/");
     const boot = page.locator("#boot");

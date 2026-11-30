@@ -49,8 +49,7 @@ public sealed class PackImporter(HunterDb db, PackCatalog catalog, TimeProvider 
         };
         db.Packs.Add(entity);
 
-        var settings = await db.Settings.SingleAsync(s => s.Id == 1, ct);
-        settings.ActivePackId ??= pack.Id;   // prvi uvezen paket postaje aktivan
+        // Aktivni paket bira svaki korisnik (UserSettings); nov korisnik dobija najranije uvezen paket.
 
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);

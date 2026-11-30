@@ -21,7 +21,11 @@ public sealed class ApiTests(HunterApiFactory factory) : IAsyncLifetime
     // Primer paket: poglavlje 1 ima korake lekcija, vežba i test (2 pitanja, tačno je opcija 1 u oba).
     private const string Chapter = "1";
 
-    public Task InitializeAsync() => factory.ResetProgressAsync();
+    public async Task InitializeAsync()
+    {
+        await factory.ResetProgressAsync();
+        await HunterApiFactory.SignInAsync(_client, HunterApiFactory.AdminEmail);
+    }
     public Task DisposeAsync() => Task.CompletedTask;
 
     // ---------- uvoz paketa ----------
@@ -470,11 +474,16 @@ public sealed class ApiTests(HunterApiFactory factory) : IAsyncLifetime
         var file = new ByteArrayContent(bytes);
         file.Headers.ContentType = new MediaTypeHeaderValue("application/zip");
         form.Add(file, "file", fileName);
-        return await _client.PostAsync("/api/packs", form);
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/packs") { Content = form };
+        request.Headers.Add("X-XSRF-TOKEN", await AntiforgeryTokenAsync(_client));
+        return await _client.SendAsync(request);
     }
 
+    private static async Task<string> AntiforgeryTokenAsync(HttpClient client) =>
+        (await client.GetFromJsonAsync<AntiforgeryView>("/api/auth/antiforgery", Json))!.Token;
+
     /// <summary>Zip od primer paketa sa drugim id-jem (i opcionom izmenom pack.json-a).</summary>
-    private static byte[] PackZip(string id, Action<JsonObject>? change = null)
+    internal static byte[] PackZip(string id, Action<JsonObject>? change = null)
     {
         var dir = Path.Combine(AppContext.BaseDirectory, "packs", HunterApiFactory.SeedPackId);
         var pack = JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "pack.json")))!.AsObject();

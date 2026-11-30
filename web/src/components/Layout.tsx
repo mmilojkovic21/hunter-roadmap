@@ -1,7 +1,7 @@
 import { Suspense, useEffect } from "react";
-import { NavLink, Outlet } from "react-router";
-import { useQuery } from "@tanstack/react-query";
-import { api } from "../api";
+import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, isUnauthorized } from "../api";
 import { Loading } from "./common";
 
 const NAV = [
@@ -12,7 +12,12 @@ const NAV = [
 ] as const;
 
 export function Layout() {
-  const settings = useQuery({ queryKey: ["settings"], queryFn: api.settings });
+  const location = useLocation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  // Ko je prijavljen. Bez prijave nijedan drugi upit nema smisla (API vraća 401), pa čekaju na ovaj.
+  const me = useQuery({ queryKey: ["me"], queryFn: api.me });
+  const settings = useQuery({ queryKey: ["settings"], queryFn: api.settings, enabled: me.isSuccess });
 
   // Tema i sjaj se primenjuju na <html>, pa ih koriste svi ekrani (styles.css).
   useEffect(() => {
@@ -30,6 +35,19 @@ export function Layout() {
       /* bez keša boot koristi podrazumevanu temu */
     }
   }, [settings.data]);
+
+  async function logout() {
+    try {
+      await api.logout();
+    } finally {
+      queryClient.clear();   // podaci ovog korisnika ne smeju da ostanu u kešu za sledećeg
+      navigate("/login", { replace: true });
+    }
+  }
+
+  // Zaštićene rute: bez prijave na Prijavu, uz putanju da se posle vrati ovde.
+  if (isUnauthorized(me.error)) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+  if (!me.data) return me.error ? <main className="main"><p role="alert">Sistem nedostupan.</p></main> : null;
 
   return (
     <div className="app">
@@ -55,6 +73,10 @@ export function Layout() {
               {n.label}
             </NavLink>
           ))}
+        </div>
+        <div className="nav-user">
+          <span className="nav-email" title={me.data.email}>{me.data.email}</span>
+          <button type="button" className="btn nav-logout" onClick={logout}>Odjava</button>
         </div>
       </nav>
       {/* tabIndex -1: boot ekran posle nestanka prebacuje fokus ovde (programski, ne tabom). */}

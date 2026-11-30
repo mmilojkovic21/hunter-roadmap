@@ -2,7 +2,9 @@ using Hunter.Api.Data;
 using Hunter.Api.Services;
 using Hunter.Core.Packs;
 using Hunter.Core.Progress;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace Hunter.Api;
@@ -13,7 +15,36 @@ public static class Endpoints
 
     public static void MapHunterApi(this WebApplication app)
     {
-        var api = app.MapGroup("/api");
+        // ---------- accounts ----------
+        // Identity's endpoints (register, login, refresh, manage); login with ?useCookies=true sets the
+        // HttpOnly auth cookie. Frontend and API share one origin behind nginx, so a cookie beats a JWT in
+        // localStorage, which any XSS could read (guide, ch. 15).
+        var auth = app.MapGroup("/api/auth");
+        auth.MapIdentityApi<IdentityUser>();
+
+        // Who is signed in. The first account ever becomes Admin and takes over the progress made before
+        // accounts existed; the cookie is then reissued so it carries the new role.
+        auth.MapGet("/me", async Task<Results<Ok<MeView>, UnauthorizedHttpResult>> (
+            HttpContext http, UserManager<IdentityUser> users, SignInManager<IdentityUser> signIn, AccountService accounts, CancellationToken ct) =>
+        {
+            if (await users.GetUserAsync(http.User) is not { } user) return TypedResults.Unauthorized();
+            if (await accounts.EnsureOwnerAsync(user, ct)) await signIn.RefreshSignInAsync(user);
+            return TypedResults.Ok(new MeView(user.Email ?? user.UserName ?? "", await users.IsInRoleAsync(user, AccountService.AdminRole)));
+        }).RequireAuthorization();
+
+        auth.MapPost("/logout", async (SignInManager<IdentityUser> signIn) =>
+        {
+            await signIn.SignOutAsync();
+            return TypedResults.NoContent();
+        }).RequireAuthorization();
+
+        // Antiforgery token for form posts (pack upload). The cookie now carries identity, so a foreign site
+        // could post a form with it; the token in the X-XSRF-TOKEN header proves the request came from our page.
+        auth.MapGet("/antiforgery", (HttpContext http, IAntiforgery antiforgery) =>
+            TypedResults.Ok(new AntiforgeryView(antiforgery.GetAndStoreTokens(http).RequestToken!))).RequireAuthorization();
+
+        // Everything else needs a signed-in user; the query filter in HunterDb then shows only their rows.
+        var api = app.MapGroup("/api").RequireAuthorization();
 
         // ---------- packs ----------
         api.MapGet("/packs", (ProgressService s, CancellationToken ct) => s.ListPacksAsync(ct));
@@ -33,14 +64,15 @@ public static class Endpoints
             var summary = (await s.ListPacksAsync(ct)).First(p => p.Id == result.Pack!.Pack.Id);
             return TypedResults.Ok(summary);
         })
-        // A local app without login, so there is no session cookie for CSRF to abuse (guide, ch. 15).
-        // This gets turned on when the app gets accounts.
-        .DisableAntiforgery();
+        // Packs are shared by every user, so only an Admin may add or replace one. Antiforgery stays on (the default
+        // for form endpoints): the request must carry the token from /api/auth/antiforgery.
+        .RequireAuthorization(AccountService.AdminRole);
 
         api.MapPost("/packs/{id}/activate", async Task<Results<NoContent, NotFound>> (string id, HunterDb db, CancellationToken ct) =>
         {
             if (!await db.Packs.AnyAsync(p => p.Id == id, ct)) return TypedResults.NotFound();
-            var settings = await db.Settings.SingleAsync(x => x.Id == 1, ct);
+            // Each user picks their own active pack; packs themselves are shared.
+            var settings = await db.MySettingsAsync(ct);
             settings.ActivePackId = id;
             await db.SaveChangesAsync(ct);
             return TypedResults.NoContent();
@@ -103,7 +135,7 @@ public static class Endpoints
         // ---------- settings ----------
         api.MapGet("/settings", async (HunterDb db, CancellationToken ct) =>
         {
-            var s = await db.Settings.AsNoTracking().SingleAsync(x => x.Id == 1, ct);
+            var s = await db.MySettingsAsync(ct);
             return new SettingsView(s.ActivePackId, s.Theme, s.Glow, s.ReduceMotion, s.DailyGoalMinutes, s.PenaltyEnabled, s.ScanLines);
         });
 
@@ -111,7 +143,7 @@ public static class Endpoints
         {
             if (!Themes.Contains(body.Theme)) return TypedResults.BadRequest($"Nepoznata tema '{body.Theme}'.");
             if (body.DailyGoalMinutes is < 10 or > 600) return TypedResults.BadRequest("Dnevni cilj mora biti 10–600 minuta.");
-            var s = await db.Settings.SingleAsync(x => x.Id == 1, ct);
+            var s = await db.MySettingsAsync(ct);
             s.Theme = body.Theme;
             s.Glow = body.Glow;
             s.ReduceMotion = body.ReduceMotion;

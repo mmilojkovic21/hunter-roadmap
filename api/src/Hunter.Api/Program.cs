@@ -2,6 +2,8 @@ using System.Text.Json.Serialization;
 using Hunter.Api;
 using Hunter.Api.Data;
 using Hunter.Api.Services;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,6 +23,47 @@ builder.Services.AddSingleton(_ =>
 builder.Services.AddSingleton<PackCatalog>();   // singleton: keš paketa (vidi komentar u klasi)
 builder.Services.AddScoped<PackImporter>();
 builder.Services.AddScoped<ProgressService>();
+builder.Services.AddScoped<AccountService>();
+
+// ---------- nalozi (faza 3) ----------
+// Identity sa kolačićem: frontend i API su na istoj adresi (nginx), pa nema CORS-a ni tokena u JavaScript-u.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
+builder.Services.AddIdentityApiEndpoints<IdentityUser>(o =>
+    {
+        // Dužina umesto obaveznih znakova (NIST SP 800-63B); lockout posle 5 promašaja (podrazumevano).
+        o.Password.RequiredLength = 8;
+        o.Password.RequireDigit = false;
+        o.Password.RequireUppercase = false;
+        o.Password.RequireLowercase = false;
+        o.Password.RequireNonAlphanumeric = false;
+        o.User.RequireUniqueEmail = true;
+    })
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<HunterDb>();
+builder.Services.ConfigureApplicationCookie(o =>
+{
+    o.Cookie.Name = "hunter.auth";
+    o.Cookie.HttpOnly = true;
+    o.Cookie.SameSite = SameSiteMode.Strict;            // kolačić ne ide uz zahteve sa drugih sajtova
+    o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;  // lokalno je HTTP; iza HTTPS-a postaje Secure
+    o.ExpireTimeSpan = TimeSpan.FromDays(30);
+    o.SlidingExpiration = true;
+    // API ne preusmerava na stranicu za prijavu: vraća 401/403, a frontend sam prikaže Prijavu.
+    o.Events.OnRedirectToLogin = c => { c.Response.StatusCode = StatusCodes.Status401Unauthorized; return Task.CompletedTask; };
+    o.Events.OnRedirectToAccessDenied = c => { c.Response.StatusCode = StatusCodes.Status403Forbidden; return Task.CompletedTask; };
+});
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(AccountService.AdminRole, p => p.RequireRole(AccountService.AdminRole));
+builder.Services.AddAntiforgery(o =>
+{
+    o.HeaderName = "X-XSRF-TOKEN";
+    o.Cookie.Name = "hunter.xsrf";
+    o.Cookie.SameSite = SameSiteMode.Strict;
+});
+// Ključevi kojima je kolačić šifrovan: u kontejneru moraju u volumen, inače svaki rebuild odjavi sve korisnike.
+if (builder.Configuration["Hunter:KeysPath"] is { Length: > 0 } keysPath)
+    builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keysPath)).SetApplicationName("hunter-roadmap");
 
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();            // greške kao ProblemDetails, bez stack trace-a u produkciji
@@ -30,6 +73,9 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseAntiforgery();
 
 // Baza i seed pri pokretanju. Migracije (a ne EnsureCreated) jer EnsureCreated ne ume
 // da izmeni postojeću šemu, a nove funkcije dodaju tabele i kolone (vodič, pogl. 12).

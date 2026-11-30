@@ -15,8 +15,7 @@ public sealed class ProgressService(HunterDb db, PackCatalog catalog, TimeProvid
     private sealed record Ctx(LoadedPack Loaded, PackEntity Entity, Dictionary<string, ChapterPlace> Places,
         Dictionary<string, HashSet<Step>> Done);
 
-    public async Task<string?> ActivePackIdAsync(CancellationToken ct) =>
-        await db.Settings.AsNoTracking().Where(s => s.Id == 1).Select(s => s.ActivePackId).FirstOrDefaultAsync(ct);
+    public async Task<string?> ActivePackIdAsync(CancellationToken ct) => (await db.MySettingsAsync(ct)).ActivePackId;
 
     private async Task<Ctx?> LoadAsync(CancellationToken ct)
     {
@@ -87,7 +86,7 @@ public sealed class ProgressService(HunterDb db, PackCatalog catalog, TimeProvid
             .Select(d => new ActivityDay(d, byDay.GetValueOrDefault(d))).ToList();
 
         var weak = await WeakPointsAsync(ctx, ct);
-        var settings = await db.Settings.AsNoTracking().SingleAsync(s => s.Id == 1, ct);
+        var settings = await db.MySettingsAsync(ct);
         var level = LevelRules.FromTotalXp(await TotalXpAsync(ct));
 
         return new StatusView(
@@ -255,7 +254,7 @@ public sealed class ProgressService(HunterDb db, PackCatalog catalog, TimeProvid
             .FirstOrDefaultAsync(q => q.PackId == ctx.Entity.Id && q.Day == today, ct);
         if (quest is not null) return quest;
 
-        var settings = await db.Settings.AsNoTracking().SingleAsync(s => s.Id == 1, ct);
+        var settings = await db.MySettingsAsync(ct);
         var candidates = PendingSteps(ctx).Select(x => new QuestCandidate(x.Place.Chapter.Id, x.Step,
             DailyQuestRules.StepMinutes(x.Step, ChapterRules.StepsOf(x.Place.Chapter), x.Place.Chapter.Minutes)));
         var picked = DailyQuestRules.Pick(candidates, settings.DailyGoalMinutes);
