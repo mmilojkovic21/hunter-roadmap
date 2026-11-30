@@ -40,7 +40,12 @@ export function ArenaPage() {
     mutationFn: ({ key, rating }: { key: string; rating: CardRating }) => api.rateCard(key, rating),
     onSuccess: (result) => {
       setSession((prev) => new Set(prev).add(result.key));
-      setLast(result.intervalDays === 1 ? "Kartica se vraća sutra." : `Kartica se vraća za ${result.intervalDays} dana.`);
+      const back = result.intervalDays === 1 ? "Kartica se vraća sutra." : `Kartica se vraća za ${result.intervalDays} dana.`;
+      const xp = result.xp.xpAwarded > 0 ? `+${result.xp.xpAwarded} XP · ` : "";
+      const extra = [result.xp.levelUp && "LEVEL UP", result.xp.questCompleted && "Dnevni zadatak završen"].filter(Boolean).join(" · ");
+      setLast(`${xp}${back}${extra ? ` · ${extra}` : ""}`);
+      // XP, nivo i dnevni zadatak su na Statusu: sledeći ulazak tamo ih učita sveže.
+      void qc.invalidateQueries({ queryKey: ["status"] });
       setRevealed(false);
       const next = index + 1;
       if (arena.data && next >= arena.data.queue.length) {

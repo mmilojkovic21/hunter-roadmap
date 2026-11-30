@@ -14,7 +14,8 @@ export interface ChapterRef {
   id: string; title: string; subtitle: string | null; regionCode: string; level: string; status: ChapterStatus;
   stepsDone: number; stepsTotal: number; external: boolean; hasTest: boolean; minutes: number;
 }
-export interface DailyQuestTaskView { chapterId: string; chapterTitle: string; step: Step; minutes: number; xp: number; done: boolean; review: boolean }
+/** step je null za zadatak arene „Ponovi N kartica” (arenaCards = N). */
+export interface DailyQuestTaskView { chapterId: string; chapterTitle: string; step: Step | null; minutes: number; xp: number; done: boolean; review: boolean; arenaCards: number | null }
 export interface DailyQuestView { day: string; tasks: DailyQuestTaskView[]; doneCount: number; minutes: number; completed: boolean; rewardPoints: number; penalty: boolean }
 export interface WeakPointView { chapterId: string; chapterTitle: string; question: string }
 export interface ActivityDay { day: string; xp: number }
@@ -63,7 +64,7 @@ export interface ArenaCard { key: string; chapterId: string; chapterTitle: strin
 /** Spremnost oblasti: udeo kartica na intervalu od bar 7 dana. */
 export interface ArenaArea { key: string; name: string; color: string; cards: number; ready: number; readinessPercent: number; dueToday: number }
 export interface ArenaView { area: string | null; queue: ArenaCard[]; dueCount: number; newCount: number; ratedToday: number; areas: ArenaArea[] }
-export interface RateCardResult { key: string; intervalDays: number; dueOn: string }
+export interface RateCardResult { key: string; intervalDays: number; dueOn: string; xp: XpResult }
 
 /** Prijavljeni korisnik (MeView); isAdmin dozvoljava upload paketa. */
 export interface Me { email: string; isAdmin: boolean }

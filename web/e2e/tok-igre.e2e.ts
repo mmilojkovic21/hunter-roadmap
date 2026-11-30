@@ -1,4 +1,4 @@
-import { answerAllCorrectly, clearChapterViaApi, expect, test } from "./helpers";
+import { answerAllCorrectly, clearChapterViaApi, expect, finishArenaTask, test } from "./helpers";
 
 // Ceo tok kroz pravi pregledač, nad svežom bazom (tools/e2e.sh). Koraci se nadovezuju (XP, dnevni zadatak),
 // pa testovi u ovom fajlu idu redom. Dnevni zadatak (4 koraka) zavisi od sadržaja paketa, pa test poslednji
@@ -38,9 +38,11 @@ test.describe.serial("tok igre", () => {
   });
 
   test("poslednji zadatak dana: poruka sistema DNEVNI ZADATAK ZAVRŠEN", async ({ page, request }) => {
+    // Zadatak arene („Ponovi N kartica”) se završava kroz API; arena ima svoj test (arena.e2e.ts).
+    await finishArenaTask(request);
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Dnevni zadatak" })).toBeVisible();
-    await expect(page.getByText("3/4 ·")).toBeVisible();
+    await expect(page.getByText("4/5 ·")).toBeVisible();
 
     // Poslednji nezavršeni zadatak dana: lekcija ili „Dublje” (oba se završavaju dugmetom na svojoj kartici).
     const before = await (await request.get("/api/status")).json();

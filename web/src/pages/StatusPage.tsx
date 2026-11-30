@@ -186,16 +186,18 @@ function QuestWindow({ quest, penaltyWarning }: { quest: StatusView["dailyQuest"
           <span className="win-label quest-goal">Cilj: završi sve zadatke pre ponoći</span>
           <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
             {quest.tasks.map((t) => (
-              <li key={t.chapterId + t.step}>
+              <li key={t.chapterId + (t.step ?? "arena")}>
                 <Link className={`quest-task${t.done ? " done" : ""}${t.review ? " review" : ""}`}
-                  to={t.step === "Test" ? `/chapters/${encodeURIComponent(t.chapterId)}/test` : `/chapters/${encodeURIComponent(t.chapterId)}`}>
+                  to={t.step === null ? "/arena"
+                    : t.step === "Test" ? `/chapters/${encodeURIComponent(t.chapterId)}/test` : `/chapters/${encodeURIComponent(t.chapterId)}`}>
                   <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 3 }}>
                     <span style={{ fontSize: 15, fontWeight: 600 }}>
                       <span className="sr-only">{t.done ? "Urađeno: " : "Nije urađeno: "}</span>
-                      {t.review ? "Ponovi test" : STEP_LABEL[t.step]}: {t.chapterTitle}
+                      {t.step === null ? `Ponovi ${t.arenaCards} ${t.arenaCards === 1 ? "karticu" : "kartica"}: ${t.chapterTitle}`
+                        : `${t.review ? "Ponovi test" : STEP_LABEL[t.step]}: ${t.chapterTitle}`}
                     </span>
                     <span className="muted" style={{ fontSize: 12 }}>
-                      {t.review ? "Kazneni zadatak · slabe tačke" : `Poglavlje ${t.chapterId} · +${t.xp} XP`} · ~{t.minutes} min
+                      {t.review ? "Kazneni zadatak · slabe tačke" : t.step === null ? `Pitanja sa intervjua · do +${t.xp} XP` : `Poglavlje ${t.chapterId} · +${t.xp} XP`} · ~{t.minutes} min
                     </span>
                   </span>
                   {/* [x/1] kao na kanvasu; stanje za čitač ekrana je već u sr-only tekstu iznad. */}

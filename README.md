@@ -25,6 +25,7 @@ The app is **content-agnostic**. Everything you learn comes from a **content pac
 - **Daily quest:** 3–4 tasks picked from your next steps and sized to your daily goal in minutes. Finishing it gives a free stat point.
 - **Penalty quest:** if yesterday's daily quest was not finished, you first review your weak spots. Skipping it breaks the streak. It can be turned off.
 - **Boss test:** once every chapter of a region is cleared, you get 20–25 random questions from the whole region. The pass mark is 80% and the reward is +500 XP.
+- **Interview arena:** the pack's interview flashcards with spaced repetition (Leitner boxes of 1/3/7/14 days, at most 10 new cards a day), filtered by area, with keyboard shortcuts and readiness per area. A card's box is replayed from its ratings, like XP. Reviewing cards is also a task in the daily quest.
 - **Library:** upload a pack as a `.zip`. It is validated before import, and errors are shown per field. You can switch between packs.
 - **Accounts:** registration and sign-in with an HttpOnly cookie. Progress, streak and settings are per user; packs are shared, and only an admin uploads them.
 - **Settings:** 4 themes, glow, scan lines, reduced motion, daily goal.
@@ -34,7 +35,7 @@ The app is **content-agnostic**. Everything you learn comes from a **content pac
 
 These are the decisions I would walk through in an interview:
 
-- **Game rules are pure functions.** `Hunter.Core` has no NuGet dependencies, no database and no HTTP. It holds levels, ranks, streaks, grading, and the daily quest, penalty, free point and boss rules, and it is covered by 53 xUnit tests. Endpoints and services only call these rules.
+- **Game rules are pure functions.** `Hunter.Core` has no NuGet dependencies, no database and no HTTP. It holds levels, ranks, streaks, grading, and the daily quest, penalty, free point, boss and spaced-repetition rules, and it is covered by 74 xUnit tests. Endpoints and services only call these rules.
 - **Per-user data that no query can forget.** Every progress row has a `UserId`, and an EF Core global query filter limits each request to the signed-in user; `SaveChanges` stamps the owner and refuses rows without one. An integration test checks that user A never sees user B's progress.
 - **Cookie auth, not JWT in the browser.** ASP.NET Core Identity with `MapIdentityApi`: the cookie is HttpOnly and SameSite=Strict, pack upload also needs an antiforgery token, and the first account becomes admin and takes over progress made before accounts existed.
 - **XP is an event, not a number.** Total XP, level and streak are computed from `XpEvent` rows, never stored as counters. A unique index on step completion stops the same step from paying twice, even under concurrent requests.
@@ -51,10 +52,10 @@ These are the decisions I would walk through in an interview:
 
 | Level | Tools | What is covered |
 |---|---|---|
-| Unit | xUnit (53 tests) | all game rules in `Hunter.Core` |
-| Integration | `WebApplicationFactory<Program>` + Testcontainers PostgreSQL (40 tests) | accounts and per-user isolation, admin-only upload with antiforgery, pack import and activation, rejected invalid zip, XP paid once, answers hidden before submit, test pass/fail, daily and penalty quests, free points, boss |
+| Unit | xUnit (74 tests) | all game rules in `Hunter.Core` |
+| Integration | `WebApplicationFactory<Program>` + Testcontainers PostgreSQL (48 tests) | interview arena and spaced repetition, accounts and per-user isolation, admin-only upload with antiforgery, pack import and activation, rejected invalid zip, XP paid once, answers hidden before submit, test pass/fail, daily and penalty quests, free points, boss |
 | Frontend unit | Vitest (21 tests) | answer shuffling, count-up animation, boot timing, inline code in questions, sign-in error messages |
-| End-to-end | Playwright in real Chrome (17 tests) | full flows: sign-up and sign-out, steps and +XP, level up, test gate, daily quest, penalty dialog, boss and region clear, reduced motion |
+| End-to-end | Playwright in real Chrome (19 tests) | full flows: sign-up and sign-out, interview arena from the keyboard, steps and +XP, level up, test gate, daily quest, penalty dialog, boss and region clear, reduced motion |
 
 E2E tests run against a separate Compose project (`hunter-e2e`, port 8099, its own database), so they never touch your local progress.
 

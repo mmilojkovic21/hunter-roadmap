@@ -101,6 +101,11 @@ public class DailyQuestTask
     public int Minutes { get; set; }
     /// <summary>Kazneni zadatak: ponovo položi test poglavlja (urađeno = prolaz posle nastanka zadatka).</summary>
     public bool IsReview { get; set; }
+    /// <summary>
+    /// Zadatak arene „Ponovi N kartica” (faza 3, stavka 7): broj kartica, a ChapterId je prazan i Step je "Arena".
+    /// Urađen je kad je tog dana ocenjeno toliko različitih kartica.
+    /// </summary>
+    public int? ArenaCards { get; set; }
 }
 
 /// <summary>

@@ -23,6 +23,7 @@ Stack: **ASP.NET Core 10** (minimal API, EF Core, PostgreSQL) · **React 19 + Ty
 - **Dnevni zadatak:** 3–4 zadatka iz sledećih koraka, po dnevnom cilju u minutima; nagrada je slobodan poen.
 - **Kazneni zadatak:** ako jučerašnji dnevni zadatak nije završen, prvo ide ponavljanje slabih tačaka; preskakanje prekida niz. Može da se isključi.
 - **Boss test:** kad je region očišćen, 20–25 nasumičnih pitanja iz celog regiona, prolaz 80%, +500 XP.
+- **Intervju arena:** kartice „Pitanja sa intervjua” sa ponavljanjem (Leitner 1/3/7/14 dana, najviše 10 novih dnevno), filter po oblasti, prečice sa tastature i spremnost po oblasti. Kutija kartice se računa iz istorije ocena, kao XP. Ponavljanje je i zadatak u dnevnom zadatku.
 - **Biblioteka:** upload paketa kao `.zip`, provera pre uvoza sa greškama po polju, izbor aktivnog paketa.
 - **Nalozi:** registracija i prijava HttpOnly kolačićem. Napredak, niz i podešavanja su po korisniku; paketi su zajednički, a učitava ih samo administrator.
 - **Podešavanja:** 4 teme (sistem, monarh, crveni, zlatni), sjaj, scan linije, smanjeni pokreti, dnevni cilj.
@@ -76,10 +77,10 @@ U VS Code-u instaliraj predloženo proširenje „TypeScript Native Preview” (
 
 | Nivo | Alat | Šta |
 |---|---|---|
-| jedinični | xUnit (53) | sva pravila igre u `Hunter.Core` |
-| integracioni | `WebApplicationFactory<Program>` + Testcontainers PostgreSQL (40) | nalozi i izolacija po korisniku, upload samo za Admin uz antiforgery, uvoz i aktivacija paketa, odbijen neispravan zip, XP samo jednom, odgovori skriveni pre predaje, test, dnevni i kazneni zadatak, slobodni poeni, boss |
+| jedinični | xUnit (74) | sva pravila igre u `Hunter.Core` |
+| integracioni | `WebApplicationFactory<Program>` + Testcontainers PostgreSQL (48) | Intervju arena i ponavljanje, nalozi i izolacija po korisniku, upload samo za Admin uz antiforgery, uvoz i aktivacija paketa, odbijen neispravan zip, XP samo jednom, odgovori skriveni pre predaje, test, dnevni i kazneni zadatak, slobodni poeni, boss |
 | frontend | Vitest (21) | mešanje opcija, odbrojavanje, vremena boot ekrana, inline kod u pitanjima, poruke prijave |
-| E2E | Playwright u pravom Chrome-u (17) | registracija i odjava, koraci i +XP, level up, kapija pred test, dnevni zadatak, kazna, boss i „DUNGEON CLEARED”, smanjeni pokreti |
+| E2E | Playwright u pravom Chrome-u (19) | registracija i odjava, arena sa tastature, koraci i +XP, level up, kapija pred test, dnevni zadatak, kazna, boss i „DUNGEON CLEARED”, smanjeni pokreti |
 
 ```bash
 cd api && dotnet test       # Core + integracioni (traže pokrenut Docker)

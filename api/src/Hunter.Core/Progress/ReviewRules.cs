@@ -44,6 +44,29 @@ public static class ReviewRules
     /// <summary>A card counts as "ready" for an interview once it sits at an interval of at least this many days.</summary>
     public const int ReadyIntervalDays = 7;
 
+    /// <summary>XP for one reviewed card (phase 3, item 7): small, so the arena supports learning without replacing it.</summary>
+    public const int XpPerCard = 5;
+
+    /// <summary>Cards per day that give XP (100 XP at most), so XP cannot be farmed by rating cards without reading them.</summary>
+    public const int XpCardsPerDay = 20;
+
+    /// <summary>Cards in the daily quest task "review N cards", at most.</summary>
+    public const int QuestCards = 10;
+
+    /// <summary>
+    /// XP for a rating: only the first rating of a card on a day pays (rating it again after "Forgot" does not),
+    /// and only until <see cref="XpCardsPerDay"/> cards were paid that day.
+    /// </summary>
+    public static int XpFor(bool firstRatingOfCardToday, int cardsPaidToday) =>
+        firstRatingOfCardToday && cardsPaidToday < XpCardsPerDay ? XpPerCard : 0;
+
+    /// <summary>
+    /// The arena task of the daily quest: review this many cards (up to <see cref="QuestCards"/>), about a minute each,
+    /// or null when nothing is in today's queue, so the quest never asks for what cannot be done.
+    /// </summary>
+    public static (int Cards, int Minutes)? QuestTask(int cardsInTodaysQueue) =>
+        cardsInTodaysQueue <= 0 ? null : (Math.Min(cardsInTodaysQueue, QuestCards), Math.Max(5, Math.Min(cardsInTodaysQueue, QuestCards)));
+
     /// <param name="previousInterval">Interval before this rating; null for a new card.</param>
     public static int NextInterval(int? previousInterval, CardRating rating) => rating switch
     {

@@ -6,7 +6,7 @@ using Npgsql;
 
 namespace Hunter.Api.Services;
 
-public sealed class ProgressService(HunterDb db, PackCatalog catalog, TimeProvider clock, TimeZoneInfo zone)
+public sealed class ProgressService(HunterDb db, PackCatalog catalog, ArenaService arena, TimeProvider clock, TimeZoneInfo zone)
 {
     // ---------- zajedničko ----------
 
@@ -152,19 +152,27 @@ public sealed class ProgressService(HunterDb db, PackCatalog catalog, TimeProvid
     private static bool IsDone(Ctx ctx, string chapterId, Step step) =>
         ctx.Done.GetValueOrDefault(chapterId)?.Contains(step) ?? false;
 
+    /// <summary>Ono što stanje zadataka traži van koraka: ponovljeni testovi (kazna) i kartice ocenjene tog dana (arena).</summary>
+    private sealed record QuestFacts(IReadOnlySet<string> Reviewed, int ArenaRated);
+
+    // Zadatak arene je urađen kad je tog dana ocenjeno N različitih kartica.
     // Zadatak čije je poglavlje izbacila nova verzija paketa računa se kao urađen, da dan ne ostane nezavršiv.
     // Kazneni zadatak (ponavljanje) je urađen kad je test tog poglavlja položen posle nastanka današnjeg zadatka.
-    private static bool IsDone(Ctx ctx, DailyQuestTask t, IReadOnlySet<string> reviewed) =>
+    private static bool IsDone(Ctx ctx, DailyQuestTask t, QuestFacts facts) =>
+        t.ArenaCards is { } cards ? facts.ArenaRated >= cards :
         !ctx.Places.ContainsKey(t.ChapterId) ||
-        (t.IsReview ? reviewed.Contains(t.ChapterId) : IsDone(ctx, t.ChapterId, Enum.Parse<Step>(t.Step)));
+        (t.IsReview ? facts.Reviewed.Contains(t.ChapterId) : IsDone(ctx, t.ChapterId, Enum.Parse<Step>(t.Step)));
 
-    /// <summary>Poglavlja čiji je test položen od nastanka zadatka (za kaznene zadatke).</summary>
-    private async Task<IReadOnlySet<string>> ReviewedAsync(Ctx ctx, DailyQuest q, CancellationToken ct) =>
-        q.Tasks.Any(t => t.IsReview)
+    private async Task<QuestFacts> ReviewedAsync(Ctx ctx, DailyQuest q, CancellationToken ct)
+    {
+        var reviewed = q.Tasks.Any(t => t.IsReview)
             ? (await db.TestAttempts.AsNoTracking()
                 .Where(a => a.PackId == ctx.Entity.Id && a.Passed && a.CreatedAt >= q.CreatedAt)
                 .Select(a => a.ChapterId).Distinct().ToListAsync(ct)).ToHashSet()
             : new HashSet<string>();
+        var rated = q.Tasks.Any(t => t.ArenaCards is not null) ? await arena.RatedOnAsync(ctx.Entity.Id, q.Day, ct) : 0;
+        return new QuestFacts(reviewed, rated);
+    }
 
     private async Task<Dictionary<DateOnly, int>> XpByDayAsync(DateTimeOffset now, CancellationToken ct)
     {
@@ -260,7 +268,9 @@ public sealed class ProgressService(HunterDb db, PackCatalog catalog, TimeProvid
         var picked = DailyQuestRules.Pick(candidates, settings.DailyGoalMinutes);
         // Kazna se dodaje na redovne zadatke (+20 min) i ide prva: ponavljanje pre nove lekcije.
         var review = settings.PenaltyEnabled ? await PenaltyReviewAsync(ctx, today, ct) : [];
-        if (picked.Count == 0 && review.Count == 0) return null;
+        // Arena ide na kraj: „Ponovi N kartica” samo kad ih danas ima u redu (ReviewRules.QuestTask).
+        var arenaTask = ReviewRules.QuestTask(await arena.TodaysQueueCountAsync(ct));
+        if (picked.Count == 0 && review.Count == 0 && arenaTask is null) return null;
 
         quest = new DailyQuest
         {
@@ -270,6 +280,8 @@ public sealed class ProgressService(HunterDb db, PackCatalog catalog, TimeProvid
                     { Order = i, ChapterId = x.c.ChapterId, Step = x.c.Step.ToString(), Minutes = x.c.Minutes, IsReview = x.IsReview })
                 .ToList()
         };
+        if (arenaTask is var (cards, minutes))
+            quest.Tasks.Add(new DailyQuestTask { Order = quest.Tasks.Count, ChapterId = "", Step = "Arena", Minutes = minutes, ArenaCards = cards });
         db.DailyQuests.Add(quest);
         try
         {
@@ -289,10 +301,12 @@ public sealed class ProgressService(HunterDb db, PackCatalog catalog, TimeProvid
         var reviewed = await ReviewedAsync(ctx, q, ct);
         var tasks = q.Tasks.OrderBy(t => t.Order).Select(t =>
         {
+            if (t.ArenaCards is { } cards)
+                return new DailyQuestTaskView("", "Intervju arena", null, t.Minutes, cards * ReviewRules.XpPerCard, IsDone(ctx, t, reviewed), false, cards);
             var step = Enum.Parse<Step>(t.Step);
             var title = ctx.Places.GetValueOrDefault(t.ChapterId)?.Chapter.Title ?? t.ChapterId;
             var xp = t.IsReview ? 0 : ChapterRules.XpFor(step, ctx.Loaded.Pack.Xp);   // ponovljen test ne daje XP
-            return new DailyQuestTaskView(t.ChapterId, title, step, t.Minutes, xp, IsDone(ctx, t, reviewed), t.IsReview);
+            return new DailyQuestTaskView(t.ChapterId, title, step, t.Minutes, xp, IsDone(ctx, t, reviewed), t.IsReview, null);
         }).ToList();
         return new DailyQuestView(q.Day, tasks, tasks.Count(t => t.Done), tasks.Sum(t => t.Minutes),
             q.CompletedAt is not null, DailyQuestRules.RewardPoints, q.Tasks.Any(t => t.IsReview));
@@ -503,6 +517,31 @@ public sealed class ProgressService(HunterDb db, PackCatalog catalog, TimeProvid
         doneSteps.Add(step);
         var questCompleted = await MarkQuestIfDoneAsync(ctx, quest, now, ct);   // isti SaveChanges: korak i završetak zadatka idu zajedno
 
+        await db.SaveChangesAsync(ct);
+
+        var after = LevelRules.FromTotalXp(before.TotalXp + amount);
+        return new XpResult(amount, after, after.Level > before.Level, questCompleted);
+    }
+
+    /// <summary>
+    /// Posle ocene u areni (ocena je već upisana): XP po ReviewRules.XpFor i provera dnevnog zadatka.
+    /// XP za arenu se broji po lokalnom danu, kao i niz dana.
+    /// </summary>
+    public async Task<XpResult> ArenaRatedAsync(string chapterId, bool firstToday, CancellationToken ct)
+    {
+        var before = LevelRules.FromTotalXp(await TotalXpAsync(ct));
+        if (await LoadAsync(ct) is not { } ctx) return new XpResult(0, before, false, false);
+        var now = clock.GetUtcNow();
+        var today = LocalDay(now);
+        var recent = await db.XpEvents.AsNoTracking()
+            .Where(x => x.PackId == ctx.Entity.Id && x.Reason == "Arena" && x.CreatedAt >= now.AddDays(-2))
+            .Select(x => x.CreatedAt).ToListAsync(ct);
+        var amount = ReviewRules.XpFor(firstToday, recent.Count(t => LocalDay(t) == today));
+        if (amount > 0)
+            db.XpEvents.Add(new XpEvent { PackId = ctx.Entity.Id, ChapterId = chapterId, Reason = "Arena", Amount = amount, CreatedAt = now });
+
+        var quest = await db.DailyQuests.Include(q => q.Tasks).FirstOrDefaultAsync(q => q.PackId == ctx.Entity.Id && q.Day == today, ct);
+        var questCompleted = await MarkQuestIfDoneAsync(ctx, quest, now, ct);
         await db.SaveChangesAsync(ct);
 
         var after = LevelRules.FromTotalXp(before.TotalXp + amount);

@@ -102,6 +102,18 @@ export async function clearChapterViaApi(request: APIRequestContext, chapterId: 
   }
 }
 
+/** Završi zadatak arene u današnjem dnevnom zadatku kroz API: oceni onoliko kartica iz reda koliko zadatak traži. */
+export async function finishArenaTask(request: APIRequestContext) {
+  const status = await (await request.get("/api/status")).json();
+  const task = status.dailyQuest?.tasks.find((t: { arenaCards: number | null }) => t.arenaCards !== null);
+  if (!task || task.done) return;
+  const arena = await (await request.get("/api/arena")).json();
+  for (const card of arena.queue.slice(0, task.arenaCards)) {
+    const res = await request.post(`/api/arena/cards/${encodeURIComponent(card.key)}/rate`, { data: { rating: "Knew" } });
+    expect(res.ok()).toBeTruthy();
+  }
+}
+
 /** Uključi/isključi „Smanji animacije” kroz API (PUT traži ceo objekat podešavanja). */
 export async function setReduceMotion(request: APIRequestContext, on: boolean) {
   const settings = await (await request.get("/api/settings")).json();

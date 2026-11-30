@@ -172,6 +172,9 @@ namespace Hunter.Api.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<int?>("ArenaCards")
+                        .HasColumnType("integer");
+
                     b.Property<string>("ChapterId")
                         .IsRequired()
                         .HasColumnType("text");

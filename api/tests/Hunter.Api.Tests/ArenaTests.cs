@@ -77,6 +77,34 @@ public sealed class ArenaTests(HunterApiFactory factory) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task First_rating_of_a_card_today_gives_xp_and_again_gives_none()
+    {
+        var key = (await ArenaAsync("LOG")).Queue[0].Key;
+
+        var first = await RateAsync(key, CardRating.Forgot);
+        var again = await RateAsync(key, CardRating.Knew);
+
+        Assert.Equal(ReviewRules.XpPerCard, first.Xp.XpAwarded);
+        Assert.Equal(0, again.Xp.XpAwarded);
+        Assert.Equal(ReviewRules.XpPerCard, (await _client.GetFromJsonAsync<StatusView>("/api/status", Json))!.Level.TotalXp);
+    }
+
+    [Fact]
+    public async Task Daily_quest_gets_arena_task_done_after_rating_its_cards()
+    {
+        var quest = (await _client.GetFromJsonAsync<StatusView>("/api/status", Json))!.DailyQuest!;
+        var task = quest.Tasks.Single(t => t.ArenaCards is not null);
+        Assert.Equal(2, task.ArenaCards);
+        Assert.Null(task.Step);
+        Assert.Equal(2 * ReviewRules.XpPerCard, task.Xp);
+
+        foreach (var card in (await ArenaAsync()).Queue) await RateAsync(card.Key, CardRating.Partial);
+
+        quest = (await _client.GetFromJsonAsync<StatusView>("/api/status", Json))!.DailyQuest!;
+        Assert.True(quest.Tasks.Single(t => t.ArenaCards is not null).Done);
+    }
+
+    [Fact]
     public async Task Rating_unknown_card_returns_404()
     {
         var response = await _client.PostAsJsonAsync("/api/arena/cards/1:nepostojeca/rate", new RateCardRequest(CardRating.Knew), Json);

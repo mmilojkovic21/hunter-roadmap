@@ -138,9 +138,14 @@ public static class Endpoints
             await s.GetAsync(area, ct) is { } v ? TypedResults.Ok(v) : TypedResults.NotFound());
 
         // A rating is an event; the card's interval and due day are replayed from its ratings (ReviewRules).
+        // XP comes from ProgressService (small, capped per day), so the arena service stays free of XP rules.
         api.MapPost("/arena/cards/{key}/rate", async Task<Results<Ok<RateCardResult>, NotFound>> (
-            string key, RateCardRequest body, ArenaService s, CancellationToken ct) =>
-            await s.RateAsync(key, body.Rating, ct) is { } r ? TypedResults.Ok(r) : TypedResults.NotFound());
+            string key, RateCardRequest body, ArenaService arena, ProgressService progress, CancellationToken ct) =>
+        {
+            if (await arena.RateAsync(key, body.Rating, ct) is not { } r) return TypedResults.NotFound();
+            var xp = await progress.ArenaRatedAsync(r.ChapterId, r.FirstToday, ct);
+            return TypedResults.Ok(new RateCardResult(r.Key, r.IntervalDays, r.DueOn, xp));
+        });
 
         // ---------- settings ----------
         api.MapGet("/settings", async (HunterDb db, CancellationToken ct) =>

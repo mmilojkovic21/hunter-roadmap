@@ -272,7 +272,10 @@ Dogovorene odluke: Sistem 2.0 izgled prvi (stranice Prijava/Registracija i arena
    bio dostupan, pa je izgled iz postojećeg Sistema 2.0; red se prolazi lokalno i osvežava posle poslednje kartice; E2E `arena.e2e.ts`.)
    po kanvasu: stavka u meniju, filter po oblasti, kartica sa „Otkrij odgovor” i tri ocene,
    brojevi za danas, trake spremnosti. Prečice: Space = otkrij, 1/2/3 = ocena. E2E test toka.
-7. **Arena u dnevnom zadatku.** Novi tip zadatka „Ponovi N kartica” kad ih ima na redu (`DailyQuestRules`). XP za ponavljanje
+7. ✅ **Arena u dnevnom zadatku.** (`ReviewRules.XpFor` (5 XP, prva ocena kartice u danu, 20 kartica dnevno) i `QuestTask`
+   (do 10 kartica, ~1 min po kartici); `DailyQuestTask.ArenaCards` (migracija `AddArenaQuest`), `Step` = "Arena", ide na kraj zadatka;
+   `DailyQuestTaskView.Step` je null za arenu; XP dodeljuje `ProgressService.ArenaRatedAsync` iz endpoint-a (arena ne zavisi od ProgressService).)
+   Novi tip zadatka „Ponovi N kartica” kad ih ima na redu (`DailyQuestRules`). XP za ponavljanje
    (npr. 5 po kartici, dnevni limit), pravilo u Core-u sa testovima.
 8. **STAR priča.** Forma S/T/A/R sačuvana u bazi; prikaz u areni (kao na kanvasu) i u simulaciji. Popunjava se uz poglavlje 43.
 9. **Simulacija intervjua.** 45 min sa tajmerom: 10 kartica iz svih oblasti (bira server, prednost slabijim), jedan zadatak na tabli,

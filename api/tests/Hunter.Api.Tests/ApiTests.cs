@@ -199,9 +199,11 @@ public sealed class ApiTests(HunterApiFactory factory) : IAsyncLifetime
     {
         var quest = (await StatusAsync()).DailyQuest!;
 
-        // Cilj 60 min: prva tri (23 min) uvek, 2/Lesson (+20 = 43) staje, pa su 4 zadatka.
-        Assert.Equal(["1:Lesson", "1:Exercise", "1:Test", "2:Lesson"], quest.Tasks.Select(t => $"{t.ChapterId}:{t.Step}"));
-        Assert.Equal(43, quest.Minutes);
+        // Cilj 60 min: prva tri (23 min) uvek, 2/Lesson (+20 = 43) staje, pa su 4 koraka;
+        // na kraju arena „Ponovi 2 kartice” (primer paket ima dve kartice, oko 5 min).
+        Assert.Equal(["1:Lesson", "1:Exercise", "1:Test", "2:Lesson", ":"], quest.Tasks.Select(t => $"{t.ChapterId}:{t.Step}"));
+        Assert.Equal(2, quest.Tasks[^1].ArenaCards);
+        Assert.Equal(48, quest.Minutes);
         Assert.Equal(0, quest.DoneCount);
         Assert.False(quest.Completed);
     }
@@ -214,7 +216,7 @@ public sealed class ApiTests(HunterApiFactory factory) : IAsyncLifetime
 
         var quest = (await StatusAsync()).DailyQuest!;
 
-        Assert.Equal(4, quest.Tasks.Count);   // sa ciljem 10 min bila bi 3, ali današnji je već zaključan
+        Assert.Equal(5, quest.Tasks.Count);   // sa ciljem 10 min bila bi 3 koraka (+ arena), ali današnji je već zaključan
     }
 
     [Fact]
@@ -236,14 +238,15 @@ public sealed class ApiTests(HunterApiFactory factory) : IAsyncLifetime
         Assert.False((await CompleteAsync(Chapter, Step.Exercise)).QuestCompleted);
         Assert.False((await SubmitTestAsync(Chapter, [1, 1])).Xp.QuestCompleted);
 
-        var last = await CompleteAsync("2", Step.Lesson);
+        Assert.False((await CompleteAsync("2", Step.Lesson)).QuestCompleted);   // ostaje arena
+        var last = await RateAllCardsAsync();
         var afterQuest = await SubmitTestAsync("2", [1]);   // korak van zadatka
 
         Assert.True(last.QuestCompleted);
         Assert.False(afterQuest.Xp.QuestCompleted);
         var quest = (await StatusAsync()).DailyQuest!;
         Assert.True(quest.Completed);
-        Assert.Equal(4, quest.DoneCount);
+        Assert.Equal(5, quest.DoneCount);
     }
 
     // ---------- kazneni zadatak ----------
@@ -340,7 +343,8 @@ public sealed class ApiTests(HunterApiFactory factory) : IAsyncLifetime
         await CompleteAsync(Chapter, Step.Lesson);
         await CompleteAsync(Chapter, Step.Exercise);
         await SubmitTestAsync(Chapter, [1, 1]);
-        await CompleteAsync("2", Step.Lesson);   // 280 XP = nivo 3 (2 level-up-a) + završen dnevni zadatak
+        await CompleteAsync("2", Step.Lesson);
+        await RateAllCardsAsync();   // 290 XP = nivo 3 (2 level-up-a) + završen dnevni zadatak
 
         Assert.Equal(3, (await StatusAsync()).FreePoints);
 
@@ -464,6 +468,20 @@ public sealed class ApiTests(HunterApiFactory factory) : IAsyncLifetime
         var response = await _client.PostAsJsonAsync($"/api/chapters/{chapter}/test", new SubmitTestRequest(answers), Json);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<TestResultView>(Json))!;
+    }
+
+    /// <summary>Oceni sve kartice iz današnjeg reda arene sa „Znao sam”; vraća XP poslednje ocene.</summary>
+    private async Task<XpResult> RateAllCardsAsync()
+    {
+        var arena = (await _client.GetFromJsonAsync<ArenaView>("/api/arena", Json))!;
+        XpResult? last = null;
+        foreach (var card in arena.Queue)
+        {
+            var response = await _client.PostAsJsonAsync($"/api/arena/cards/{Uri.EscapeDataString(card.Key)}/rate", new RateCardRequest(CardRating.Knew), Json);
+            response.EnsureSuccessStatusCode();
+            last = (await response.Content.ReadFromJsonAsync<RateCardResult>(Json))!.Xp;
+        }
+        return last!;
     }
 
     private async Task<StatusView> StatusAsync() => (await _client.GetFromJsonAsync<StatusView>("/api/status", Json))!;

@@ -17,7 +17,9 @@ public sealed record ChapterRef(string Id, string Title, string? Subtitle, strin
     ChapterStatus Status, int StepsDone, int StepsTotal, bool External, bool HasTest, int Minutes);
 
 /// <param name="Review">Kazneni zadatak: ponovo položi test ovog poglavlja.</param>
-public sealed record DailyQuestTaskView(string ChapterId, string ChapterTitle, Step Step, int Minutes, int Xp, bool Done, bool Review);
+/// <param name="Step">Korak poglavlja; null za zadatak arene.</param>
+/// <param name="ArenaCards">Zadatak arene „Ponovi N kartica”: N; null za korak poglavlja.</param>
+public sealed record DailyQuestTaskView(string ChapterId, string ChapterTitle, Step? Step, int Minutes, int Xp, bool Done, bool Review, int? ArenaCards);
 
 /// <summary>Dnevni zadatak za danas. Null u statusu kad paket nema više nezavršenih koraka.</summary>
 /// <param name="Penalty">Jučerašnji zadatak nije završen, pa današnji počinje ponavljanjem (kazneni zadatak).</param>
@@ -113,4 +115,4 @@ public sealed record ArenaView(string? Area, IReadOnlyList<ArenaCardView> Queue,
 public sealed record RateCardRequest(CardRating Rating);
 
 /// <summary>Novo stanje kartice posle ocene: interval i dan kada se ponovo pojavljuje.</summary>
-public sealed record RateCardResult(string Key, int IntervalDays, DateOnly DueOn);
+public sealed record RateCardResult(string Key, int IntervalDays, DateOnly DueOn, XpResult Xp);

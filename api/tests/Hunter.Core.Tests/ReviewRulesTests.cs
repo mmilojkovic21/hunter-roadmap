@@ -96,4 +96,20 @@ public class ReviewRulesTests
         Assert.NotEqual(key, ReviewRules.CardKey("13", "Šta je N+1 problem?"));
         Assert.NotEqual(key, ReviewRules.CardKey("12", "Šta je N+2 problem?"));
     }
+
+    [Theory]
+    [InlineData(true, 0, 5)]
+    [InlineData(true, 19, 5)]
+    [InlineData(true, 20, 0)]
+    [InlineData(false, 0, 0)]
+    public void XpFor_FirstRatingOfDayUntilDailyLimit(bool first, int paid, int expected) =>
+        Assert.Equal(expected, ReviewRules.XpFor(first, paid));
+
+    [Fact]
+    public void QuestTask_UpToTenCardsAboutAMinuteEach()
+    {
+        Assert.Null(ReviewRules.QuestTask(0));
+        Assert.Equal((3, 5), ReviewRules.QuestTask(3));
+        Assert.Equal((10, 10), ReviewRules.QuestTask(40));
+    }
 }
