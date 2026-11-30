@@ -63,6 +63,19 @@ public class PackTests
     }
 
     [Fact]
+    public void BoardTasks_AreOptionalAndChecked()
+    {
+        var ok = Parse(MinimalPack, MinimalChapters.Replace("\"cards\": [],",
+            "\"cards\": [], \"boardTasks\": [ { \"title\": \"Palindrom\", \"kind\": \"algoritam\", \"prompt\": \"Napiši...\", \"solution\": \"kod\", \"why\": \"O(n)\" } ],"));
+        Assert.True(ok.Success, string.Join("\n", ok.Errors));
+        Assert.Equal("Palindrom", ok.Pack!.Chapters[0].BoardTasks![0].Title);
+
+        var bad = Parse(MinimalPack, MinimalChapters.Replace("\"cards\": [],",
+            "\"cards\": [], \"boardTasks\": [ { \"title\": \"Bez rešenja\", \"kind\": \"sql\", \"prompt\": \"Napiši...\", \"solution\": \"\", \"why\": \"\" } ],"));
+        Assert.Contains(bad.Errors, e => e.Contains("zadatak na tabli 1"));
+    }
+
+    [Fact]
     public void ChapterNotInStructure_IsReported()
     {
         var r = Parse(MinimalPack.Replace("[\"1\"]", "[]"), MinimalChapters);

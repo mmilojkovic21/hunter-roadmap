@@ -37,7 +37,8 @@ public sealed record ChapterFile(
     ExerciseDef? Exercise,        // a lab for programming, a case for medicine, an essay for philosophy...
     IReadOnlyList<CardDef>? Cards,
     IReadOnlyList<QuestionDef>? Test,
-    IReadOnlyList<SourceDef>? Sources);
+    IReadOnlyList<SourceDef>? Sources,
+    IReadOnlyList<BoardTaskDef>? BoardTasks = null);   // optional; older packs simply have none
 
 public sealed record ExerciseDef(IReadOnlyList<string> Steps, string Done);
 
@@ -46,6 +47,12 @@ public sealed record CardDef(string Q, string A);
 public sealed record QuestionDef(string Text, string? Code, IReadOnlyList<string> Options, int Correct, string Why);
 
 public sealed record SourceDef(string Title, string Url);
+
+/// <summary>
+/// A whiteboard task (phase 3, item 10): a short SQL or coding problem with a model solution and why it works.
+/// Used for practice in the chapter and by the interview simulation. Markdown in Prompt, Solution and Why.
+/// </summary>
+public sealed record BoardTaskDef(string Title, string Kind, string Prompt, string Solution, string Why);
 
 /// <summary>A whole loaded pack: structure + chapters.</summary>
 public sealed record LoadedPack(PackFile Pack, IReadOnlyList<ChapterFile> Chapters);

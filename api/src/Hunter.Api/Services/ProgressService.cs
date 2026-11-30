@@ -450,7 +450,8 @@ public sealed class ProgressService(HunterDb db, PackCatalog catalog, ArenaServi
             ctx.Loaded.Pack.PassPct, p.Region.Title, p.Level,
             p.Order > 0 ? ordered[p.Order - 1].Chapter.Id : null,
             p.Order < ordered.Count - 1 ? ordered[p.Order + 1].Chapter.Id : null,
-            steps.Select(st => ChapterRules.XpFor(st, ctx.Loaded.Pack.Xp)).ToList());  // XP po koraku, istim redom kao Steps
+            steps.Select(st => ChapterRules.XpFor(st, ctx.Loaded.Pack.Xp)).ToList(),  // XP po koraku, istim redom kao Steps
+            c.BoardTasks ?? []);
     }
 
     // ---------- napredak ----------

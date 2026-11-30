@@ -36,7 +36,7 @@ pack = {
                    "pitanjima sa intervjua i izvorima.",
     "language": "sr-Latn",
     # Nova verzija: API pri startu ponovo uvozi paket samo kad se verzija promeni (PackImporter.SeedFromFolderAsync).
-    "version": "1.2.20",
+    "version": "1.2.21",
     "author": "Miljan",
     "passPct": manifest["passPct"],
     "xp": manifest["xp"],
@@ -61,6 +61,7 @@ for r in manifest["regions"]:
                     "deeperMarkdown": g.get("deeperMarkdown", ""),
                     "exercise": {"steps": g["lab"]["steps"], "done": g["lab"]["done"]} if full else None,
                     "cards": g["cards"], "test": g["test"], "sources": g.get("sources", []),
+                    "boardTasks": g.get("board", []),
                 })
             else:
                 x = content[c["id"]]

@@ -524,3 +524,12 @@ h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: 0.02em; }
 .story-parts dt { display: flex; align-items: center; font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--label); }
 .story-parts dd { margin: 4px 0 0; line-height: 1.55; color: #dce3f2; white-space: pre-line; }
 .btn.story-delete { border-color: #ff6b81; color: #ffb3c1; }
+
+/* ---------- Zadaci na tabli (faza 3) ---------- */
+.board { display: flex; flex-direction: column; gap: 14px; margin-top: 28px; padding-top: 20px; border-top: 1px solid rgba(var(--accent-rgb), 0.2); }
+.board-title { font-family: var(--display); font-size: 22px; letter-spacing: 0.06em; }
+.board-task { padding: 14px 16px; border: 1px solid rgba(var(--accent-rgb), 0.25); background: rgba(var(--glass-rgb), 0.45); }
+.board-task h3 { margin: 0 0 8px; font-family: var(--display); font-size: 18px; color: var(--bright); }
+.board-kind { display: inline-block; margin-right: 6px; padding: 1px 8px; border: 1px solid var(--label); font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--label); vertical-align: middle; }
+.board-task summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-family: var(--display); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--label); }
+.board-task summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

@@ -1111,6 +1111,247 @@ Obično mali API ili ekran za par dana. Ocenjuje se kao pravi posao: README sa p
 
 **Gotovo je kad:** JOIN, GROUP BY i window upit pišeš na tabli bez provere, čitaš `EXPLAIN ANALYZE`, a zadatak uživo rešavaš naglas, od naivnog do boljeg rešenja.
 
+## Zadaci na tabli
+
+### Druga najveća plata
+Vrsta: sql
+
+**Zadatak:** Tabela `employees(id, name, salary)`. Vrati drugu najveću platu. Ako dvoje ima istu najveću platu, druga je sledeća manja. Plate 3000, 5000, 5000, 4000 daju 4000.
+
+**Rešenje:**
+```sql
+SELECT DISTINCT salary FROM employees ORDER BY salary DESC OFFSET 1 LIMIT 1;
+
+-- ili, kad se traži N-ta po redu:
+SELECT salary FROM (
+  SELECT salary, DENSE_RANK() OVER (ORDER BY salary DESC) AS r FROM employees
+) t WHERE r = 2 LIMIT 1;
+```
+
+**Zašto:** `DISTINCT` spaja jednake plate, pa `OFFSET 1` preskače samo najveću vrednost, a ne prvi red. `DENSE_RANK` daje 1, 1, 2 za 5000, 5000, 4000, pa je drugi rang tačno sledeća manja plata; `ROW_NUMBER` bi ovde pogrešno vratio 5000 (pogl. 47).
+
+### Kupci bez porudžbina
+Vrsta: sql
+
+**Zadatak:** Tabele `customers(id, name)` i `orders(id, customer_id, total, created_at)`. Vrati imena kupaca koji nikad nisu poručili.
+
+**Rešenje:**
+```sql
+SELECT c.name
+FROM customers c
+WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id);
+
+-- isto sa LEFT JOIN:
+SELECT c.name FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.id
+WHERE o.id IS NULL;
+```
+
+**Zašto:** `NOT EXISTS` čita se kao rečenica iz zadatka i staje na prvoj porudžbini. `LEFT JOIN` čuva sve kupce, a kupac bez para ima NULL u koloni porudžbine. `NOT IN (SELECT customer_id ...)` je zamka: jedan NULL u podupitu daje prazan rezultat.
+
+### Top 2 proizvoda po kategoriji
+Vrsta: sql
+
+**Zadatak:** Tabela `products(id, category, name, sold)`. Za svaku kategoriju vrati dva najprodavanija proizvoda. Kod jednake prodaje prednost ima manji `id`.
+
+**Rešenje:**
+```sql
+SELECT category, name, sold
+FROM (
+  SELECT category, name, sold,
+         ROW_NUMBER() OVER (PARTITION BY category ORDER BY sold DESC, id) AS rn
+  FROM products
+) t
+WHERE rn <= 2
+ORDER BY category, rn;
+```
+
+**Zašto:** Window funkcija numeriše redove unutar svake kategorije bez spajanja redova, pa spoljni upit uzima prva dva. Filter ne može u isti `SELECT` jer se `WHERE` izvršava pre window funkcija. Drugi ključ u `ORDER BY` (`id`) čini rezultat ponovljivim kad su prodaje jednake.
+
+### Duplikati email-a
+Vrsta: sql
+
+**Zadatak:** Tabela `users(id, email)`. (1) Nađi email adrese koje se ponavljaju, bez obzira na velika i mala slova. (2) Obriši duplikate tako da ostane red sa najmanjim `id`.
+
+**Rešenje:**
+```sql
+SELECT lower(email) AS email, COUNT(*)
+FROM users
+GROUP BY lower(email)
+HAVING COUNT(*) > 1;
+
+DELETE FROM users u
+USING users d
+WHERE lower(u.email) = lower(d.email) AND u.id > d.id;
+```
+
+**Zašto:** `HAVING` filtrira grupe posle grupisanja, a `lower` spaja `a@x.rs` i `A@x.rs`. Brisanje spaja tabelu samu sa sobom: red se briše ako postoji isti email sa manjim `id`, pa ostaje najstariji. Posle čišćenja jedinstveni indeks nad `lower(email)` sprečava nove duplikate.
+
+### Tekući zbir prodaje po danu
+Vrsta: sql
+
+**Zadatak:** Tabela `orders(id, customer_id, total, created_at)`. Za svaki dan vrati promet tog dana i ukupan promet do tog dana zaključno.
+
+**Rešenje:**
+```sql
+SELECT created_at,
+       SUM(total) AS day_total,
+       SUM(SUM(total)) OVER (ORDER BY created_at) AS running
+FROM orders
+GROUP BY created_at
+ORDER BY created_at;
+```
+
+**Zašto:** Prvo `GROUP BY` sabere dan, pa window funkcija sabira dnevne zbirove redom po datumu. `SUM(SUM(total))` je ispravno: unutrašnji je agregat grupe, a spoljni window nad rezultatom grupisanja. Isti obrazac daje stanje artikla posle svakog kretanja u Zalihama.
+
+### Mesečni prihod i promena
+Vrsta: sql
+
+**Zadatak:** Iz `orders(id, customer_id, total, created_at)` vrati prihod po mesecu i razliku u odnosu na prethodni mesec.
+
+**Rešenje:**
+```sql
+SELECT month, revenue,
+       revenue - LAG(revenue) OVER (ORDER BY month) AS change
+FROM (
+  SELECT date_trunc('month', created_at)::date AS month, SUM(total) AS revenue
+  FROM orders
+  GROUP BY 1
+) m
+ORDER BY month;
+```
+
+**Zašto:** `date_trunc` svodi datum na prvi dan meseca, pa se po njemu grupiše. `LAG` čita vrednost iz prethodnog reda u zadatom redosledu, pa je za prvi mesec razlika NULL. Mesec bez porudžbina se ne pojavljuje; ako treba i on, spaja se sa `generate_series` meseci.
+
+### Palindrom
+Vrsta: algoritam
+
+**Zadatak:** Napiši `IsPalindrome(string s)` koja vraća da li se tekst čita isto unapred i unazad, gledajući samo slova i cifre, bez obzira na velika slova. „Ana voli Milovana” je palindrom, a prazan string takođe.
+
+**Rešenje:**
+```csharp
+static bool IsPalindrome(string s)
+{
+    int i = 0, j = s.Length - 1;
+    while (i < j)
+    {
+        if (!char.IsLetterOrDigit(s[i])) { i++; continue; }
+        if (!char.IsLetterOrDigit(s[j])) { j--; continue; }
+        if (char.ToLowerInvariant(s[i]) != char.ToLowerInvariant(s[j])) return false;
+        i++; j--;
+    }
+    return true;
+}
+```
+
+**Zašto:** Dva pokazivača idu jedan ka drugom i preskaču znakove koji se ne računaju, pa je složenost O(n), bez novog stringa (O(1) dodatne memorije). Rešenje sa čišćenjem i `Reverse` je kraće, ali pravi dve kopije teksta; na intervjuu reci oba i razliku.
+
+### Grupisanje anagrama
+Vrsta: algoritam
+
+**Zadatak:** Za listu reči vrati grupe anagrama: `["listen", "silent", "enlist", "rat", "tar", "art", "x"]` daje tri grupe.
+
+**Rešenje:**
+```csharp
+static List<List<string>> GroupAnagrams(IEnumerable<string> words)
+{
+    var groups = new Dictionary<string, List<string>>();
+    foreach (var w in words)
+    {
+        var key = new string(w.Order().ToArray());   // "silent" → "eilnst"
+        if (!groups.TryGetValue(key, out var list)) groups[key] = list = [];
+        list.Add(w);
+    }
+    return groups.Values.ToList();
+}
+```
+
+**Zašto:** Anagrami imaju ista slova, pa im je sortirana reč isti ključ u rečniku. Za n reči dužine k složenost je O(n · k log k). Poređenje svake reči sa svakom bilo bi O(n²); rečnik je uobičajena popravka ugnježdenih petlji (pogl. 47).
+
+### Spajanje preklapajućih intervala
+Vrsta: algoritam
+
+**Zadatak:** Rezervacije su intervali `(start, end)`. Spoji one koji se preklapaju ili dodiruju: `(1,3) (2,6) (8,10) (9,9) (15,18)` daje `(1,6) (8,10) (15,18)`.
+
+**Rešenje:**
+```csharp
+static List<(int Start, int End)> Merge(IEnumerable<(int Start, int End)> intervals)
+{
+    var result = new List<(int Start, int End)>();
+    foreach (var (start, end) in intervals.OrderBy(x => x.Start))
+    {
+        if (result.Count > 0 && start <= result[^1].End)
+            result[^1] = (result[^1].Start, Math.Max(result[^1].End, end));
+        else
+            result.Add((start, end));
+    }
+    return result;
+}
+```
+
+**Zašto:** Posle sortiranja po početku dovoljno je porediti interval sa poslednjim spojenim: ako počinje pre njegovog kraja, produžava ga, inače počinje nov. `Math.Max` pokriva interval koji je ceo unutar prethodnog (`(9,9)` u `(8,10)`). Sortiranje daje O(n log n), prolaz O(n).
+
+### Najduži podniz bez ponavljanja
+Vrsta: algoritam
+
+**Zadatak:** Vrati dužinu najdužeg uzastopnog podniza bez ponovljenih znakova: „abcabcbb” daje 3, „bbbb” 1, „pwwkew” 3, „abba” 2.
+
+**Rešenje:**
+```csharp
+static int LongestUnique(string s)
+{
+    var last = new Dictionary<char, int>();   // znak → poslednja pozicija
+    int best = 0, start = 0;
+    for (var i = 0; i < s.Length; i++)
+    {
+        if (last.TryGetValue(s[i], out var seen) && seen >= start) start = seen + 1;
+        last[s[i]] = i;
+        best = Math.Max(best, i - start + 1);
+    }
+    return best;
+}
+```
+
+**Zašto:** Klizni prozor `[start, i]` uvek sadrži različite znakove. Kad se znak ponovi unutar prozora, početak skače iza njegove prethodne pozicije. Uslov `seen >= start` je bitan: bez njega „abba” pomeri početak unazad i vrati 3. Svaki znak se obradi jednom, pa je O(n).
+
+### Binarna pretraga
+Vrsta: algoritam
+
+**Zadatak:** U sortiranom nizu celih brojeva vrati indeks traženog broja ili -1 ako ga nema. Bez `Array.BinarySearch`.
+
+**Rešenje:**
+```csharp
+static int BinarySearch(int[] a, int target)
+{
+    int lo = 0, hi = a.Length - 1;
+    while (lo <= hi)
+    {
+        var mid = lo + (hi - lo) / 2;   // ne (lo + hi) / 2: zbir može da pređe int.MaxValue
+        if (a[mid] == target) return mid;
+        if (a[mid] < target) lo = mid + 1; else hi = mid - 1;
+    }
+    return -1;
+}
+```
+
+**Zašto:** Svaki korak prepolovi deo niza u kome broj može biti, pa je O(log n): milion elemenata traži oko 20 poređenja. Česte greške su `lo < hi` umesto `lo <= hi` (promaši poslednji element), `hi = mid` (beskonačna petlja) i prekoračenje u `(lo + hi) / 2`. Proveri prazan niz, prvi i poslednji element i broj koji ne postoji.
+
+### K najčešćih reči
+Vrsta: algoritam
+
+**Zadatak:** Za tekst vrati K najčešćih reči (bez obzira na velika slova). Kod jednakog broja pojavljivanja prednost ima reč koja je abecedno ranije. „a b a c b a d” za K = 2 daje `a`, `b`.
+
+**Rešenje:**
+```csharp
+static List<string> TopK(string text, int k) =>
+    text.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .GroupBy(w => w.ToLowerInvariant())
+        .OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
+        .Take(k).Select(g => g.Key).ToList();
+```
+
+**Zašto:** Brojanje po rečima je O(n), a sortiranje m različitih reči O(m log m). Kad je m veliko, a K malo, `PriorityQueue` veličine K daje O(m log K); pomeni to kao poboljšanje. `ThenBy` čini rezultat jednoznačnim kad se broj pojavljivanja poklopi, što ispitivači često namerno ubace.
+
 ## Pitanja sa intervjua
 
 **P: Koja je razlika između WHERE i HAVING?**

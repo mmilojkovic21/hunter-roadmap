@@ -85,6 +85,31 @@ def parse_lab(text: str):
     return {"steps": steps, "done": " ".join(done.group(1).split()) if done else ""}
 
 
+BOARD_KINDS = {"sql", "algoritam"}
+
+
+def parse_board(text: str):
+    """Zadaci na tabli (faza 3, stavka 10): "### Naslov", red "Vrsta: sql|algoritam", pa **Zadatak:**, **Rešenje:**, **Zašto:**."""
+    tasks = []
+    for chunk in re.split(r"^### ", text, flags=re.M)[1:]:
+        title, _, rest = chunk.partition("\n")
+        kind = re.search(r"^Vrsta:\s*(\S+)\s*$", rest, flags=re.M)
+        parts = re.split(r"^\*\*(Zadatak|Rešenje|Zašto):\*\*[ \t]*", rest, flags=re.M)
+        found = {parts[i]: parts[i + 1].strip() for i in range(1, len(parts) - 1, 2)}
+        tasks.append({"title": title.strip(), "kind": kind.group(1) if kind else "",
+                      "prompt": found.get("Zadatak", ""), "solution": found.get("Rešenje", ""), "why": found.get("Zašto", "")})
+    return tasks
+
+
+def validate_board(tasks, errs):
+    for i, t in enumerate(tasks, 1):
+        if t["kind"] not in BOARD_KINDS:
+            errs.append(f"zadatak na tabli {i}: vrsta mora biti {sorted(BOARD_KINDS)}")
+        for k in ("title", "prompt", "solution", "why"):
+            if not t[k]:
+                errs.append(f"zadatak na tabli {i} ({t['title'] or '?'}): nedostaje {k}")
+
+
 def parse_sources(text: str):
     return [{"title": t, "url": u} for t, u in re.findall(r"\[(.+?)\]\((https?://[^)]+)\)", text)]
 
@@ -160,7 +185,8 @@ def main(src: Path, out: Path):
             intro, sections = split_sections(body)
             ch = {"id": str(meta["id"]), "title": meta.get("title", f"vodič {meta['id']}"),
                   "test": parse_test(sections.get("Test", "")),
-                  "cards": parse_interview(sections.get("Pitanja sa intervjua", "")), "_raw": block}
+                  "cards": parse_interview(sections.get("Pitanja sa intervjua", "")),
+                  "board": parse_board(sections.get("Zadaci na tabli", "")), "_raw": block}
             full = "Pojmovi" in sections
             if full:
                 ch.update({
@@ -178,17 +204,22 @@ def main(src: Path, out: Path):
                     validate_quiz(ch, errs)
                     if errs:
                         raise ValueError("; ".join(errs))
+                board_errs = []
+                validate_board(ch["board"], board_errs)
+                if board_errs:
+                    raise ValueError("; ".join(board_errs))
                 if ch["id"] in guide:
                     raise ValueError("poglavlje se ponavlja")
             except ValueError as e:
                 raise ValueError(f"vodič, poglavlje {ch['id']} ({f.name}): {e}") from None
-            keys = ["test", "cards"] + (["subtitle", "minutes", "intro", "lessonMarkdown", "deeperMarkdown", "lab", "sources"] if full else [])
+            keys = ["test", "cards", "board"] + (["subtitle", "minutes", "intro", "lessonMarkdown", "deeperMarkdown", "lab", "sources"] if full else [])
             guide[ch["id"]] = {k: ch[k] for k in keys}
     (out / "guide.json").write_text(json.dumps(guide, ensure_ascii=False, indent=2), encoding="utf-8")
     (out / "content.json").write_text(json.dumps({"chapters": chapters}, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"OK: {len(chapters)} poglavlja, {sum(len(c['test']) for c in chapters)} test pitanja, "
           f"{sum(len(c['cards']) for c in chapters)} kartica; vodič: {len(guide)} poglavlja, "
-          f"{sum(len(g['test']) for g in guide.values())} test pitanja")
+          f"{sum(len(g['test']) for g in guide.values())} test pitanja, "
+          f"{sum(len(g['board']) for g in guide.values())} zadataka na tabli")
 
 
 if __name__ == "__main__":

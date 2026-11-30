@@ -142,6 +142,23 @@ export function ChapterPage() {
                 <span>{exercise.done}</span>
               </div>
               <div>{doneButton("Exercise", "Vežba završena", !allChecked)}</div>
+              {c.boardTasks.length > 0 && (
+                <section className="board" aria-labelledby="board-h">
+                  <h2 id="board-h" className="board-title">Zadaci na tabli</h2>
+                  <p className="muted">Reši naglas, sa tajmerom od 20 minuta, pa tek onda otvori rešenje (pogl. 47: od naivnog do boljeg).</p>
+                  {c.boardTasks.map((t) => (
+                    <article key={t.title} className="board-task">
+                      <h3><span className="board-kind">{t.kind}</span> {t.title}</h3>
+                      <Markdown text={t.prompt} />
+                      <details>
+                        <summary>Prikaži rešenje</summary>
+                        <Markdown text={t.solution} />
+                        <Markdown text={`**Zašto:** ${t.why}`} />
+                      </details>
+                    </article>
+                  ))}
+                </section>
+              )}
             </>
           )}
           {tab === "Test" && <TestGate c={c} />}

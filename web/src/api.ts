@@ -42,7 +42,10 @@ export interface ChapterView {
   regionTitle: string; level: string; prevId: string | null; nextId: string | null;
   /** XP po koraku, istim redom kao `steps`. */
   stepXp: number[];
+  /** Zadaci na tabli (BoardTaskDef): vežba sa rešenjem, ne ocenjuje se. */
+  boardTasks: BoardTask[];
 }
+export interface BoardTask { title: string; kind: string; prompt: string; solution: string; why: string }
 export interface XpResult { xpAwarded: number; level: LevelInfo; levelUp: boolean; questCompleted: boolean }
 export interface QuestionResult { index: number; chosen: number; correct: number; isCorrect: boolean; why: string }
 export interface TestResultView {

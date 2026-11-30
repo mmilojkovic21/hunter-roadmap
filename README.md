@@ -52,7 +52,7 @@ These are the decisions I would walk through in an interview:
 
 | Level | Tools | What is covered |
 |---|---|---|
-| Unit | xUnit (74 tests) | all game rules in `Hunter.Core` |
+| Unit | xUnit (75 tests) | all game rules in `Hunter.Core` |
 | Integration | `WebApplicationFactory<Program>` + Testcontainers PostgreSQL (51 tests) | interview arena and spaced repetition, STAR stories, accounts and per-user isolation, admin-only upload with antiforgery, pack import and activation, rejected invalid zip, XP paid once, answers hidden before submit, test pass/fail, daily and penalty quests, free points, boss |
 | Frontend unit | Vitest (21 tests) | answer shuffling, count-up animation, boot timing, inline code in questions, sign-in error messages |
 | End-to-end | Playwright in real Chrome (20 tests) | full flows: sign-up and sign-out, interview arena from the keyboard, STAR stories, steps and +XP, level up, test gate, daily quest, penalty dialog, boss and region clear, reduced motion |
@@ -108,7 +108,7 @@ examples/                   a small non-IT example pack (folder and .zip)
 A pack is a folder (or a `.zip` of it) with two files:
 
 - **pack.json:** `id`, `title`, `description`, `version`, `passPct`, XP per step, `stats` (e.g. `INT` = basics), and `regions` → `levels` → chapter ids.
-- **chapters.json:** each chapter has `id`, `title`, `minutes` and a lesson (`lessonMarkdown`) or an external reference. Optional fields: `deeperMarkdown`, `exercise`, interview `cards`, a `test` (question, options, correct index, explanation) and `sources`.
+- **chapters.json:** each chapter has `id`, `title`, `minutes` and a lesson (`lessonMarkdown`) or an external reference. Optional fields: `deeperMarkdown`, `exercise`, interview `cards`, a `test` (question, options, correct index, explanation), `sources` and `boardTasks` (whiteboard SQL or coding tasks with a model solution).
 
 A new version of a pack replaces its content and keeps your progress, because progress is tied to pack and chapter ids. Start from `examples/primer-filozofija`.
 

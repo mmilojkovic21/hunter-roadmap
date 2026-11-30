@@ -77,7 +77,7 @@ U VS Code-u instaliraj predloženo proširenje „TypeScript Native Preview” (
 
 | Nivo | Alat | Šta |
 |---|---|---|
-| jedinični | xUnit (74) | sva pravila igre u `Hunter.Core` |
+| jedinični | xUnit (75) | sva pravila igre u `Hunter.Core` |
 | integracioni | `WebApplicationFactory<Program>` + Testcontainers PostgreSQL (51) | Intervju arena i ponavljanje, STAR priče, nalozi i izolacija po korisniku, upload samo za Admin uz antiforgery, uvoz i aktivacija paketa, odbijen neispravan zip, XP samo jednom, odgovori skriveni pre predaje, test, dnevni i kazneni zadatak, slobodni poeni, boss |
 | frontend | Vitest (21) | mešanje opcija, odbrojavanje, vremena boot ekrana, inline kod u pitanjima, poruke prijave |
 | E2E | Playwright u pravom Chrome-u (20) | registracija i odjava, arena sa tastature, STAR priče, koraci i +XP, level up, kapija pred test, dnevni zadatak, kazna, boss i „DUNGEON CLEARED”, smanjeni pokreti |
@@ -122,7 +122,7 @@ Zašto dva projekta, a ne četiri sloja: pravila su odvojena u `Hunter.Core` i t
 Paket je folder ili `.zip` sa dva fajla:
 
 - **pack.json**: `id`, `title`, `description`, `version`, `passPct`, `xp`, `stats` (statistike, npr. INT = Osnove) i `regions` → `levels` → id-jevi poglavlja.
-- **chapters.json**: lista poglavlja. Svako ima `id`, `title`, `minutes` i bar jedno od `lessonMarkdown` / `externalRef`. Opciono: `deeperMarkdown`, `exercise` (`steps`, `done`), `cards` (`q`, `a`), `test` (`text`, `code`, `options`, `correct`, `why`) i `sources`.
+- **chapters.json**: lista poglavlja. Svako ima `id`, `title`, `minutes` i bar jedno od `lessonMarkdown` / `externalRef`. Opciono: `deeperMarkdown`, `exercise` (`steps`, `done`), `cards` (`q`, `a`), `test` (`text`, `code`, `options`, `correct`, `why`), `sources` i `boardTasks` (zadaci na tabli: `title`, `kind`, `prompt`, `solution`, `why`).
 
 Najlakše je da kopiraš `examples/primer-filozofija` i menjaš ga. Uvoz je kroz **Biblioteka → Izaberi .zip** ili stavljanjem foldera u `packs/` i restartom API-ja.
 Paket se proverava pre upisa (`PackValidator.cs`): nepostojeća statistika, poglavlje van strukture, `correct` van opsega, izvor bez linka… Greške se prikazuju u Biblioteci.

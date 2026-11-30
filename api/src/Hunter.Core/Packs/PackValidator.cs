@@ -63,6 +63,15 @@ public static partial class PackValidator
                 if (string.IsNullOrWhiteSpace(q.Why))
                     e.Add($"Poglavlje {c.Id}, pitanje {i + 1}: nema objašnjenje.");
             }
+            var board = c.BoardTasks ?? [];
+            for (var i = 0; i < board.Count; i++)
+            {
+                var t = board[i];
+                if (string.IsNullOrWhiteSpace(t.Title) || string.IsNullOrWhiteSpace(t.Prompt) || string.IsNullOrWhiteSpace(t.Solution) || string.IsNullOrWhiteSpace(t.Why))
+                    e.Add($"Poglavlje {c.Id}, zadatak na tabli {i + 1}: treba naslov, zadatak, rešenje i objašnjenje.");
+                if (string.IsNullOrWhiteSpace(t.Kind) || t.Kind.Length > 20)
+                    e.Add($"Poglavlje {c.Id}, zadatak na tabli {i + 1}: vrsta (npr. sql, algoritam) je obavezna, najviše 20 znakova.");
+            }
             foreach (var s in c.Sources ?? [])
                 if (!Uri.TryCreate(s.Url, UriKind.Absolute, out var u) || (u.Scheme != "https" && u.Scheme != "http"))
                     e.Add($"Poglavlje {c.Id}: izvor '{s.Title}' nema ispravan http(s) link.");

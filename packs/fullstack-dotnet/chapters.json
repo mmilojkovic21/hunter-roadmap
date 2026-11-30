@@ -1113,7 +1113,8 @@
         "title": "Martin Fowler: MonolithFirst",
         "url": "https://martinfowler.com/bliki/MonolithFirst.html"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "2",
@@ -1255,7 +1256,8 @@
         "title": "IETF nacrt: Idempotency-Key zaglavlje",
         "url": "https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "3",
@@ -1398,7 +1400,8 @@
         "title": "endoflife.date: .NET verzije i rokovi",
         "url": "https://endoflife.date/dotnet"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "4",
@@ -1533,7 +1536,8 @@
         "title": "Microsoft Learn: šta je novo u C# 14",
         "url": "https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-14"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "5",
@@ -1659,7 +1663,8 @@
         "title": "Microsoft Learn: primary constructors",
         "url": "https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/tutorials/primary-constructors"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "6",
@@ -1790,7 +1795,8 @@
         "title": "Microsoft Learn: CA1851 višestruko nabrajanje",
         "url": "https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca1851"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "7",
@@ -1929,7 +1935,8 @@
         "title": "Microsoft Learn: ASP.NET Core dobre prakse (bez blokiranja)",
         "url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/best-practices"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "8",
@@ -2064,7 +2071,8 @@
         "title": "Microsoft Learn: TimeProvider",
         "url": "https://learn.microsoft.com/en-us/dotnet/standard/datetime/timeprovider-overview"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "9",
@@ -2186,7 +2194,8 @@
         "title": "Microsoft Learn: otpornost HTTP klijenata",
         "url": "https://learn.microsoft.com/en-us/dotnet/core/resilience/http-resilience"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "10",
@@ -2309,7 +2318,8 @@
         "title": "Microsoft Learn: obrada grešaka (IExceptionHandler)",
         "url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/error-handling"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "11",
@@ -2440,7 +2450,8 @@
         "title": "RFC 9457: Problem Details",
         "url": "https://www.rfc-editor.org/rfc/rfc9457.html"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "12",
@@ -2580,7 +2591,8 @@
         "title": "PostgreSQL: SELECT i JOIN",
         "url": "https://www.postgresql.org/docs/current/queries-table-expressions.html"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "13",
@@ -2703,7 +2715,8 @@
         "title": "Martin Fowler: CQRS",
         "url": "https://martinfowler.com/bliki/CQRS.html"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "14",
@@ -2834,7 +2847,8 @@
         "title": "Npgsql: konkurentnost i xmin",
         "url": "https://www.npgsql.org/efcore/modeling/concurrency.html"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "15",
@@ -2977,7 +2991,8 @@
         "title": "OWASP: Authentication Cheat Sheet",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "16",
@@ -3104,7 +3119,8 @@
         "title": "Hangfire dokumentacija",
         "url": "https://docs.hangfire.io/"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "17",
@@ -3235,7 +3251,8 @@
         "title": "FluentAssertions: licenca od verzije 8",
         "url": "https://fluentassertions.com/"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "18",
@@ -3378,7 +3395,8 @@
         "title": "Testcontainers for .NET: PostgreSQL modul",
         "url": "https://dotnet.testcontainers.org/modules/postgres/"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "19",
@@ -3512,7 +3530,8 @@
         "title": "Background tasks with hosted services (Microsoft Learn)",
         "url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/host/hosted-services"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "20",
@@ -3651,7 +3670,8 @@
         "title": "<script>: defer, async, type=module (MDN)",
         "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "21",
@@ -3782,7 +3802,8 @@
         "title": "Window.fetch() (MDN)",
         "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/fetch"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "22",
@@ -3913,7 +3934,8 @@
         "title": "Node.js: Modules: TypeScript (type stripping)",
         "url": "https://nodejs.org/api/typescript.html"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "23",
@@ -4052,7 +4074,8 @@
         "title": "StrictMode (react.dev)",
         "url": "https://react.dev/reference/react/StrictMode"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "24",
@@ -4179,7 +4202,8 @@
         "title": "React Compiler (react.dev)",
         "url": "https://react.dev/learn/react-compiler"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "25",
@@ -4310,7 +4334,8 @@
         "title": "Overview of ASP.NET Core SignalR (Microsoft Learn)",
         "url": "https://learn.microsoft.com/en-us/aspnet/core/signalr/introduction"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "26",
@@ -4433,7 +4458,8 @@
         "title": "Static files i MapFallbackToFile (Microsoft Learn)",
         "url": "https://learn.microsoft.com/en-us/aspnet/core/fundamentals/map-static-files"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "27",
@@ -4572,7 +4598,8 @@
         "title": "Plurals (i18next)",
         "url": "https://www.i18next.com/translation-function/plurals"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "28",
@@ -4707,7 +4734,8 @@
         "title": "WCAG 2.2 (W3C)",
         "url": "https://www.w3.org/TR/WCAG22/"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "29",
@@ -4858,7 +4886,8 @@
         "title": "Cache-Control (MDN)",
         "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "30",
@@ -5009,7 +5038,8 @@
         "title": "Mantine: use-hotkeys",
         "url": "https://mantine.dev/hooks/use-hotkeys/"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "31",
@@ -5134,7 +5164,8 @@
         "title": "Testing Library: redosled upita",
         "url": "https://testing-library.com/docs/queries/about/"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "32",
@@ -5273,7 +5304,8 @@
         "title": "Generic Host: gašenje (Microsoft Learn)",
         "url": "https://learn.microsoft.com/en-us/dotnet/core/extensions/generic-host"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "33",
@@ -5424,7 +5456,8 @@
         "title": "Strict-Transport-Security (MDN)",
         "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Strict-Transport-Security"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "34",
@@ -5571,7 +5604,8 @@
         "title": "GitHub: Push protection",
         "url": "https://docs.github.com/en/code-security/secret-scanning/introduction/about-push-protection"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "35",
@@ -5710,7 +5744,8 @@
         "title": "Docker Security Cheat Sheet (OWASP)",
         "url": "https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "36",
@@ -5849,7 +5884,8 @@
         "title": "PostgreSQL 19 Released! (postgresql.org)",
         "url": "https://www.postgresql.org/about/news/postgresql-19-released-3449/"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "37",
@@ -5987,7 +6023,8 @@
         "title": "Decreasing Certificate Lifetimes to 45 Days (Let's Encrypt)",
         "url": "https://letsencrypt.org/2025/12/02/from-90-to-45"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "38",
@@ -6138,7 +6175,8 @@
         "title": "Applying migrations (Microsoft Learn)",
         "url": "https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/applying"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "39",
@@ -6277,7 +6315,8 @@
         "title": "The Twelve-Factor App",
         "url": "https://12factor.net/"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "40",
@@ -6415,7 +6454,8 @@
         "title": "Configure ASP.NET Core to work with proxy servers and load balancers (Microsoft Learn)",
         "url": "https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/proxy-load-balancer"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "41",
@@ -6531,7 +6571,8 @@
         "title": "The Twelve-Factor App",
         "url": "https://12factor.net/"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "42",
@@ -6674,7 +6715,8 @@
         "title": "CryptographicOperations.FixedTimeEquals (Microsoft Learn)",
         "url": "https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.cryptographicoperations.fixedtimeequals"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "43",
@@ -6792,7 +6834,8 @@
         "title": "How we hire: interviewing (Google Careers)",
         "url": "https://careers.google.com/how-we-hire/interview/"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "44",
@@ -6934,7 +6977,8 @@
         "title": "Azure Architecture Center: guide (Microsoft Learn)",
         "url": "https://learn.microsoft.com/en-us/azure/architecture/guide/"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "45",
@@ -7081,7 +7125,8 @@
         "title": "What's new in C# 15 (Microsoft Learn)",
         "url": "https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-15"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "46",
@@ -7228,7 +7273,8 @@
         "title": "use-debounced-value (Mantine)",
         "url": "https://mantine.dev/hooks/use-debounced-value/"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "47",
@@ -7366,6 +7412,92 @@
         "title": "Collections and Data Structures (Microsoft Learn)",
         "url": "https://learn.microsoft.com/en-us/dotnet/standard/collections/"
       }
+    ],
+    "boardTasks": [
+      {
+        "title": "Druga najveća plata",
+        "kind": "sql",
+        "prompt": "Tabela `employees(id, name, salary)`. Vrati drugu najveću platu. Ako dvoje ima istu najveću platu, druga je sledeća manja. Plate 3000, 5000, 5000, 4000 daju 4000.",
+        "solution": "```sql\nSELECT DISTINCT salary FROM employees ORDER BY salary DESC OFFSET 1 LIMIT 1;\n\n-- ili, kad se traži N-ta po redu:\nSELECT salary FROM (\n  SELECT salary, DENSE_RANK() OVER (ORDER BY salary DESC) AS r FROM employees\n) t WHERE r = 2 LIMIT 1;\n```",
+        "why": "`DISTINCT` spaja jednake plate, pa `OFFSET 1` preskače samo najveću vrednost, a ne prvi red. `DENSE_RANK` daje 1, 1, 2 za 5000, 5000, 4000, pa je drugi rang tačno sledeća manja plata; `ROW_NUMBER` bi ovde pogrešno vratio 5000 (pogl. 47)."
+      },
+      {
+        "title": "Kupci bez porudžbina",
+        "kind": "sql",
+        "prompt": "Tabele `customers(id, name)` i `orders(id, customer_id, total, created_at)`. Vrati imena kupaca koji nikad nisu poručili.",
+        "solution": "```sql\nSELECT c.name\nFROM customers c\nWHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id);\n\n-- isto sa LEFT JOIN:\nSELECT c.name FROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nWHERE o.id IS NULL;\n```",
+        "why": "`NOT EXISTS` čita se kao rečenica iz zadatka i staje na prvoj porudžbini. `LEFT JOIN` čuva sve kupce, a kupac bez para ima NULL u koloni porudžbine. `NOT IN (SELECT customer_id ...)` je zamka: jedan NULL u podupitu daje prazan rezultat."
+      },
+      {
+        "title": "Top 2 proizvoda po kategoriji",
+        "kind": "sql",
+        "prompt": "Tabela `products(id, category, name, sold)`. Za svaku kategoriju vrati dva najprodavanija proizvoda. Kod jednake prodaje prednost ima manji `id`.",
+        "solution": "```sql\nSELECT category, name, sold\nFROM (\n  SELECT category, name, sold,\n         ROW_NUMBER() OVER (PARTITION BY category ORDER BY sold DESC, id) AS rn\n  FROM products\n) t\nWHERE rn <= 2\nORDER BY category, rn;\n```",
+        "why": "Window funkcija numeriše redove unutar svake kategorije bez spajanja redova, pa spoljni upit uzima prva dva. Filter ne može u isti `SELECT` jer se `WHERE` izvršava pre window funkcija. Drugi ključ u `ORDER BY` (`id`) čini rezultat ponovljivim kad su prodaje jednake."
+      },
+      {
+        "title": "Duplikati email-a",
+        "kind": "sql",
+        "prompt": "Tabela `users(id, email)`. (1) Nađi email adrese koje se ponavljaju, bez obzira na velika i mala slova. (2) Obriši duplikate tako da ostane red sa najmanjim `id`.",
+        "solution": "```sql\nSELECT lower(email) AS email, COUNT(*)\nFROM users\nGROUP BY lower(email)\nHAVING COUNT(*) > 1;\n\nDELETE FROM users u\nUSING users d\nWHERE lower(u.email) = lower(d.email) AND u.id > d.id;\n```",
+        "why": "`HAVING` filtrira grupe posle grupisanja, a `lower` spaja `a@x.rs` i `A@x.rs`. Brisanje spaja tabelu samu sa sobom: red se briše ako postoji isti email sa manjim `id`, pa ostaje najstariji. Posle čišćenja jedinstveni indeks nad `lower(email)` sprečava nove duplikate."
+      },
+      {
+        "title": "Tekući zbir prodaje po danu",
+        "kind": "sql",
+        "prompt": "Tabela `orders(id, customer_id, total, created_at)`. Za svaki dan vrati promet tog dana i ukupan promet do tog dana zaključno.",
+        "solution": "```sql\nSELECT created_at,\n       SUM(total) AS day_total,\n       SUM(SUM(total)) OVER (ORDER BY created_at) AS running\nFROM orders\nGROUP BY created_at\nORDER BY created_at;\n```",
+        "why": "Prvo `GROUP BY` sabere dan, pa window funkcija sabira dnevne zbirove redom po datumu. `SUM(SUM(total))` je ispravno: unutrašnji je agregat grupe, a spoljni window nad rezultatom grupisanja. Isti obrazac daje stanje artikla posle svakog kretanja u Zalihama."
+      },
+      {
+        "title": "Mesečni prihod i promena",
+        "kind": "sql",
+        "prompt": "Iz `orders(id, customer_id, total, created_at)` vrati prihod po mesecu i razliku u odnosu na prethodni mesec.",
+        "solution": "```sql\nSELECT month, revenue,\n       revenue - LAG(revenue) OVER (ORDER BY month) AS change\nFROM (\n  SELECT date_trunc('month', created_at)::date AS month, SUM(total) AS revenue\n  FROM orders\n  GROUP BY 1\n) m\nORDER BY month;\n```",
+        "why": "`date_trunc` svodi datum na prvi dan meseca, pa se po njemu grupiše. `LAG` čita vrednost iz prethodnog reda u zadatom redosledu, pa je za prvi mesec razlika NULL. Mesec bez porudžbina se ne pojavljuje; ako treba i on, spaja se sa `generate_series` meseci."
+      },
+      {
+        "title": "Palindrom",
+        "kind": "algoritam",
+        "prompt": "Napiši `IsPalindrome(string s)` koja vraća da li se tekst čita isto unapred i unazad, gledajući samo slova i cifre, bez obzira na velika slova. „Ana voli Milovana” je palindrom, a prazan string takođe.",
+        "solution": "```csharp\nstatic bool IsPalindrome(string s)\n{\n    int i = 0, j = s.Length - 1;\n    while (i < j)\n    {\n        if (!char.IsLetterOrDigit(s[i])) { i++; continue; }\n        if (!char.IsLetterOrDigit(s[j])) { j--; continue; }\n        if (char.ToLowerInvariant(s[i]) != char.ToLowerInvariant(s[j])) return false;\n        i++; j--;\n    }\n    return true;\n}\n```",
+        "why": "Dva pokazivača idu jedan ka drugom i preskaču znakove koji se ne računaju, pa je složenost O(n), bez novog stringa (O(1) dodatne memorije). Rešenje sa čišćenjem i `Reverse` je kraće, ali pravi dve kopije teksta; na intervjuu reci oba i razliku."
+      },
+      {
+        "title": "Grupisanje anagrama",
+        "kind": "algoritam",
+        "prompt": "Za listu reči vrati grupe anagrama: `[\"listen\", \"silent\", \"enlist\", \"rat\", \"tar\", \"art\", \"x\"]` daje tri grupe.",
+        "solution": "```csharp\nstatic List<List<string>> GroupAnagrams(IEnumerable<string> words)\n{\n    var groups = new Dictionary<string, List<string>>();\n    foreach (var w in words)\n    {\n        var key = new string(w.Order().ToArray());   // \"silent\" → \"eilnst\"\n        if (!groups.TryGetValue(key, out var list)) groups[key] = list = [];\n        list.Add(w);\n    }\n    return groups.Values.ToList();\n}\n```",
+        "why": "Anagrami imaju ista slova, pa im je sortirana reč isti ključ u rečniku. Za n reči dužine k složenost je O(n · k log k). Poređenje svake reči sa svakom bilo bi O(n²); rečnik je uobičajena popravka ugnježdenih petlji (pogl. 47)."
+      },
+      {
+        "title": "Spajanje preklapajućih intervala",
+        "kind": "algoritam",
+        "prompt": "Rezervacije su intervali `(start, end)`. Spoji one koji se preklapaju ili dodiruju: `(1,3) (2,6) (8,10) (9,9) (15,18)` daje `(1,6) (8,10) (15,18)`.",
+        "solution": "```csharp\nstatic List<(int Start, int End)> Merge(IEnumerable<(int Start, int End)> intervals)\n{\n    var result = new List<(int Start, int End)>();\n    foreach (var (start, end) in intervals.OrderBy(x => x.Start))\n    {\n        if (result.Count > 0 && start <= result[^1].End)\n            result[^1] = (result[^1].Start, Math.Max(result[^1].End, end));\n        else\n            result.Add((start, end));\n    }\n    return result;\n}\n```",
+        "why": "Posle sortiranja po početku dovoljno je porediti interval sa poslednjim spojenim: ako počinje pre njegovog kraja, produžava ga, inače počinje nov. `Math.Max` pokriva interval koji je ceo unutar prethodnog (`(9,9)` u `(8,10)`). Sortiranje daje O(n log n), prolaz O(n)."
+      },
+      {
+        "title": "Najduži podniz bez ponavljanja",
+        "kind": "algoritam",
+        "prompt": "Vrati dužinu najdužeg uzastopnog podniza bez ponovljenih znakova: „abcabcbb” daje 3, „bbbb” 1, „pwwkew” 3, „abba” 2.",
+        "solution": "```csharp\nstatic int LongestUnique(string s)\n{\n    var last = new Dictionary<char, int>();   // znak → poslednja pozicija\n    int best = 0, start = 0;\n    for (var i = 0; i < s.Length; i++)\n    {\n        if (last.TryGetValue(s[i], out var seen) && seen >= start) start = seen + 1;\n        last[s[i]] = i;\n        best = Math.Max(best, i - start + 1);\n    }\n    return best;\n}\n```",
+        "why": "Klizni prozor `[start, i]` uvek sadrži različite znakove. Kad se znak ponovi unutar prozora, početak skače iza njegove prethodne pozicije. Uslov `seen >= start` je bitan: bez njega „abba” pomeri početak unazad i vrati 3. Svaki znak se obradi jednom, pa je O(n)."
+      },
+      {
+        "title": "Binarna pretraga",
+        "kind": "algoritam",
+        "prompt": "U sortiranom nizu celih brojeva vrati indeks traženog broja ili -1 ako ga nema. Bez `Array.BinarySearch`.",
+        "solution": "```csharp\nstatic int BinarySearch(int[] a, int target)\n{\n    int lo = 0, hi = a.Length - 1;\n    while (lo <= hi)\n    {\n        var mid = lo + (hi - lo) / 2;   // ne (lo + hi) / 2: zbir može da pređe int.MaxValue\n        if (a[mid] == target) return mid;\n        if (a[mid] < target) lo = mid + 1; else hi = mid - 1;\n    }\n    return -1;\n}\n```",
+        "why": "Svaki korak prepolovi deo niza u kome broj može biti, pa je O(log n): milion elemenata traži oko 20 poređenja. Česte greške su `lo < hi` umesto `lo <= hi` (promaši poslednji element), `hi = mid` (beskonačna petlja) i prekoračenje u `(lo + hi) / 2`. Proveri prazan niz, prvi i poslednji element i broj koji ne postoji."
+      },
+      {
+        "title": "K najčešćih reči",
+        "kind": "algoritam",
+        "prompt": "Za tekst vrati K najčešćih reči (bez obzira na velika slova). Kod jednakog broja pojavljivanja prednost ima reč koja je abecedno ranije. „a b a c b a d” za K = 2 daje `a`, `b`.",
+        "solution": "```csharp\nstatic List<string> TopK(string text, int k) =>\n    text.Split(' ', StringSplitOptions.RemoveEmptyEntries)\n        .GroupBy(w => w.ToLowerInvariant())\n        .OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)\n        .Take(k).Select(g => g.Key).ToList();\n```",
+        "why": "Brojanje po rečima je O(n), a sortiranje m različitih reči O(m log m). Kad je m veliko, a K malo, `PriorityQueue` veličine K daje O(m log K); pomeni to kao poboljšanje. `ThenBy` čini rezultat jednoznačnim kad se broj pojavljivanja poklopi, što ispitivači često namerno ubace."
+      }
     ]
   },
   {
@@ -7500,7 +7632,8 @@
         "title": "The STAR method for behavioral interviews (MIT CAPD)",
         "url": "https://capd.mit.edu/resources/the-star-method-for-behavioral-interviews/"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "49",
@@ -7617,7 +7750,8 @@
         "title": "PostgreSQL dokumentacija",
         "url": "https://www.postgresql.org/docs/current/"
       }
-    ]
+    ],
+    "boardTasks": []
   },
   {
     "id": "C1",

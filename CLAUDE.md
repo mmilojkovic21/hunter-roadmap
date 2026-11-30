@@ -282,7 +282,11 @@ Dogovorene odluke: Sistem 2.0 izgled prvi (stranice Prijava/Registracija i arena
    Forma S/T/A/R sačuvana u bazi; prikaz u areni (kao na kanvasu) i u simulaciji. Popunjava se uz poglavlje 43.
 9. **Simulacija intervjua.** 45 min sa tajmerom: 10 kartica iz svih oblasti (bira server, prednost slabijim), jedan zadatak na tabli,
    STAR priča; samoocenjivanje; izveštaj po oblastima se čuva (napredak kroz vreme). Ulazna animacija iz postojećeg sistema animacija.
-10. **Sadržaj: zadaci na tabli.** 10–15 SQL i algoritamskih zadataka sa rešenjem i objašnjenjem, u `vodic-*.md` formatu sa istom proverom.
+10. ✅ **Sadržaj: zadaci na tabli.** (Urađeno pre stavke 9, jer simulacija bira zadatak: opciono polje `boardTasks` u formatu paketa
+   (`BoardTaskDef`, provera u `PackValidator`), sekcija `## Zadaci na tabli` u bloku 47 (`### Naslov`, `Vrsta: sql|algoritam`,
+   `**Zadatak:**`, `**Rešenje:**`, `**Zašto:**`, parser u `build_content.py`); 6 SQL rešenja pokrenuto na Postgres 19, 6 algoritama
+   na .NET 10 sa ivicama; prikaz u poglavlju ispod vežbe; paket 1.2.21.)
+    10–15 SQL i algoritamskih zadataka sa rešenjem i objašnjenjem, u `vodic-*.md` formatu sa istom proverom.
 11. **Inventar** (kanvas „14 · Inventar i nagrade”). Stranica „INVENTAR” u meniju: mreža slotova, filteri SVE / TITULE / BEDŽEVI / PREDMETI,
     desno prozor „PREDMET” (ime, retkost, opis, kako se dobija, akcija). Retkost: obično / retko / epsko / legendarno (siva, plava, ljubičasta, zlatna).
     - **Predmeti se računaju iz događaja** (kao XP), pravila u Core-u (`InventoryRules`) sa testovima; troši se upisom događaja `ItemUses`.
