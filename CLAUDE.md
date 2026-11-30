@@ -174,7 +174,11 @@ provereno u najnovijim zvaničnim izvorima; greške nađene usput ispravljaju se
   (`POST /api/orders`, `OrdersController.Create` → `ManualOrderService` → `OrderMovements`, `FOR UPDATE` po redu id-ja,
   201 sa porudžbinom R-0001, SignalR posle COMMIT-a preko interceptora); kartice i test 42 prepisani (stanje sme ispod nule
   kod ručne prodaje). U vodiču: tabela i slika pogl. 42, deploy preko CI-ja; pogl. 43 priča i tabela odluka.)
-- ⬜ Deo VI: 44–47 · 48, 49
+- ✅ Deo VI: 44, 45 (paket 1.2.17; stampede pokrenut: `IMemoryCache.GetOrCreateAsync` 500 zahteva = 500 učitavanja,
+  HybridCache 1; .NET zamke pokrenute (async void, DbContext iz dve operacije, FromSql kao parametar, CS1996, CS1612, 333);
+  C# 14 `field` i extension members na .NET 10, C# 15 (union) sa .NET 11, 10. 11. 2026. U vodiču: napomena o stampede-u,
+  `IgnoreQueryFilters()` uz noćno čišćenje, `Lock` tip, C# 14/15. PDF se pravi posle 47.)
+- ⬜ Deo VI: 46, 47 · 48, 49
 - ⬜ `vodic-1-osnove-backend.md` … `vodic-5-intervju.md` (pitanja i kartice)
 - ⬜ dopune: uporediti sadržaj sa onim što se traži od full stack .NET inženjera i predložiti nova poglavlja
 

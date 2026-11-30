@@ -281,7 +281,116 @@ Pitanja o radu, ne o pogodnostima: kako izmena stiže od zadatka do produkcije i
 =====
 ---
 id: 44
+subtitle: "pristup zadatku i računica, vertikalno i horizontalno, stateless, keš i stampede, baza pod opterećenjem, CAP, redovi poruka, Zalihe na više servera"
+minutes: 50
 ---
+# 44 Sistem dizajn i skaliranje
+
+„Kako bi napravio…” i „šta bi se desilo kad bi korisnika bilo sto puta više?” Na juniorskom intervjuu se pita ređe, na mediorskom skoro uvek. Ne traži se jedan tačan odgovor, nego da razmišljaš redom, računaš grubo i znaš cenu svake odluke.
+
+## Pojmovi
+
+### Kako pristupiti zadatku
+
+1. **Pitaj za zahteve** (2–3 min). Funkcionalni: šta korisnik radi. Nefunkcionalni: koliko korisnika, koliko čitanja prema upisima, koliko sme da kasni, šta ne sme da se izgubi.
+2. **Proceni brojeve** („back of the envelope”). Dan ima 86.400 s; za grubu računicu 100.000.
+3. **API i model podataka:** nekoliko endpoint-a i tabela.
+4. **Najprostija verzija koja radi:** klijent → aplikacija → baza.
+5. **Uska grla**, pa tek onda keš, red poruka, replike. Za svaki dodatak: šta rešava i šta košta.
+
+**Primer: Zalihe za 10.000 prodavnica.** 10.000 firmi × 200 porudžbina dnevno = 2.000.000 dnevno ≈ 23 u sekundi u proseku; vršno (Black Friday) možda 10×, oko 230/s. Svaka porudžbina je nekoliko upisa. To jedan dobro indeksiran Postgres podnosi; usko grlo pre bude broj otvorenih veza i spori pozivi ka prodavnicama nego sama baza. Naglas: „monolit sa jednom bazom je dovoljan dugo; prvo bih merio.”
+
+### Vertikalno i horizontalno
+
+- **Vertikalno:** jači server. Najlakše, bez izmena koda, ali ima plafon i jednu tačku otkaza.
+- **Horizontalno:** više istih instanci iza load balancer-a. Traži **stateless** aplikaciju: ništa bitno ne živi u memoriji jednog procesa, jer sledeći zahtev istog korisnika može da stigne na drugu instancu.
+
+Šta obično živi u memoriji procesa i gde ide kad instanci ima više: sesija (kolačić ili Redis), keš (Redis), brojači za rate limit (Redis ili proxy), fajlovi korisnika (objektno skladište, npr. S3), ključevi za šifrovanje kolačića (zajedničko skladište), veze za žive promene (SignalR backplane).
+
+### Keš
+
+| Nivo | Primer | Pazi na |
+|---|---|---|
+| Browser / HTTP | `Cache-Control`, `ETag` → 304; heš u imenu JS fajla (pogl. 29) | privatni odgovori ne idu u deljene keševe |
+| CDN | slike i statički fajlovi blizu korisnika | invalidacija posle deploy-a |
+| Aplikacija (memorija) | `IMemoryCache`: najbrže | svaka instanca ima svoj, pa se razlikuju |
+| Distribuirani | Redis: zajednički za sve instance | mrežni poziv; još jedan servis |
+| Klijent | TanStack Query (pogl. 25) | `staleTime` i invalidacija |
+
+```csharp
+// cache-aside: pogledaj u keš; ako nema, pročitaj iz baze i stavi u keš
+public Task<CategoryDto[]?> GetCategoriesAsync(Guid tenantId) =>
+    cache.GetOrCreateAsync($"categories:{tenantId}", entry =>     // ključ mora da sadrži firmu!
+    {
+        entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);  // TTL: gornja granica zastarelosti
+        return db.Categories.Select(c => new CategoryDto(c.Id, c.Name)).ToArrayAsync();
+    });
+// posle izmene: obriši ključ (invalidacija), sledeće čitanje ga ponovo napuni
+cache.Remove($"categories:{tenantId}");
+```
+
+- **Invalidacija** je težak deo: kratak TTL (prihvatiš malo zastarelosti) ili brisanje ključa pri svakom upisu (moraš da nađeš sva mesta koja pišu). Ključ sadrži sve od čega rezultat zavisi (firmu, jezik, parametre).
+- **Cache stampede:** ključ istekne, a stotine zahteva istovremeno odu u bazu. `IMemoryCache.GetOrCreateAsync` od toga **ne štiti**: 500 istovremenih zahteva za isti prazan ključ pokrene 500 učitavanja. **HybridCache** (`Microsoft.Extensions.Caching.Hybrid`) pusti samo jedno, a ostali čekaju njegov rezultat (isti test: 1 učitavanje), i spaja memoriju sa Redis-om. Zaštita važi unutar jedne instance: na više servera bazu u najgorem slučaju pita po jedna instanca.
+- **Šta ne keširati:** stanje zaliha u Zalihama. Mora biti tačno u trenutku prodaje, a čita se brzo iz indeksirane tabele.
+
+### Baza pod opterećenjem
+
+| Tehnika | Šta rešava | Cena |
+|---|---|---|
+| Indeksi, bolji upiti | prvo i najjeftinije (pogl. 14, 47) | sporiji upisi |
+| Connection pool | otvaranje veze je skupo; Npgsql ih čuva i deli | pool ima granicu; dugi upiti ga iscrpe |
+| Read replika | čitanja (izveštaji) idu na kopiju | replication lag: upravo upisano se možda još ne vidi |
+| Particionisanje | velika tabela podeljena po datumu (stara kretanja) | upit mora da filtrira po ključu particije |
+| Sharding | firme podeljene na više baza (po `TenantId`) | upiti preko više firmi i transakcije između baza postaju teški |
+
+**CAP:** kad se mreža između čvorova prekine (P), distribuirani sistem bira između toga da svi vide iste podatke (C) i toga da uvek odgovori (A). Banka i zalihe biraju doslednost; brojač lajkova dostupnost. Jedna Postgres baza nije distribuirana, pa je pitanje relevantno tek sa replikama.
+
+### Redovi poruka
+
+Posao koji ne mora da se završi dok korisnik čeka (email, slanje u prodavnicu, izveštaj) ide u red. Hangfire je red u bazi (pogl. 16). Posebni brokeri: **RabbitMQ** (red zadataka: poruka se obriše kad je obrađena), **Kafka** (dnevnik događaja koji se čuva i više potrošača ga čita svojim tempom, i ponovo), Azure Service Bus / AWS SQS u oblaku. Gotovo svi garantuju **at-least-once**: poruka može stići dvaput, pa obrada mora biti idempotentna, kao kod webhook-a. Za dug posao API vraća **202 Accepted** sa ID-jem, a klijent proverava status ili dobija obaveštenje.
+
+### Zalihe na više servera
+
+```
+browseri + prodavnice ──▶ load balancer (TLS, sticky za SignalR)
+                              │
+               ┌──────────────┼──────────────┐
+             App 1          App 2          App 3      (web + Hangfire)
+               └──────┬───────┴──────┬───────┘
+                 PostgreSQL         Redis
+       (podaci, Hangfire red,   (SignalR backplane, keš,
+        Data Protection ključevi)  brojači za rate limit)
+```
+
+| Deo | Danas (jedan server) | Na više servera |
+|---|---|---|
+| Prijava (kolačić) | šifrovan Data Protection ključevima iz volumena `/data/keys` | sve instance moraju imati iste ključeve (zajednički volumen, baza ili Redis), inače App 2 ne pročita kolačić sa App 1 i korisnik je odjavljen; isto važi za šifrovane API ključeve prodavnica |
+| SignalR | sve veze u jednom procesu | izmena na App 2 ne stiže do veze na App 1 bez backplane-a (Redis pub/sub ili Azure SignalR); uz Redis backplane trebaju i sticky sessions, osim kad svi klijenti koriste samo WebSocket sa `SkipNegotiation` |
+| Rate limit, throttle email-a | brojači u memoriji | svaka instanca broji za sebe (N× više); brojači u Redis ili na proxy |
+| Hangfire | red u Postgres-u | radi bez izmena: serveri dele red i zaključavanja; periodični posao se izvrši jednom |
+| Migracije | pri startu aplikacije | tri instance bi ih pokrenule istovremeno (EF Core 9+ zaključava, ali bolje): poseban korak isporuke |
+| Slike artikala | u bazi (do 2 MB, pokriva ih backup i filter firme) | radi; za veće fajlove objektno skladište + CDN |
+
+Odgovor na „kako bi skalirao svoj projekat?”: „Danas je jedna instanca dovoljna i jeftinija. Pre druge instance treba: zajednički Data Protection ključevi, Redis backplane za SignalR, brojači u Redis-u i migracije kao poseban korak. Hangfire već radi sa više servera.”
+
+## Dublje
+
+**Brojevi koje vredi znati (red veličine).** Čitanje iz memorije: nanosekunde; upit u indeksiranoj tabeli na istom serveru: oko milisekunde; poziv drugog servisa u istom data centru: milisekunde; zahtev preko kontinenta: desetine do stotinu milisekundi. Zato keš u memoriji pobeđuje Redis, a Redis pobeđuje spori upit, i zato N+1 upita preko mreže boli više nego lokalno.
+
+**Idempotentnost u praksi.** Kod at-least-once isporuke (redovi, webhook-ovi, ponovljeni HTTP zahtevi) obrada mora da da isti rezultat kad se ponovi: jedinstven indeks na ID-ju poruke, upis „obrađeno” u istoj transakciji sa efektom, ili kao u Zalihama: izračunaj ciljno stanje i primeni samo razliku. „Exactly once” od brokera se ne očekuje; dobija se idempotentnom obradom.
+
+**Kad ne mikroservisi.** Mikroservisi rešavaju organizacioni problem (mnogo timova, nezavisna isporuka) i skaliranje delova različitom brzinom, a donose mrežne pozive, distribuirane transakcije, posebne baze i složen deploy. Za jedan tim je modularni monolit sa jasnim granicama skoro uvek bolji prvi korak; granice se kasnije mogu izdvojiti (pogl. 1, 13).
+
+## Lab
+
+1. Za aplikaciju „skraćivač linkova” (100 miliona otvaranja mesečno, 1% su novi linkovi) izračunaj čitanja i upise u sekundi i veličinu baze za godinu dana.
+2. Nacrtaj najprostiju verziju, pa označi prvo usko grlo i šta bi dodao.
+3. Napiši konzolni program koji 500 puta istovremeno traži isti prazan ključ preko `IMemoryCache.GetOrCreateAsync`, pa preko HybridCache-a, i izbroj pozive „baze”.
+4. Za svoj projekat napravi tabelu „danas / na više servera” kao za Zalihe.
+5. Objasni na primeru korpe u prodavnici: šta bi bilo C, a šta A izbor pri prekidu mreže.
+
+**Gotovo je kad:** na zadatak „dizajniraj X” krećeš od pitanja i računice, crtaš najprostiju verziju i za svaki dodatak kažeš šta rešava i šta košta.
+
 ## Pitanja sa intervjua
 
 **P: Kako bi skalirao API koji ne stiže da obradi saobraćaj?**
@@ -292,6 +401,12 @@ Aplikacija prvo pita keš; ako nema, čita iz baze i upiše u keš sa rokom (TTL
 
 **P: Zašto i kada uvodiš red poruka (queue)?**
 Kad posao ne mora da se završi tokom zahteva (e-mail, izveštaj, obrada slike), ili da se izgladi nagli talas zahteva. API upiše poruku i odmah odgovori, a radnici obrađuju svojim tempom. Cena: obrada je asinhrona, poruke mogu stići više puta, pa treba idempotentnost.
+
+**P: Zašto `IMemoryCache.GetOrCreateAsync` ne štiti od cache stampede-a, a HybridCache štiti?**
+`IMemoryCache` ne zna da je učitavanje istog ključa već u toku, pa 500 istovremenih zahteva za prazan ključ pokrene 500 upita u bazu. HybridCache pusti jedno učitavanje, a ostali zahtevi čekaju njegov rezultat. Zaštita važi unutar jedne instance; na više servera bazu pita najviše po jedna instanca.
+
+**P: Šta mora da se promeni u Zalihama pre druge instance aplikacije?**
+Zajednički Data Protection ključevi (inače App 2 ne pročita kolačić sa App 1), Redis backplane za SignalR uz sticky sessions, brojači za rate limit u Redis-u ili na proxy-ju i migracije kao poseban korak isporuke. Hangfire već radi sa više servera, jer je red u Postgres-u.
 
 ## Test
 
@@ -329,10 +444,170 @@ Kad posao ne mora da se završi tokom zahteva (e-mail, izveštaj, obrada slike),
 - [ ] Keširanje u CDN-u
 - [ ] Sortiranje zahteva po prioritetu
 > ASP.NET Core ima ugrađen RateLimiter middleware. Odgovor na prekoračenje je 429 Too Many Requests.
+
+## Izvori
+- [HybridCache library in ASP.NET Core (Microsoft Learn)](https://learn.microsoft.com/en-us/aspnet/core/performance/caching/hybrid)
+- [Cache in-memory in ASP.NET Core (Microsoft Learn)](https://learn.microsoft.com/en-us/aspnet/core/performance/caching/memory)
+- [ASP.NET Core SignalR hosting and scaling (Microsoft Learn)](https://learn.microsoft.com/en-us/aspnet/core/signalr/scale)
+- [Configure ASP.NET Core Data Protection (Microsoft Learn)](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/configuration/overview)
+- [Rate limiting middleware in ASP.NET Core (Microsoft Learn)](https://learn.microsoft.com/en-us/aspnet/core/performance/rate-limit)
+- [Table Partitioning (PostgreSQL)](https://www.postgresql.org/docs/current/ddl-partitioning.html)
+- [Hot Standby: read replike (PostgreSQL)](https://www.postgresql.org/docs/current/hot-standby.html)
+- [Running multiple server instances (Hangfire)](https://docs.hangfire.io/en/latest/background-processing/running-multiple-server-instances.html)
+- [Azure Architecture Center: guide (Microsoft Learn)](https://learn.microsoft.com/en-us/azure/architecture/guide/)
 =====
 ---
 id: 45
+subtitle: "async zamke, memorija i GC, jednakost i kolekcije, decimal i double, EF Core zamke, novije mogućnosti C#-a"
+minutes: 50
 ---
+# 45 .NET: zamke i dublja pitanja
+
+Pitanja kojima se proverava da li neko zna **zašto**, a ne samo kako. Većina počinje sa „šta nije u redu sa ovim kodom?”. Svaki primer ispod je pokrenut na .NET 10, a EF Core primeri protiv pravog Postgres-a.
+
+## Pojmovi
+
+### Async zamke
+
+```csharp
+// 1. Blokiranje asinhronog koda
+var item = repo.GetAsync(id).Result;          // ili .Wait(), .GetAwaiter().GetResult()
+// nit čeka i ništa ne radi; pod opterećenjem ponestane niti (thread pool starvation),
+// a u WinForms/WPF i starom ASP.NET-u (Framework) ovo je i deadlock
+
+// 2. async void
+public async void Save() { ... }              // pozivalac ne može da sačeka ni da uhvati izuzetak;
+                                              // izuzetak ruši proces. Samo za event handlere.
+// 3. Isti DbContext iz dve operacije istovremeno
+var a = db.Items.CountAsync();
+var b = db.Orders.CountAsync();
+await Task.WhenAll(a, b);                     // InvalidOperationException: "A second operation was started
+                                              // on this context instance..." DbContext nije thread-safe.
+// 4. Nezavisni pozivi jedan za drugim
+var rates = await http.GetRatesAsync();       // 300 ms
+var stock = await shop.GetStockAsync();       // 300 ms → ukupno 600 ms
+var ratesTask = http.GetRatesAsync(); var stockTask = shop.GetStockAsync();
+await Task.WhenAll(ratesTask, stockTask);     // ~300 ms (samo ako NE dele DbContext)
+```
+
+| Pojam | Kratko |
+|---|---|
+| `ConfigureAwait(false)` | nastavi na bilo kojoj niti, ne na originalnom kontekstu. ASP.NET Core nema `SynchronizationContext`, pa u aplikaciji ne menja ništa; koristi se u bibliotekama koje mogu završiti u UI aplikaciji. |
+| `CancellationToken` | prosledi ga do kraja (EF, `HttpClient`). Kad korisnik zatvori stranicu, `HttpContext.RequestAborted` prekine i upit u bazi. |
+| `ValueTask` | bez alokacije kad se rezultat često zna odmah (keš); sme da se await-uje samo jednom. |
+| `IAsyncEnumerable<T>` | niz koji stiže deo po deo (`await foreach`); izvoz velikog broja redova bez učitavanja svih u memoriju. |
+| `Task.Run` u kontroleru | ne ubrzava ništa: prebaci posao na drugu nit iz istog pool-a. CPU posao van zahteva ide u red poslova. |
+| `lock` i `await` | `await` u `lock` bloku je greška kompajlera (CS1996). Za asinhrono međusobno isključivanje: `await sem.WaitAsync()` … `Release()` u `finally` (`SemaphoreSlim`). Od .NET 9 za obično zaključavanje postoji tip `System.Threading.Lock`. |
+
+### Memorija i performanse
+
+```csharp
+// string je nepromenljiv: svako += pravi novi string → O(n²) za n spajanja
+var csv = ""; foreach (var r in rows) csv += r + "\n";
+var sb = new StringBuilder(); foreach (var r in rows) sb.AppendLine(r);   // O(n)
+
+// IEnumerable je recept, ne rezultat: svako nabrajanje ponovo izvršava filter
+IEnumerable<Item> low = items.Where(i => i.Stock < i.Min);   // ništa se još nije izvršilo
+if (low.Any()) Send(low.Count(), low);     // filter radi pri svakom prolazu; nad IQueryable su to odvojeni SQL upiti
+var list = low.ToList();                   // izvrši jednom
+
+object o = 42;                             // boxing: vrednosni tip upakovan u object na heap-u
+```
+
+- **GC generacije:** novi objekti su u generaciji 0 (često i jeftino čišćenje); ko preživi ide u 1, pa u 2 (retko i skupo). Objekti od 85.000 bajtova i više idu u **Large Object Heap**. Kratkoživi mali objekti su jeftini, dugoživi veliki skupi.
+- **Curenje memorije postoji i uz GC:** statička lista koja samo raste, event handler koji se nikad ne odjavi, keš bez isteka, singleton koji drži scoped servis (pogl. 9).
+- **`Span<T>`:** pogled na deo niza ili stringa bez kopiranja; u parserima i bibliotekama, u poslovnom kodu retko.
+- **Meri pre optimizacije:** BenchmarkDotNet za mikro merenja, `dotnet-counters` i `dotnet-trace` za živ proces.
+
+### Jednakost, kolekcije, tipovi
+
+```csharp
+record Money(decimal Amount, string Currency);
+new Money(5, "RSD") == new Money(5, "RSD")      // true: record poredi vrednosti
+new Item("A") == new Item("A")                  // false: klasa poredi reference
+
+decimal d = 0.1m + 0.2m;    // 0.3 tačno: za novac i količine
+double  x = 0.1 + 0.2;      // 0.30000000000000004: binarni razlomci, za merenja i grafiku
+```
+
+| Pitanje | Odgovor |
+|---|---|
+| `IEnumerable`, `ICollection`, `IList`, `IReadOnlyList`? | samo nabrajanje → + `Count`/`Add`/`Remove` → + indeks. Za povratnu vrednost `IReadOnlyList`: ima `Count` i indeks, a ne može da se menja. |
+| Niz ili `List`? | niz ima fiksnu dužinu; lista raste (iza je niz koji se udvostručuje). |
+| `Dictionary` i `GetHashCode`? | traži po hešu, pa po `Equals`; ako promeniš polje od kog zavisi heš posle ubacivanja, element se više ne nalazi. |
+| `ConcurrentDictionary`? | kad više niti piše u isti rečnik (keš u singleton-u). Običan `Dictionary` nije thread-safe. |
+| `sealed`, `abstract`, `virtual`? | ne može se naslediti / mora se naslediti / sme se prepisati (`override`). |
+| `==` ili `Equals` za string? | oba porede sadržaj (operator je preopterećen), ali samo kad su promenljive tipa `string`; preko `object` `==` poredi reference. Bez obzira na velika slova: `string.Equals(a, b, StringComparison.OrdinalIgnoreCase)`. |
+| `is null` ili `== null`? | `is null` ne može da prevari preopterećen operator `==`. |
+| struct u `List`-i? | indekser vraća kopiju, pa `lista[0].X = 5` ne prolazi (CS1612); kod niza radi, jer indeksiranje daje referencu na element. |
+
+### EF Core zamke
+
+```csharp
+db.Items.ToList().Where(i => i.Sku == sku)            // cela tabela u memoriju, filter u C#-u
+db.Items.Where(i => i.Sku == sku).ToList()            // WHERE u SQL-u
+
+db.Orders.Include(o => o.Lines).ToListAsync()          // sve kolone, praćenje promena
+db.Orders.Select(o => new OrderRow(o.Id, o.Number, o.Lines.Count)).ToListAsync()  // samo potrebno
+
+// masovno brisanje bez učitavanja (EF 7+): zaobilazi Change Tracker i SaveChanges.
+// Zalihe: noćno čišćenje webhook događaja za sve firme, pa uz IgnoreQueryFilters()
+await db.WebhookEvents.IgnoreQueryFilters().Where(e => e.ReceivedAt < before).ExecuteDeleteAsync(ct);
+
+// sirovi SQL: interpolacija u FromSql postaje PARAMETAR (@p0), nije spajanje stringa
+db.Items.FromSql($"SELECT * FROM \"Items\" WHERE \"Sku\" = {sku}")
+```
+
+- **Cartesian explosion:** `Include` dve kolekcije (stavke i slike) pomnoži redove; `AsSplitQuery()` ih učita u odvojenim upitima.
+- **Lazy loading** lako pravi N+1; Zalihe ga ne uključuju, sve se učitava eksplicitno.
+- **Gledaj SQL:** `ToQueryString()` ili log kategorije `Microsoft.EntityFrameworkCore.Database.Command`.
+- **Dugoživ `DbContext`** (singleton) gomila praćene objekte i deli se između niti: uvek scoped; za paralelne upite `IDbContextFactory`.
+
+### Novije mogućnosti C#-a
+
+```csharp
+// primary constructor (C# 12): parametri dostupni u celoj klasi; čest oblik za DI
+public class StockService(IAppDbContext db, ICurrentUser currentUser, IUserDirectory users,
+    StockPushService stockPush, TimeProvider timeProvider) { ... }
+
+// collection expressions (C# 12)
+Guid[] tenants = [.. _changedTenants];
+IReadOnlyList<string> except = string.IsNullOrEmpty(source) ? [] : [source];
+
+// pattern matching sa svojstvima
+if (ctx.Connection.RemoteIpAddress is { } address) ...
+if (entry.State is EntityState.Added or EntityState.Modified) ...
+
+// required (C# 11): objekat ne može da se napravi bez ovog svojstva
+public required string Name { get; init; }
+
+// C# 14 (.NET 10): field u svojstvu, bez ručnog polja
+public string Name { get; set => field = value.Trim(); } = "";
+// C# 14: extension members (i svojstva, ne samo metode)
+static class StringExt { extension(string s) { public string Shout => s.ToUpperInvariant() + "!"; } }
+```
+
+C# 15 je izašao sa .NET 11 (10. 11. 2026.) i donosi union tipove (`union`, uz proveru da `switch` pokriva sve slučajeve). .NET 11 je STS (dve godine podrške); .NET 10 ostaje LTS izbor za produkciju, a .NET 8 i 9 su tada izašli iz podrške.
+
+## Dublje
+
+**Zašto `.Result` blokira bez deadlock-a u ASP.NET Core-u, a ipak je loše.** Stari ASP.NET i UI aplikacije imaju `SynchronizationContext` koji dozvoljava samo jednu nit; `await` čeka da se vrati na nju, a nju drži `.Result`: deadlock. ASP.NET Core ga nema, pa se nastavak izvrši na drugoj niti, ali nit koja čeka i dalje stoji neiskorišćena. Pod opterećenjem thread pool dodaje niti sporo, pa zahtevi čekaju na slobodnu nit: kašnjenje raste bez opterećenja CPU-a. „Async all the way.”
+
+**Async ne ubrzava jedan zahtev.** Zahtev koji čeka bazu 50 ms traje 50 ms i sa `await`. Dobitak je u propusnosti: dok čeka, nit služi druge zahteve, pa isti server podnese mnogo više istovremenih korisnika.
+
+**`record` nije uvek vrednost.** Record poredi svojstva preko njihovog `Equals`; ako je svojstvo `List<T>`, poredi se referenca liste, pa dva recorda sa istim elementima u različitim listama nisu jednaka. Za DTO-ove sa kolekcijama jednakost recorda zato nije duboka.
+
+## Lab
+
+1. Napiši metodu sa `async void` koja baca izuzetak i vidi da proces pada; promeni u `async Task` i uhvati izuzetak.
+2. Na istom `DbContext`-u pokreni dva upita sa `Task.WhenAll` i pročitaj grešku; reši sa `IDbContextFactory` ili redom.
+3. Napiši `IEnumerable` filter sa `Console.Write` unutar lambde i prebroj koliko puta radi za `Any`, `Count` i `ToList`.
+4. Pozovi `FromSql` sa vrednošću `x'; DROP TABLE ...` i pogledaj `ToQueryString()`: vrednost je parametar.
+5. Pokušaj `await` u `lock` bloku (CS1996) i prepravi sa `SemaphoreSlim`.
+6. Za tri primera iz tabele „Jednakost” napiši kratak program koji pokazuje odgovor.
+
+**Gotovo je kad:** za svaki primer „šta nije u redu” kažeš šta se tačno dešava, zašto, i kako se ispravlja.
+
 ## Pitanja sa intervjua
 
 **P: Zašto je opasno dvaput proći isti IEnumerable?**
@@ -343,6 +618,15 @@ Za čuvanje i poređenje vremena UTC (ili DateTimeOffset), jer lokalno vreme zav
 
 **P: Šta se dešava kad struct staviš u List i pokušaš da mu promeniš polje?**
 Indekser vraća KOPIJU struct-a, pa `lista[0].X = 5` ne prolazi kompajliranje (CS1612), jer bi menjao privremenu kopiju. Struct-ovi treba da budu nepromenljivi (readonly struct), a izmena se radi zamenom cele vrednosti.
+
+**P: Zašto `async void` ruši proces?**
+Metoda nema `Task` koji bi nosio izuzetak, pa izuzetak posle prvog `await`-a ode direktno u kontekst niti, a bez njega postaje neobrađen izuzetak koji gasi proces. Pozivalac ne može ni da sačeka završetak. `async void` je samo za event handlere; sve ostalo vraća `Task`.
+
+**P: Zašto `await` ne može u `lock` blok i šta se koristi umesto toga?**
+`lock` pripada niti, a posle `await`-a nastavak može da radi na drugoj niti, pa bi otključavanje bilo na pogrešnoj niti; kompajler zato javlja CS1996. Za asinhrono međusobno isključivanje koristi se `SemaphoreSlim(1, 1)`: `await WaitAsync()`, pa `Release()` u `finally`.
+
+**P: Šta je novo u C# 14 i C# 15?**
+C# 14 (.NET 10, LTS): ključna reč `field` u svojstvima i extension members (svojstva i statički članovi kao proširenja). C# 15 (.NET 11, novembar 2026, STS): union tipovi, zatvorene hijerarhije, argumenti u collection expressions, labeled break/continue. Za produkciju je i dalje .NET 10 LTS.
 
 ## Test
 
@@ -396,6 +680,17 @@ Console.WriteLine(a == b);
 - [ ] string sa lokalnim vremenom
 - [ ] Broj sekundi od ponoći
 > UTC je nedvosmislen i ne skače pri prelasku na letnje vreme. Pretvaranje u lokalno vreme ide tek u prikazu.
+
+## Izvori
+- [Asynchronous programming scenarios (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/async-scenarios)
+- [EF Core: Asynchronous Programming, DbContext i istovremene operacije (Microsoft Learn)](https://learn.microsoft.com/en-us/ef/core/miscellaneous/async)
+- [Efficient Querying (Microsoft Learn)](https://learn.microsoft.com/en-us/ef/core/performance/efficient-querying)
+- [SQL Queries: FromSql (Microsoft Learn)](https://learn.microsoft.com/en-us/ef/core/querying/sql-queries)
+- [Fundamentals of garbage collection (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals)
+- [Lock statement errors, CS1996 (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-messages/lock-semantics)
+- [Records (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/records)
+- [What's new in C# 14 (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-14)
+- [What's new in C# 15 (Microsoft Learn)](https://learn.microsoft.com/en-us/dotnet/csharp/whats-new/csharp-15)
 =====
 ---
 id: 46
