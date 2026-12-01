@@ -10348,5 +10348,826 @@
         "url": "https://dictionary.cambridge.org/dictionary/english/eventually"
       }
     ]
+  },
+  {
+    "id": "B1",
+    "title": "SQL Server i T-SQL",
+    "subtitle": "razlike prema PostgreSQL-u, tipovi, OUTPUT, MERGE, TRY/CATCH, izolacija",
+    "minutes": 60,
+    "externalRef": null,
+    "intro": "U vodiču si učio PostgreSQL (pogl. 12 i 47), ali u oglasima za .NET najčešće piše **SQL Server** (ili Azure SQL, njegova verzija u oblaku). Dobra vest: SQL je isti jezik, JOIN, GROUP BY, CTE i prozorske funkcije rade isto. Razlike su u dijalektu (T-SQL, Transact-SQL), tipovima podataka i, najvažnije, u tome kako baza podrazumevano zaključava redove. Ovo poglavlje ti daje sve što treba da na intervjuu kažeš „radio sam sa Postgres-om, a razlike prema SQL Server-u su…” i da odmah budeš produktivan.",
+    "lessonMarkdown": "### Verzije i izdanja\n\n| Šta | Ukratko |\n|---|---|\n| SQL Server 2025 (verzija 17.x) | aktuelna verzija, izašla 18. 11. 2025; radi na Windows-u i Linux-u, i u Docker-u |\n| Azure SQL Database | ista baza kao usluga (PaaS), Microsoft održava server |\n| Developer izdanja | besplatna za razvoj: Enterprise Developer i (novo u 2025) Standard Developer |\n| Express | besplatno i za produkciju, ali do 50 GB po bazi (ranije 10 GB) |\n\nZa učenje je najlakši Docker:\n\n```bash\ndocker run -d --name mssql -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=Jaka!Lozinka2026' \\\n  -p 1433:1433 mcr.microsoft.com/mssql/server:2025-latest\ndocker exec -it mssql /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P 'Jaka!Lozinka2026'\n```\n\nSlika je za x64; na Mac-u sa Apple čipom radi preko emulacije (Rosetta u Docker Desktop-u), sporije, ali dovoljno za učenje. Alati: SSMS 22 (Windows), VS Code sa ekstenzijom „SQL Server (mssql)”, ili `sqlcmd` u terminalu.\n\n### Postgres → SQL Server: rečnik\n\n| PostgreSQL | SQL Server (T-SQL) |\n|---|---|\n| `LIMIT 10 OFFSET 20` | `ORDER BY … OFFSET 20 ROWS FETCH NEXT 10 ROWS ONLY`, ili `SELECT TOP (10)` |\n| `GENERATED ALWAYS AS IDENTITY` / `serial` | `INT IDENTITY(1,1)` |\n| `text`, `varchar` | `NVARCHAR(n)` / `NVARCHAR(MAX)` (Unicode), `VARCHAR` (8-bitni, zavisi od kolacije) |\n| `boolean` | `BIT` (0/1), nema `true`/`false` literala |\n| `timestamptz`, `now()` | `DATETIME2` / `DATETIMEOFFSET`, `SYSUTCDATETIME()` |\n| `uuid`, `gen_random_uuid()` | `UNIQUEIDENTIFIER`, `NEWID()` / `NEWSEQUENTIALID()` |\n| `\"Ime\"` za identifikator | `[Ime]` (ili `\"Ime\"` uz `QUOTED_IDENTIFIER ON`, što je podrazumevano) |\n| `INSERT … RETURNING id` | `INSERT … OUTPUT inserted.Id VALUES …` |\n| `INSERT … ON CONFLICT DO UPDATE` | `MERGE` (ili `UPDATE` pa `INSERT` u transakciji) |\n| `COALESCE` | `COALESCE` (standard) ili `ISNULL(x, y)` (samo dva argumenta) |\n| `'a' \\|\\| 'b'` | `CONCAT('a', 'b')`, `'a' + 'b'`; od 2025 i `'a' \\|\\| 'b'` |\n| `jsonb` | `NVARCHAR(MAX)` + `JSON_VALUE`; od 2025 pravi tip `json` |\n| šema `public` | šema `dbo` |\n\nPazi na `+` i NULL: `'x' + NULL` je `NULL`, a `CONCAT('x', NULL)` je `'x'`, jer `CONCAT` NULL tretira kao prazan string.\n\n### Kolacija: velika i mala slova\n\nPodrazumevana kolacija servera je `SQL_Latin1_General_CP1_CI_AS`: **CI** = case-insensitive, **AS** = accent-sensitive. Zato `WHERE Sifra = 'a-1'` nalazi red `'A-1'`, dok u Postgres-u ne nalazi. To utiče i na jedinstvene indekse: `'A-1'` i `'a-1'` su duplikati. Novi `REGEXP_LIKE` iz 2025, s druge strane, podrazumevano razlikuje velika i mala slova (za suprotno mu se daje zastavica `'i'`).\n\n### Tipičan T-SQL\n\n```sql\nCREATE TABLE dbo.Proizvodi(\n  Id      INT IDENTITY(1,1) CONSTRAINT PK_Proizvodi PRIMARY KEY,\n  Sifra   NVARCHAR(20)  NOT NULL CONSTRAINT UQ_Proizvodi_Sifra UNIQUE,\n  Naziv   NVARCHAR(200) NOT NULL,\n  Cena    DECIMAL(18,2) NOT NULL,\n  Aktivan BIT NOT NULL DEFAULT 1,\n  Kreiran DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME()\n);\n\n-- OUTPUT umesto RETURNING\nINSERT INTO dbo.Proizvodi(Sifra, Naziv, Cena)\nOUTPUT inserted.Id, inserted.Sifra\nVALUES (N'A-1', N'Šraf', 10.5), (N'A-2', N'Matica', 3);\n\n-- upsert: MERGE kaže šta je urađeno sa svakim redom\nMERGE dbo.Proizvodi AS t\nUSING (VALUES (N'A-1', N'Šraf M6', 11.0), (N'B-9', N'Podloška', 1.2)) AS s(Sifra, Naziv, Cena)\n  ON t.Sifra = s.Sifra\nWHEN MATCHED THEN UPDATE SET Naziv = s.Naziv, Cena = s.Cena\nWHEN NOT MATCHED THEN INSERT (Sifra, Naziv, Cena) VALUES (s.Sifra, s.Naziv, s.Cena)\nOUTPUT $action, inserted.Sifra;          -- UPDATE A-1, INSERT B-9\n```\n\n`N'…'` znači Unicode literal; bez `N` se „Š” u `VARCHAR` kontekstu može pretvoriti u „?”.\n\n### Greške i transakcije\n\n```sql\nBEGIN TRY\n  BEGIN TRAN;\n  INSERT dbo.Proizvodi(Sifra, Naziv, Cena) VALUES (N'B-9', N'duplikat', 1);\n  COMMIT;\nEND TRY\nBEGIN CATCH\n  IF @@TRANCOUNT > 0 ROLLBACK;\n  THROW;            -- prosledi grešku dalje (2627: UNIQUE KEY), umesto da je progutaš\nEND CATCH;\n```\n\n`SET XACT_ABORT ON` na početku procedure je dobra navika: svaka greška tada poništava celu transakciju, pa ne ostaje „pola posla” ako klijent prekine vezu.\n\n### Najveća razlika: zaključavanje pri čitanju\n\nU Postgres-u čitanje nikad ne čeka na pisanje (MVCC, vodič pogl. 14). SQL Server je podrazumevano drugačiji: na instaliranom serveru `READ COMMITTED` radi **zaključavanjem**, pa `SELECT` čeka dok transakcija koja menja isti red ne završi.\n\n```sql\n-- sesija 1\nBEGIN TRAN; UPDATE dbo.Proizvodi SET Cena = 99 WHERE Sifra = N'A-1';  -- još bez COMMIT-a\n-- sesija 2\nSET LOCK_TIMEOUT 1500;\nSELECT Cena FROM dbo.Proizvodi WHERE Sifra = N'A-1';   -- Msg 1222: Lock request time out period exceeded\n```\n\nRešenje koje se koristi gotovo svuda je **RCSI** (Read Committed Snapshot Isolation): čitač dobija poslednju potvrđenu verziju reda iz verzijskog skladišta, kao u Postgres-u.\n\n```sql\nALTER DATABASE Prodavnica SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE;\n-- sada isti SELECT odmah vraća staru cenu (11.00), bez čekanja\n```\n\nU **Azure SQL Database** je RCSI podrazumevano uključen; na instaliranom SQL Server-u (i u Docker slici) nije. Ovo je čest izvor „aplikacija se zamrzne pod opterećenjem” i omiljeno pitanje na intervjuu.",
+    "deeperMarkdown": "**Šta je novo u SQL Server-u 2025 (T-SQL).** Provereno na 2025 (CU11): operator `||` za spajanje stringova, `REGEXP_LIKE` / `REGEXP_REPLACE` / `REGEXP_SUBSTR` (traže nivo kompatibilnosti 170, što je podrazumevano za novu bazu), `CURRENT_DATE`, `SUBSTRING` bez dužine, pravi tip `json` i tip `vector` za AI pretragu (dodatak AI). Uz to **optimized locking**: zaključavanje po transakciji umesto po svakom redu, pa manje blokiranja i eskalacije. Na SQL Server-u 2025 se uključuje po bazi (zahteva Accelerated Database Recovery), a u Azure SQL je uvek uključen.\n\n**Klasterovani indeks je sama tabela.** U Postgres-u je tabela „gomila” (heap), a svaki indeks pokazuje na red. U SQL Server-u primarni ključ je podrazumevano **klasterovani indeks**: redovi tabele su fizički poređani po njemu, a ostali (neklasterovani) indeksi u listovima čuvaju vrednost klasterovanog ključa. Zato je dobar klasterovani ključ uzak, jedinstven i rastući (`INT IDENTITY`), a `NEWID()` kao klasterovani ključ pravi cepanje stranica (page splits). Ako baš treba GUID, koristi `NEWSEQUENTIALID()` kao podrazumevanu vrednost kolone. Zamka: `Guid.CreateVersion7()` (.NET 9+) je rastući u Postgres-u, ali **ne** u SQL Server-u, jer SQL Server `uniqueidentifier` poredi prvo po poslednjih 6 bajtova; pet v7 GUID-ova napravljenih redom ovde se sortira kao 4, 3, 1, 0, 2. Detalji o indeksima su u B2.\n\n**Privremene tabele i promenljive.** `#Privremena` živi do kraja sesije i ima statistiku (optimizator zna koliko ima redova); `@tabela TABLE(...)` je promenljiva, bez punih statistika, dobra za mali broj redova. `##Globalna` vide sve sesije. Za međurezultate u izveštajima se najčešće koristi CTE (isti kao u Postgres-u) ili `#tabela`.\n\n**Uskladištene procedure.** U .NET firmama ih ima mnogo, posebno u starijim sistemima: logika je u bazi, aplikacija zove `EXEC dbo.Procedura @param`. Prednosti: jedan odlazak do baze, prava se daju na proceduru, a ne na tabele. Mane: logika se teže testira i verzioniše, i vezana je za jednu bazu. Na intervjuu je dobar odgovor da ih koristiš za teške operacije nad mnogo podataka, a poslovnu logiku držiš u C#-u. EF Core ih zove preko `FromSql`, a Dapper sa `commandType: CommandType.StoredProcedure` (B3).\n\n**EF Core sa SQL Server-om.** Paket `Microsoft.EntityFrameworkCore.SqlServer`, pa `UseSqlServer(cs, o => o.EnableRetryOnFailure())`. Ponovni pokušaji su važni za Azure SQL, gde kratki prekidi (transient faults) postoje po dizajnu. Ostatak (migracije, LINQ, `Include`, praćenje) je isti kao sa Npgsql-om iz vodiča (pogl. 12).",
+    "exercise": {
+      "steps": [
+        "Pokreni SQL Server 2025 u Docker-u (komanda iz lekcije) i poveži se preko `sqlcmd` ili VS Code ekstenzije.",
+        "Napravi tabelu `Proizvodi` iz lekcije, ubaci redove sa `OUTPUT inserted.Id` i uradi upsert sa `MERGE` koji vraća `$action`.",
+        "Proveri kolaciju: `SELECT SERVERPROPERTY('Collation')` i upit sa malim slovima koji nalazi red sa velikim.",
+        "Napiši `INSERT` duplikata u `TRY/CATCH` sa `ROLLBACK` i `THROW` i pročitaj broj greške.",
+        "U dve sesije ponovi eksperiment sa blokiranjem (`SET LOCK_TIMEOUT 1500`), pa uključi RCSI i ponovi ga.",
+        "Prevedi jedan upit sa `LIMIT/OFFSET` i `RETURNING` iz vodiča (pogl. 47) u T-SQL."
+      ],
+      "done": "bez RCSI-ja čitač dobija grešku 1222, a sa njim odmah vraća staru vrednost, i znaš da objasniš zašto."
+    },
+    "cards": [
+      {
+        "q": "Radio si sa PostgreSQL-om. Koje su glavne razlike prema SQL Server-u?",
+        "a": "Dijalekt (`TOP`/`OFFSET FETCH` umesto `LIMIT`, `IDENTITY`, `OUTPUT` umesto `RETURNING`, `MERGE` umesto `ON CONFLICT`, `BIT`, `NVARCHAR`), podrazumevana kolacija koja ne razlikuje velika i mala slova, klasterovani indeks na primarnom ključu i, najvažnije, `READ COMMITTED` koji na instaliranom serveru zaključava pri čitanju dok se ne uključi RCSI."
+      },
+      {
+        "q": "Šta je RCSI i zašto se uključuje?",
+        "a": "Read Committed Snapshot Isolation: čitanje dobija poslednju potvrđenu verziju reda umesto da čeka na zaključavanje pisca. Smanjuje blokiranje i deadlock-ove između čitanja i pisanja. Cena je verzijsko skladište (u tempdb, ili u bazi uz ADR). U Azure SQL-u je podrazumevan."
+      },
+      {
+        "q": "NVARCHAR ili VARCHAR?",
+        "a": "`NVARCHAR` čuva Unicode (srpska slova, emoji) i to je bezbedan izbor za tekst korisnika. `VARCHAR` zauzima manje, ali zavisi od kodne strane kolacije (od 2019 može i UTF-8 kolacija). Važno je da tip parametra iz aplikacije odgovara tipu kolone, inače nastaje implicitna konverzija i indeks se ne koristi (B2, B3)."
+      },
+      {
+        "q": "Kad bi koristio uskladištenu proceduru?",
+        "a": "Za operacije nad mnogo redova koje bi inače vukle podatke u aplikaciju, za izveštaje i kad je to standard tima. Poslovna pravila radije u C#-u, gde se lakše testiraju i verzionišu."
+      },
+      {
+        "q": "Kako radiš upsert u SQL Server-u?",
+        "a": "`MERGE` sa `WHEN MATCHED THEN UPDATE` i `WHEN NOT MATCHED THEN INSERT`. Pri istovremenim upisima istog ključa treba `WITH (HOLDLOCK)` na ciljnoj tabeli ili jedinstven indeks plus ponovni pokušaj, jer `MERGE` sam po sebi ne sprečava trku dva upisa."
+      }
+    ],
+    "test": [
+      {
+        "text": "Kako se u T-SQL-u dobija id upravo ubačenog reda u istoj naredbi?",
+        "code": null,
+        "options": [
+          "`RETURNING Id`",
+          "`SELECT LAST_INSERT_ID()`",
+          "`OUTPUT inserted.Id`",
+          "`ON CONFLICT RETURNING`"
+        ],
+        "correct": 2,
+        "why": "`OUTPUT` vraća kolone iz pseudo-tabela `inserted` i `deleted`; `RETURNING` je Postgres sintaksa."
+      },
+      {
+        "text": "Na instaliranom SQL Server-u bez RCSI-ja, šta radi `SELECT` nad redom koji druga transakcija menja i još nije potvrdila?",
+        "code": null,
+        "options": [
+          "Vraća novu, nepotvrđenu vrednost",
+          "Vraća staru vrednost iz verzijskog skladišta",
+          "Čeka da se zaključavanje oslobodi",
+          "Odmah vraća grešku"
+        ],
+        "correct": 2,
+        "why": "Podrazumevani `READ COMMITTED` radi zaključavanjem; staru verziju čitač dobija tek uz RCSI."
+      },
+      {
+        "text": "Šta vraća `'x' + NULL` u T-SQL-u?",
+        "code": null,
+        "options": [
+          "`'x'`",
+          "Grešku",
+          "Prazan string",
+          "`NULL`"
+        ],
+        "correct": 3,
+        "why": "`+` sa NULL daje NULL; `CONCAT('x', NULL)` vraća `'x'`."
+      },
+      {
+        "text": "Šta znači `CI` u kolaciji `SQL_Latin1_General_CP1_CI_AS`?",
+        "code": null,
+        "options": [
+          "Velika i mala slova se ne razlikuju pri poređenju",
+          "Kolona je indeksirana",
+          "Tekst se čuva kao Unicode",
+          "Akcenti se ne razlikuju"
+        ],
+        "correct": 0,
+        "why": "CI = case-insensitive; AS = accent-sensitive, pa se akcenti razlikuju."
+      },
+      {
+        "text": "Koji je dobar klasterovani ključ za veliku tabelu?",
+        "code": null,
+        "options": [
+          "`NEWID()` jer je jedinstven",
+          "Široka kompozitna kolona sa imenom i datumom",
+          "Uzak, jedinstven i rastući, npr. `INT IDENTITY`",
+          "`NVARCHAR(MAX)` opis"
+        ],
+        "correct": 2,
+        "why": "Novi redovi idu na kraj bez cepanja stranica, a ključ se kopira u svaki neklasterovani indeks, pa treba da bude uzak."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Microsoft Learn: What's new in SQL Server 2025",
+        "url": "https://learn.microsoft.com/en-us/sql/sql-server/what-s-new-in-sql-server-2025"
+      },
+      {
+        "title": "Microsoft Learn: Editions and components of SQL Server 2025",
+        "url": "https://learn.microsoft.com/en-us/sql/sql-server/editions-and-components-of-sql-server-2025"
+      },
+      {
+        "title": "Microsoft Learn: OUTPUT clause",
+        "url": "https://learn.microsoft.com/en-us/sql/t-sql/queries/output-clause-transact-sql"
+      },
+      {
+        "title": "Microsoft Learn: MERGE",
+        "url": "https://learn.microsoft.com/en-us/sql/t-sql/statements/merge-transact-sql"
+      },
+      {
+        "title": "Microsoft Learn: SET TRANSACTION ISOLATION LEVEL",
+        "url": "https://learn.microsoft.com/en-us/sql/t-sql/statements/set-transaction-isolation-level-transact-sql"
+      },
+      {
+        "title": "Microsoft Learn: Optimized locking",
+        "url": "https://learn.microsoft.com/en-us/sql/relational-databases/performance/optimized-locking"
+      },
+      {
+        "title": "Docker Hub: Microsoft SQL Server",
+        "url": "https://hub.docker.com/r/microsoft/mssql-server"
+      }
+    ]
+  },
+  {
+    "id": "B2",
+    "title": "Planovi izvršavanja i indeksi",
+    "subtitle": "seek i scan, key lookup, INCLUDE, SARGable upiti, parameter sniffing, Query Store",
+    "minutes": 60,
+    "externalRef": null,
+    "intro": "„Upit je spor, šta radiš?” je jedno od najčešćih pitanja za .NET pozicije. Dobar odgovor ne počinje nagađanjem, nego **planom izvršavanja**: on pokazuje kako baza zaista čita podatke. Ovo poglavlje uči kako da pročitaš plan u SQL Server-u, prepoznaš tri najčešća problema (scan umesto seek-a, key lookup, implicitna konverzija) i popraviš ih indeksom ili izmenom upita. Isti principi važe i za Postgres (`EXPLAIN ANALYZE`, vodič pogl. 12).",
+    "lessonMarkdown": "### Kako se gleda plan\n\n| Način | Šta daje |\n|---|---|\n| SSMS / VS Code: „Include Actual Execution Plan” | grafički plan sa stvarnim brojem redova |\n| `SET STATISTICS IO ON` | logička čitanja (stranice od 8 KB) po tabeli: najbolja mera „koliko je posla” |\n| `SET STATISTICS TIME ON` | CPU i proteklo vreme |\n| `SET STATISTICS PROFILE ON` | plan u tekstu, posle izvršavanja, sa stvarnim redovima |\n| Query Store | istorija planova i vremena po upitu; podrazumevano uključen za nove baze od 2022 |\n\nLogička čitanja su bolja mera od vremena: vreme zavisi od keša i opterećenja, a broj stranica ne.\n\n### Operatori koje moraš da prepoznaš\n\n| Operator | Značenje |\n|---|---|\n| **Index Seek** | skok direktno na traženi deo indeksa: dobro za selektivne uslove |\n| **Index Scan / Clustered Index Scan** | čitanje celog indeksa ili cele tabele |\n| **Key Lookup** | za svaki nađeni red još jedan skok u klasterovani indeks po kolone kojih nema u indeksu |\n| **Nested Loops / Hash Match / Merge Join** | tri načina spajanja; nested loops je dobar za malo redova, hash za mnogo |\n| **Sort** | sortiranje u memoriji (ili u tempdb ako ne stane): često ga skida indeks u istom redosledu |\n\n### Primer: od 815 do 3 stranice\n\nTabela `Porudzbine` sa 200.000 redova i indeksom na `KupacEmail` (`VARCHAR(100)`). Brojevi su izmereni na SQL Server-u 2025:\n\n```sql\nSET STATISTICS IO ON;\n\n-- 1) Seek + Key Lookup: 27 logičkih čitanja\nSELECT Id, Iznos FROM dbo.Porudzbine WHERE KupacEmail = 'kupac42@mail.rs';\n\n-- 2) Parametar NVARCHAR nad VARCHAR kolonom: CONVERT_IMPLICIT, Index Scan, 815 čitanja\nDECLARE @e NVARCHAR(100) = N'kupac42@mail.rs';\nSELECT Id, Iznos FROM dbo.Porudzbine WHERE KupacEmail = @e;\n\n-- 3) Funkcija nad kolonom: Index Scan, 791 čitanje\nSELECT Id FROM dbo.Porudzbine WHERE LOWER(KupacEmail) = 'kupac42@mail.rs';\n\n-- 4) Pokrivajući indeks: samo Index Seek, 3 čitanja\nCREATE INDEX IX_Porudzbine_KupacEmail_Pokriva ON dbo.Porudzbine(KupacEmail) INCLUDE (Iznos);\nSELECT Id, Iznos FROM dbo.Porudzbine WHERE KupacEmail = 'kupac42@mail.rs';\n```\n\nZašto: u (1) indeks nađe 8 redova, ali `Iznos` nije u njemu, pa sledi 8 Key Lookup-ova. U (4) je `Iznos` dodat sa `INCLUDE` (samo u listovima indeksa), pa indeks **pokriva** upit. `Id` ne mora u `INCLUDE`: kao klasterovani ključ već je u svakom neklasterovanom indeksu.\n\n### SARGable upiti\n\nUpit je **SARGable** (Search ARGument able) kad uslov može da iskoristi seek. Pravilo: kolona sama na jednoj strani poređenja.\n\n| Nije SARGable | SARGable |\n|---|---|\n| `WHERE YEAR(Kreirana) = 2025` | `WHERE Kreirana >= '2025-01-01' AND Kreirana < '2026-01-01'` |\n| `WHERE LOWER(Email) = @e` | `WHERE Email = @e` (kolacija je već CI) |\n| `WHERE Iznos * 1.2 > 100` | `WHERE Iznos > 100 / 1.2` |\n| `WHERE Naziv LIKE '%šraf'` | `WHERE Naziv LIKE 'šraf%'` |\n| `WHERE KupacEmail = @nvarcharParam` (VARCHAR kolona) | parametar istog tipa kao kolona |\n\nImplicitna konverzija je najpodmuklija jer kod izgleda ispravno. .NET string je Unicode, pa ga ADO.NET, Dapper i EF bez podešavanja šalju kao `NVARCHAR`. Uz podrazumevanu SQL kolaciju, nad `VARCHAR` kolonom to znači scan (B3 pokazuje rešenje). U planu se vidi kao `CONVERT_IMPLICIT` i žuti trougao upozorenja.",
+    "deeperMarkdown": "**Kompozitni indeks i redosled kolona.** Indeks `(KupacId, Kreirana)` služi za `WHERE KupacId = @k` i za `WHERE KupacId = @k AND Kreirana >= @od`, ali ne i za samo `WHERE Kreirana >= @od`: kao telefonski imenik sortiran po prezimenu pa imenu, ne pomaže kad tražiš samo ime. Pravilo: kolone sa jednakošću prve, zatim opseg, a kolone samo za prikaz u `INCLUDE`. Indeks sa istim redosledom kao `ORDER BY` uklanja `Sort` iz plana.\n\n**Filtrirani indeks.** `CREATE INDEX IX_Aktivne ON dbo.Porudzbine(Kreirana) WHERE Status = 0;` indeksira samo otvorene porudžbine: mali je, a ubrzava najčešći upit. Isto što je u Postgres-u parcijalni indeks.\n\n**Indeksi nisu besplatni.** Svaki `INSERT`, `UPDATE` i `DELETE` održava sve indekse tabele, a oni troše disk i memoriju. Indeks se dodaje za konkretan spor upit (vidljiv u Query Store-u), a neiskorišćeni indeksi se nalaze u `sys.dm_db_index_usage_stats` i brišu.\n\n**Statistike i procena redova.** Optimizator bira plan na osnovu **procenjenog** broja redova iz statistika (histogram vrednosti kolone). Kad se procena i stvaran broj u planu razlikuju 10× ili više, plan je verovatno loš: zastarele statistike (`UPDATE STATISTICS`), funkcija nad kolonom ili tabela-promenljiva.\n\n**Parameter sniffing.** Procedura ili parametrizovan upit dobija plan pri prvom izvršavanju, za vrednost parametra iz tog poziva, i plan se zatim ponovo koristi. Ako je prvi poziv bio za kupca sa 3 porudžbine (seek i lookup), a sledeći za kupca sa 100.000, isti plan je katastrofa. Lekovi: `OPTION (RECOMPILE)` za retke teške upite, `OPTIMIZE FOR`, bolji indeks koji je dobar za oba slučaja, a SQL Server 2022+ ima i Parameter Sensitive Plan optimizaciju (više planova za isti upit, uz nivo kompatibilnosti 160+). Simptom na intervjuu: „juče je radilo brzo, danas isti upit traje 30 sekundi, a ništa nismo menjali”.\n\n**Query Store.** Čuva tekst upita, planove i statistike izvršavanja kroz vreme. Odgovara na pitanje „koji su upiti najskuplji ove nedelje i da li im se promenio plan”, i dozvoljava da se dobar stari plan **prisilno** vrati (`sp_query_store_force_plan`). Za nove baze je uključen podrazumevano od SQL Server-a 2022.\n\n**Deadlock.** Dve transakcije čekaju jedna drugu (A drži red 1 i traži red 2, B obrnuto). SQL Server to otkriva i jednu prekida greškom 1205 („chosen as the deadlock victim”). Lekovi: uvek isti redosled pristupa redovima (vodič pogl. 14 i 18, `FOR UPDATE` po redu id-ja), kraće transakcije, RCSI za čitanja i ponovni pokušaj za grešku 1205 u aplikaciji.",
+    "exercise": {
+      "steps": [
+        "Napuni tabelu `Porudzbine` sa 200.000 redova (`INSERT … SELECT TOP (200000) … FROM sys.all_objects a CROSS JOIN sys.all_objects b`).",
+        "Za sva četiri upita iz lekcije zabeleži logička čitanja i operatore iz plana (`SET STATISTICS IO ON` + stvarni plan).",
+        "Prepiši `WHERE YEAR(Kreirana) = 2025` u SARGable oblik, dodaj indeks na `Kreirana` i uporedi čitanja.",
+        "Napravi kompozitni indeks `(Status, Kreirana) INCLUDE (Iznos)` i proveri koji od tri upita ga koriste: po `Status`, po `Status` i `Kreirana`, samo po `Kreirana`.",
+        "U Query Store-u (SSMS: Query Store → Top Resource Consuming Queries) nađi svoj najskuplji upit."
+      ],
+      "done": "imaš tabelu „upit → operator → čitanja” pre i posle indeksa i za svaku promenu znaš da objasniš zašto je pomogla."
+    },
+    "cards": [
+      {
+        "q": "Upit je spor u produkciji. Kako ga istražuješ?",
+        "a": "Prvo nađem upit (Query Store, logovi sa trajanjem, Application Insights), pa gledam stvarni plan i logička čitanja: scan velike tabele, key lookup u petlji, `CONVERT_IMPLICIT`, velika razlika između procenjenih i stvarnih redova. Popravka je ciljani indeks ili SARGable uslov, i merim čitanja pre i posle. Tek onda razmišljam o kešu."
+      },
+      {
+        "q": "Razlika između klasterovanog i neklasterovanog indeksa?",
+        "a": "Klasterovani indeks su sami redovi tabele, sortirani po ključu; može biti samo jedan. Neklasterovani je posebna struktura sa ključem i pokazivačem (vrednošću klasterovanog ključa); može ih biti mnogo, a `INCLUDE` dodaje kolone u listove da indeks pokrije upit."
+      },
+      {
+        "q": "Šta je key lookup i kako ga uklanjaš?",
+        "a": "Posle seek-a po neklasterovanom indeksu baza za svaki red skače u klasterovani indeks po kolone kojih nema. Za mnogo redova je skupo. Uklanja se pokrivajućim indeksom (`INCLUDE` potrebnih kolona) ili tako da upit traži manje kolona."
+      },
+      {
+        "q": "Šta je parameter sniffing?",
+        "a": "Plan se pravi za vrednosti parametara iz prvog poziva i ponovo koristi. Ako su vrednosti različite selektivnosti, plan dobar za jednu je loš za drugu. Rešenja: `OPTION (RECOMPILE)`, `OPTIMIZE FOR`, bolji indeks, PSP optimizacija u 2022+, a privremeno prisiljavanje dobrog plana kroz Query Store."
+      },
+      {
+        "q": "Zašto ne staviti indeks na svaku kolonu?",
+        "a": "Svaki indeks usporava upise, troši disk i memoriju i povećava posao održavanja. Indeks se pravi za konkretne upite, kompozitni po redosledu uslova, a neiskorišćeni se uklanjaju."
+      }
+    ],
+    "test": [
+      {
+        "text": "Koja mera najbolje upoređuje dva plana istog upita?",
+        "code": null,
+        "options": [
+          "Vreme izvršavanja iz aplikacije",
+          "Broj logičkih čitanja (`SET STATISTICS IO`)",
+          "Broj kolona u rezultatu",
+          "Veličina baze"
+        ],
+        "correct": 1,
+        "why": "Logička čitanja ne zavise od keša i opterećenja servera, pa su stabilna mera posla."
+      },
+      {
+        "text": "Upit nalazi redove preko neklasterovanog indeksa, ali traži i kolonu kojih u njemu nema. Koji operator se pojavljuje?",
+        "code": null,
+        "options": [
+          "Hash Match",
+          "Sort",
+          "Key Lookup",
+          "Table Spool"
+        ],
+        "correct": 2,
+        "why": "Za svaki nađeni red baza skače u klasterovani indeks po kolone koje nedostaju; `INCLUDE` ga uklanja."
+      },
+      {
+        "text": "Koji uslov je SARGable?",
+        "code": null,
+        "options": [
+          "`WHERE YEAR(Kreirana) = 2025`",
+          "`WHERE LOWER(Email) = 'a@b.rs'`",
+          "`WHERE Kreirana >= '2025-01-01' AND Kreirana < '2026-01-01'`",
+          "`WHERE Naziv LIKE '%šraf'`"
+        ],
+        "correct": 2,
+        "why": "Kolona je sama na jednoj strani poređenja, pa indeks može da skoči na početak opsega."
+      },
+      {
+        "text": "Kolona je `VARCHAR`, a aplikacija šalje parametar kao `NVARCHAR`. Šta se dešava uz podrazumevanu SQL kolaciju?",
+        "code": null,
+        "options": [
+          "Ništa, tipovi su isti",
+          "Upit vraća grešku",
+          "`CONVERT_IMPLICIT` nad kolonom i scan umesto seek-a",
+          "Parametar se skraćuje"
+        ],
+        "correct": 2,
+        "why": "Konverzija se radi nad svakim redom kolone; u merenju je to 815 umesto 27 čitanja."
+      },
+      {
+        "text": "Isti parametrizovan upit je ponekad brz, a ponekad veoma spor, bez izmene koda. Šta je najverovatniji uzrok?",
+        "code": null,
+        "options": [
+          "SQL injection",
+          "Parameter sniffing: plan napravljen za netipičnu vrednost parametra",
+          "Previše kolona u `SELECT`-u",
+          "Kolacija servera"
+        ],
+        "correct": 1,
+        "why": "Plan iz prvog poziva se ponovo koristi; za vrednost druge selektivnosti može biti vrlo loš."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Microsoft Learn: Execution plan overview",
+        "url": "https://learn.microsoft.com/en-us/sql/relational-databases/performance/execution-plans"
+      },
+      {
+        "title": "Microsoft Learn: SQL Server index architecture and design guide",
+        "url": "https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide"
+      },
+      {
+        "title": "Microsoft Learn: Create indexes with included columns",
+        "url": "https://learn.microsoft.com/en-us/sql/relational-databases/indexes/create-indexes-with-included-columns"
+      },
+      {
+        "title": "Microsoft Learn: Monitor performance by using the Query Store",
+        "url": "https://learn.microsoft.com/en-us/sql/relational-databases/performance/monitoring-performance-by-using-the-query-store"
+      },
+      {
+        "title": "Microsoft Learn: Parameter Sensitive Plan optimization",
+        "url": "https://learn.microsoft.com/en-us/sql/relational-databases/performance/parameter-sensitive-plan-optimization"
+      },
+      {
+        "title": "Microsoft Learn: Deadlocks guide",
+        "url": "https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-deadlocks-guide"
+      }
+    ]
+  },
+  {
+    "id": "B3",
+    "title": "ADO.NET i Dapper",
+    "subtitle": "SqlConnection, parametri, Dapper upiti, multi-mapping, bulk, kad Dapper a kad EF Core",
+    "minutes": 50,
+    "externalRef": null,
+    "intro": "EF Core (vodič pogl. 12) je podrazumevani izbor, ali u mnogim .NET firmama postoji i **Dapper**, „mikro-ORM” koji izvršava SQL koji ti napišeš i rezultat pretvara u C# objekte. Ispod oba je **ADO.NET**: `SqlConnection`, `SqlCommand`, `SqlDataReader`. Ko razume ADO.NET, razume i šta EF i Dapper rade umesto njega. Na intervjuu se često pita „EF Core ili Dapper?” i očekuje se odgovor sa razlozima, ne navijanje.",
+    "lessonMarkdown": "### ADO.NET: najniži nivo\n\nPaket `Microsoft.Data.SqlClient` je aktuelni drajver za SQL Server (stari `System.Data.SqlClient` je zastareo i ne razvija se).\n\n```csharp\nawait using var conn = new SqlConnection(cs);\nawait conn.OpenAsync();\n\nawait using var cmd = new SqlCommand(\n    \"SELECT Id, Naziv, Cena FROM dbo.Proizvodi WHERE Cena > @min ORDER BY Id\", conn);\ncmd.Parameters.Add(\"@min\", SqlDbType.Decimal).Value = 2m;\n\nawait using var r = await cmd.ExecuteReaderAsync();\nwhile (await r.ReadAsync())\n    Console.WriteLine($\"{r.GetInt32(0)} {r.GetString(1)} {r.GetDecimal(2)}\");\n```\n\n`new SqlConnection` ne otvara novu TCP vezu svaki put: drajver ima **connection pool** po connection string-u, pa `Dispose` vraća vezu u bazen. Zato se veza otvara kasno, zatvara rano i nikad ne čuva u singleton-u (vodič pogl. 9).\n\n### Dapper: SQL tvoj, mapiranje njegovo\n\nDapper su proširenja nad `IDbConnection` (paket `Dapper`). Kolone se mapiraju u svojstva ili parametre konstruktora po imenu.\n\n```csharp\nrecord Proizvod(int Id, string Sifra, string Naziv, decimal Cena);\n\n// upit sa parametrom (anonimni objekat)\nvar skupi = await conn.QueryAsync<Proizvod>(\n    \"SELECT Id, Sifra, Naziv, Cena FROM dbo.Proizvodi WHERE Cena > @min\", new { min = 2m });\n\n// jedna vrednost\nvar broj = await conn.ExecuteScalarAsync<int>(\"SELECT COUNT(*) FROM dbo.Proizvodi\");\n\n// IN lista: Dapper sam pravi @ids1, @ids2...\nvar nazivi = await conn.QueryAsync<string>(\n    \"SELECT Naziv FROM dbo.Proizvodi WHERE Id IN @ids\", new { ids = new[] { 1, 3 } });\n\n// izmena; vraća broj promenjenih redova\nvar promenjeno = await conn.ExecuteAsync(\n    \"UPDATE dbo.Proizvodi SET Cena = Cena * 1.1 WHERE Aktivan = 1\");\n```\n\n### Transakcija\n\n```csharp\nawait using var tx = (SqlTransaction)await conn.BeginTransactionAsync();\nvar id = await conn.ExecuteScalarAsync<int>(\n    \"INSERT dbo.Proizvodi(Sifra, Naziv, Cena) OUTPUT inserted.Id VALUES (@Sifra, @Naziv, @Cena)\",\n    new { Sifra = \"T-1\", Naziv = \"Test\", Cena = 1m }, transaction: tx);\nawait conn.ExecuteAsync(\"INSERT dbo.Stavke(ProizvodId, Kolicina) VALUES (@id, 1)\", new { id }, tx);\nawait tx.CommitAsync();     // bez Commit-a, Dispose radi rollback\n```\n\nSvaka naredba u transakciji mora dobiti `tx`; ako je izostaviš, SqlClient baca `InvalidOperationException` („…requires the command to have a transaction when the connection… is in a pending local transaction”).\n\n### Više rezultata i JOIN u dva objekta\n\n```csharp\n// dva SELECT-a u jednom odlasku do baze\nusing var multi = await conn.QueryMultipleAsync(\n    \"SELECT COUNT(*) FROM dbo.Proizvodi; SELECT TOP (2) Id, Sifra, Naziv, Cena FROM dbo.Proizvodi ORDER BY Cena DESC\");\nvar ukupno = await multi.ReadSingleAsync<int>();\nvar najskuplji = (await multi.ReadAsync<Proizvod>()).ToList();\n\n// multi-mapping: kolone posle drugog \"Id\" idu u Proizvod\nvar stavke = await conn.QueryAsync<Stavka, Proizvod, Stavka>(\n    \"SELECT s.Id, s.Kolicina, p.Id, p.Sifra, p.Naziv, p.Cena FROM dbo.Stavke s JOIN dbo.Proizvodi p ON p.Id = s.ProizvodId\",\n    (s, p) => s with { Proizvod = p },\n    splitOn: \"Id\");\n```\n\n### Parametri, ne spajanje stringova\n\n```csharp\nvar unos = \"x' OR '1'='1\";\n// LOŠE: SQL injection, vraća sve redove\nawait conn.ExecuteScalarAsync<int>($\"SELECT COUNT(*) FROM dbo.Proizvodi WHERE Sifra = '{unos}'\");\n// DOBRO: vrednost putuje odvojeno od teksta upita, vraća 0\nawait conn.ExecuteScalarAsync<int>(\"SELECT COUNT(*) FROM dbo.Proizvodi WHERE Sifra = @unos\", new { unos });\n```\n\nPazi: Dapper i ADO.NET **ne** parametrizuju interpolirani string. To radi samo EF Core sa `FromSql($\"…\")` (vodič pogl. 45).",
+    "deeperMarkdown": "**Zamka tipa stringa.** C# `string` Dapper šalje kao `NVARCHAR(4000)`. Nad `VARCHAR` kolonom to je implicitna konverzija i scan (B2). Izmereno na tabeli od 200.000 redova: 791 logičko čitanje sa običnim stringom, 3 sa `DbString`:\n\n```csharp\nnew { e = new DbString { Value = email, IsAnsi = true, Length = 100 } }   // šalje VARCHAR(100)\n```\n\nZa celu aplikaciju: `SqlMapper.AddTypeMap(typeof(string), DbType.AnsiString)` kad su sve kolone `VARCHAR`. U EF Core-u to rešava ispravno mapiranje kolone (`.IsUnicode(false)` ili `[Unicode(false)]`), pa EF sam šalje `VARCHAR`.\n\n**Bulk upis.** Hiljade `INSERT`-a jedan po jedan su spori zbog odlaska do baze za svaki red. `SqlBulkCopy` šalje redove u jednom toku: izmereno lokalno, 10.000 redova za 37 ms, dok petlja sa `ExecuteAsync` za 1.000 redova traje oko 790 ms. EF Core 7+ ima `ExecuteUpdate`/`ExecuteDelete` za masovne izmene bez učitavanja, a za masovni upis se i uz EF koristi `SqlBulkCopy` ili biblioteka.\n\n**Uskladištene procedure:**\n\n```csharp\nvar lista = await conn.QueryAsync<Proizvod>(\"dbo.ProizvodiSkupljiOd\",\n    new { min = 5m }, commandType: CommandType.StoredProcedure);\n```\n\nIzlazni parametri idu preko `DynamicParameters` i `ParameterDirection.Output`.\n\n**EF Core ili Dapper?** Nije ili-ili, često se koriste zajedno.\n\n| | EF Core | Dapper |\n|---|---|---|\n| Upisi sa pravilima, praćenje izmena | odlično (`SaveChanges`, transakcija, konkurentnost) | sve ručno |\n| Složeni izveštaji, CTE, prozorske funkcije | moguće (`SqlQuery<T>`), LINQ ume da napravi nespretan SQL | tvoj SQL tačno onakav kakav ga napišeš |\n| Migracije šeme | ugrađene | posebno (DbUp, Flyway, SQL skripte) |\n| Brzina | blizu Dapper-a za upite bez praćenja (`AsNoTracking`) | minimalan sloj iznad ADO.NET-a |\n| Prelazak na drugu bazu | uglavnom samo provajder | SQL se prepisuje |\n\nČest izbor u praksi (CQRS „light”, vodič pogl. 13): EF Core za komande (upis), Dapper ili `SqlQuery<T>` za teške upite za čitanje.\n\n**Testovi.** Kod sa Dapper-om se testira nad pravom bazom (Testcontainers, `MsSqlBuilder`), ne mock-ovanjem `IDbConnection`-a: greška je obično u SQL-u, a mock je ne bi uhvatio. Detaljnije u B4.",
+    "exercise": {
+      "steps": [
+        "Napravi konzolni projekat sa paketima `Microsoft.Data.SqlClient` i `Dapper` i poveži se na SQL Server iz B1 (`TrustServerCertificate=True` samo lokalno).",
+        "Isti upit napiši na tri načina: ADO.NET reader, Dapper `QueryAsync<T>` i EF Core `SqlQuery<T>`.",
+        "Napravi upis porudžbine sa stavkama u Dapper transakciji; proveri da `Dispose` bez `Commit`-a poništava sve.",
+        "Pokreni napad sa `x' OR '1'='1` nad spojenim stringom i nad parametrom i uporedi rezultate.",
+        "Izmeri logička čitanja (`conn.InfoMessage` + `SET STATISTICS IO ON`) za string parametar i za `DbString { IsAnsi = true }` nad `VARCHAR` kolonom.",
+        "Ubaci 10.000 redova petljom `ExecuteAsync`, pa preko `SqlBulkCopy`, i uporedi vreme."
+      ],
+      "done": "imaš izmerena čitanja za oba tipa parametra i vreme za oba načina upisa, i možeš da objasniš razliku."
+    },
+    "cards": [
+      {
+        "q": "EF Core ili Dapper?",
+        "a": "Zavisi od posla. EF Core za upise sa pravilima, praćenjem izmena, transakcijama i migracijama; Dapper (ili `SqlQuery<T>`) za izveštaje i upite gde želim tačno određen SQL. Razlika u brzini za čitanje bez praćenja je danas mala, pa odlučuju čitljivost i kontrola, ne brzina."
+      },
+      {
+        "q": "Šta je connection pooling i šta znači za kod?",
+        "a": "Drajver čuva otvorene veze po connection string-u i ponovo ih koristi. Zato je `new SqlConnection` jeftin, a vezu treba otvoriti što kasnije i zatvoriti (`await using`) što pre. Ako se veze ne vraćaju, pool se isprazni i zahtevi čekaju (podrazumevano najviše 100 veza)."
+      },
+      {
+        "q": "Kako Dapper štiti od SQL injection-a?",
+        "a": "Ne štiti sam po sebi: štite parametri. Kad vrednost ide kao `@param`, putuje odvojeno od teksta upita i nikad se ne izvršava kao SQL. Spajanje ili interpolacija stringa u Dapper-u je ranjivo."
+      },
+      {
+        "q": "Zašto bi upit iz Dapper-a bio spor iako je SQL isti kao u SSMS-u?",
+        "a": "Najčešće zbog tipa parametra: string ide kao `NVARCHAR`, a kolona je `VARCHAR`, pa nastaje implicitna konverzija i scan. Rešenje je `DbString { IsAnsi = true }` ili mapiranje tipa. Drugi razlog može biti drugačiji plan zbog parameter sniffing-a ili drugačijih SET opcija veze."
+      }
+    ],
+    "test": [
+      {
+        "text": "Šta radi `Dispose` (`await using`) nad `SqlConnection`-om?",
+        "code": null,
+        "options": [
+          "Zatvara TCP vezu ka serveru",
+          "Briše connection string",
+          "Vraća vezu u connection pool",
+          "Potvrđuje otvorenu transakciju"
+        ],
+        "correct": 2,
+        "why": "Fizička veza ostaje otvorena u bazenu za sledeće korišćenje."
+      },
+      {
+        "text": "Kako Dapper šalje listu u `WHERE Id IN @ids`?",
+        "code": null,
+        "options": [
+          "Spaja vrednosti u string upita",
+          "Proširuje je u više parametara (`@ids1`, `@ids2`…)",
+          "Šalje JSON niz",
+          "Ne podržava liste"
+        ],
+        "correct": 1,
+        "why": "Svaki element postaje poseban parametar, pa nema SQL injection-a."
+      },
+      {
+        "text": "Koji poziv je ranjiv na SQL injection?",
+        "code": null,
+        "options": [
+          "`conn.QueryAsync<T>(\"… WHERE Sifra = @s\", new { s })`",
+          "`conn.QueryAsync<T>($\"… WHERE Sifra = '{s}'\")`",
+          "`db.Proizvodi.FromSql($\"… WHERE Sifra = {s}\")`",
+          "`cmd.Parameters.Add(\"@s\", SqlDbType.NVarChar).Value = s`"
+        ],
+        "correct": 1,
+        "why": "Dapper ne parametrizuje interpolirani string; EF Core `FromSql` to radi."
+      },
+      {
+        "text": "Kako izbeći implicitnu konverziju kad Dapper šalje string ka `VARCHAR` koloni?",
+        "code": null,
+        "options": [
+          "`ToUpper()` pre slanja",
+          "`OPTION (RECOMPILE)`",
+          "Ukloniti indeks",
+          "`new DbString { Value = s, IsAnsi = true }`"
+        ],
+        "correct": 3,
+        "why": "`IsAnsi` šalje `VARCHAR`, isti tip kao kolona, pa indeks radi seek."
+      },
+      {
+        "text": "Koji je najbrži način da se u SQL Server ubaci 100.000 redova iz .NET-a?",
+        "code": null,
+        "options": [
+          "Petlja sa `ExecuteAsync` za svaki red",
+          "EF Core `Add` i `SaveChanges` posle svakog reda",
+          "`SqlBulkCopy`",
+          "Jedan `INSERT` sa 100.000 interpoliranih vrednosti"
+        ],
+        "correct": 2,
+        "why": "Bulk copy šalje redove u jednom toku, bez odlaska do baze po redu."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Microsoft Learn: Introduction to Microsoft.Data.SqlClient",
+        "url": "https://learn.microsoft.com/en-us/sql/connect/ado-net/introduction-microsoft-data-sqlclient-namespace"
+      },
+      {
+        "title": "Microsoft Learn: SQL Server connection pooling",
+        "url": "https://learn.microsoft.com/en-us/sql/connect/ado-net/sql-server-connection-pooling"
+      },
+      {
+        "title": "Microsoft Learn: Bulk copy operations",
+        "url": "https://learn.microsoft.com/en-us/sql/connect/ado-net/sql/bulk-copy-operations-sql-server"
+      },
+      {
+        "title": "Dapper (GitHub)",
+        "url": "https://github.com/DapperLib/Dapper"
+      },
+      {
+        "title": "Microsoft Learn: EF Core SQL queries",
+        "url": "https://learn.microsoft.com/en-us/ef/core/querying/sql-queries"
+      },
+      {
+        "title": "OWASP: SQL Injection Prevention Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html"
+      }
+    ]
+  },
+  {
+    "id": "B4",
+    "title": "Testiranje backend-a dublje",
+    "subtitle": "test dvojnici, NSubstitute, TimeProvider, TDD, Testcontainers, šta ne mock-ovati",
+    "minutes": 60,
+    "externalRef": null,
+    "intro": "Vodič (pogl. 17) daje osnovu: piramida testova, xUnit, integracioni testovi sa `WebApplicationFactory`. Na intervjuu za medior poziciju pitanja idu dublje: koja je razlika između stub-a i mock-a, kako testiraš kod koji zavisi od vremena, šta je TDD i da li ga koristiš, šta ne treba mock-ovati. Ovo poglavlje odgovara na to kodom koji je pokrenut na .NET 10 sa xUnit v3, NSubstitute 6 i Testcontainers 4.",
+    "lessonMarkdown": "### Test dvojnici (test doubles)\n\nNaziv dolazi od dublera u filmu: objekat koji u testu stoji umesto prave zavisnosti. Podela je iz knjige Gerarda Meszarosa *xUnit Test Patterns*:\n\n| Vrsta | Šta radi | Primer |\n|---|---|---|\n| **Dummy** | samo popunjava parametar, nikad se ne koristi | `null!` ili prazan objekat za logger koji test ne gleda |\n| **Stub** | vraća unapred zadate odgovore | „na stanju je 10 komada” |\n| **Fake** | prava, ali pojednostavljena implementacija | repozitorijum nad `Dictionary`, SQLite umesto SQL Server-a |\n| **Spy** | beleži pozive da bi ih test kasnije pročitao | lista poslatih mejlova |\n| **Mock** | unapred zna koje pozive očekuje i proverava ih | „obaveštenje je poslato tačno jednom, ovom kupcu” |\n\nKratko: **stub** odgovara na pitanje „šta zavisnost vraća”, **mock** na pitanje „da li je zavisnost pozvana kako treba”. Biblioteke (NSubstitute, Moq, FakeItEasy) prave sve to jednim objektom, pa se u praksi sve zove „mock”, ali na intervjuu se razlika ceni.\n\n### Servis koji testiramo\n\n```csharp\npublic interface IStanje { Task<int> NaStanjuAsync(string sifra); Task SkiniAsync(string sifra, int kolicina); }\npublic interface IObavestenja { Task PosaljiAsync(string kome, string poruka); }\n\npublic sealed class PorudzbinaService(IStanje stanje, IObavestenja obavestenja, TimeProvider vreme)\n{\n    public async Task<Rezultat> PoruciAsync(string kupac, string sifra, int kolicina)\n    {\n        if (kolicina <= 0) return new(false, \"Količina mora biti pozitivna\");\n        var ima = await stanje.NaStanjuAsync(sifra);\n        if (ima < kolicina) return new(false, $\"Na stanju je samo {ima}\");\n        await stanje.SkiniAsync(sifra, kolicina);\n        var sad = vreme.GetUtcNow();\n        var rok = sad.AddDays(sad.DayOfWeek == DayOfWeek.Friday ? 3 : 1);   // petkom isporuka u ponedeljak\n        await obavestenja.PosaljiAsync(kupac, $\"Porudžbina {sifra} x{kolicina}, isporuka do {rok:dd.MM.}\");\n        return new(true, Rok: rok);\n    }\n}\n```\n\n### NSubstitute u praksi\n\n```csharp\nprivate readonly IStanje _stanje = Substitute.For<IStanje>();\nprivate readonly IObavestenja _obavestenja = Substitute.For<IObavestenja>();\nprivate readonly FakeTimeProvider _vreme = new(new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero)); // utorak\n\n[Fact]\npublic async Task DovoljnoNaStanju_SkidaIObavestava()\n{\n    _stanje.NaStanjuAsync(\"A-1\").Returns(10);                                   // stub\n    var r = await new PorudzbinaService(_stanje, _obavestenja, _vreme).PoruciAsync(\"ana@x.rs\", \"A-1\", 3);\n\n    r.Uspeh.ShouldBeTrue();\n    await _stanje.Received(1).SkiniAsync(\"A-1\", 3);                              // mock: provera poziva\n    await _obavestenja.Received(1).PosaljiAsync(\"ana@x.rs\", Arg.Is<string>(p => p.Contains(\"x3\")));\n}\n\n[Fact]\npublic async Task NemaDovoljno_NistaSeNeSkida()\n{\n    _stanje.NaStanjuAsync(Arg.Any<string>()).Returns(2);\n    var r = await Sut().PoruciAsync(\"ana@x.rs\", \"A-1\", 3);\n\n    r.ShouldBe(new Rezultat(false, \"Na stanju je samo 2\"));\n    await _stanje.DidNotReceive().SkiniAsync(Arg.Any<string>(), Arg.Any<int>());\n}\n\n[Fact]\npublic async Task GreskaIzZavisnosti_SeProsledjuje()\n{\n    _stanje.NaStanjuAsync(\"A-1\").ThrowsAsync(new TimeoutException(\"baza\"));   // using NSubstitute.ExceptionExtensions\n    await Should.ThrowAsync<TimeoutException>(() => Sut().PoruciAsync(\"ana@x.rs\", \"A-1\", 1));\n}\n```\n\n| NSubstitute | Moq (za poređenje) |\n|---|---|\n| `var s = Substitute.For<IStanje>();` | `var m = new Mock<IStanje>(); m.Object` |\n| `s.NaStanjuAsync(\"A-1\").Returns(10);` | `m.Setup(x => x.NaStanjuAsync(\"A-1\")).ReturnsAsync(10);` |\n| `await s.Received(1).SkiniAsync(\"A-1\", 3);` | `m.Verify(x => x.SkiniAsync(\"A-1\", 3), Times.Once);` |\n| `Arg.Any<int>()`, `Arg.Is<int>(x => x > 0)` | `It.IsAny<int>()`, `It.Is<int>(x => x > 0)` |\n\nObe biblioteke rade isto; NSubstitute ima kraću sintaksu, Moq je najrašireniji u starijim projektima. Moq je u avgustu 2023. u verziji 4.20.0 dodao SponsorLink (alat koji je čitao heš mejla iz git podešavanja pri build-u), pa ga posle kritika uklonio u 4.20.2; deo timova je tada prešao na NSubstitute ili FakeItEasy. Slično je sa bibliotekama za asertacije: FluentAssertions od verzije 8 (januar 2025) traži plaćenu licencu za komercijalnu upotrebu, pa se koriste Shouldly ili AwesomeAssertions (besplatan nastavak FluentAssertions 7). Na intervjuu je dobar znak kad znaš da i licence biblioteka utiču na izbor (isti razlog zbog kog ova aplikacija ne koristi MediatR i AutoMapper).\n\n### Vreme u testovima: TimeProvider\n\n`DateTime.Now` u kodu znači da test zavisi od dana kad se pokreće. Od .NET 8 postoji apstrakcija `TimeProvider`: u aplikaciji se registruje `TimeProvider.System`, a u testu `FakeTimeProvider` (paket `Microsoft.Extensions.TimeProvider.Testing`) koji pomeraš ručno:\n\n```csharp\n[Fact]\npublic async Task Petkom_RokJeTriDana()\n{\n    _stanje.NaStanjuAsync(\"A-1\").Returns(10);\n    _vreme.Advance(TimeSpan.FromDays(3));                                        // utorak → petak\n    var r = await Sut().PoruciAsync(\"ana@x.rs\", \"A-1\", 1);\n    r.Rok.ShouldBe(new DateTimeOffset(2026, 12, 7, 10, 0, 0, TimeSpan.Zero));     // ponedeljak\n}\n```\n\n`FakeTimeProvider` pomera i tajmere (`CreateTimer`) i `Task.Delay(…, timeProvider)`, pa se i pozadinski poslovi (vodič pogl. 16) testiraju bez čekanja.",
+    "deeperMarkdown": "**Šta ne mock-ovati.**\n- *DbContext i IQueryable*: mock `DbSet`-a ne izvršava SQL, pa test prolazi i kad je upit pogrešan ili ga baza ne može da prevede. EF Core dokumentacija preporučuje testove nad pravom bazom (Testcontainers), a za jedinične testove repozitorijum kao granicu koju mock-uješ.\n- *Tipove koje ne poseduješ* („don't mock what you don't own”): umesto mock-a `HttpClient`-a, napiši svoj interfejs (`IKursnaLista`) i njega mock-uj, a pravu implementaciju testiraj integraciono (ili sa lažnim `HttpMessageHandler`-om).\n- *Vrednosne objekte i čistu logiku*: `Novac`, `Email`, pravila u domenu (kao `Hunter.Core` u ovoj aplikaciji) testiraju se direktno, bez ikakvih dvojnika.\n\n**Zamka: samo interfejsi i virtuelni članovi.** NSubstitute (i Moq) prave podklasu u vreme izvršavanja, pa mogu da zamene samo članove interfejsa ili `virtual` metode. Za ne-virtuelnu metodu klase, `Substitute.For<Kurs>()` poziva **pravu** metodu bez upozorenja; to je provereno testom u kom „zamenjena” metoda baca izuzetak iz prave implementacije. Paket `NSubstitute.Analyzers.CSharp` prijavljuje pokušaj da se takav član podesi (`Returns`, `Received`) upozorenjem NS1000 („Member Danas can not be intercepted”) već pri kompajliranju.\n\n**Previše mock-ova je miris dizajna.** Test sa pet mock-ova i deset `Received` provera opisuje implementaciju, ne ponašanje: svako refaktorisanje ga lomi iako se ponašanje nije promenilo. Proveravaj ishod (vraćen rezultat, stanje u fake-u), a pozive samo kad su oni sam ishod (poslat mejl, objavljen događaj). Dve škole: **klasična** (Detroit) koristi prave objekte gde god može i dvojnike samo na granicama (baza, mreža, vreme), **mockist** (London) izoluje svaku klasu. U .NET svetu danas preovlađuje klasična, uz mnogo integracionih testova.\n\n**TDD: crveno, zeleno, refaktorisanje.** Napišeš test koji pada (crveno), najmanji kod da prođe (zeleno), pa središ kod dok testovi i dalje prolaze. Primer redosleda za `PoruciAsync`: (1) test „količina 0 je greška” → jedan `if`; (2) „nema dovoljno na stanju” → stub i poređenje; (3) „uspeh skida stanje” → `Received`; (4) „petkom rok 3 dana” → tek tada `TimeProvider`. Korist: testovi postoje od početka, a dizajn ostaje mali, jer pišeš samo ono što test traži. Iskren odgovor na intervjuu je bolji od dogme: „TDD koristim za pravila i bagove (prvo test koji reprodukuje bag), a za istraživački kod pišem testove posle.”\n\n**xUnit v3 i Microsoft.Testing.Platform.** xUnit v3 (paket `xunit.v3`) test projekat pravi kao izvršni program (`<OutputType>Exe</OutputType>`), a `IAsyncLifetime` sada vraća `ValueTask`. Uz .NET 10 SDK, `dotnet test` za takve projekte traži novi način pokretanja u `global.json`: `{ \"test\": { \"runner\": \"Microsoft.Testing.Platform\" } }`, inače prijavljuje grešku „Testing with VSTest target is no longer supported”. Ovaj projekat (Hunter) još koristi xUnit v2 i VSTest, što i dalje radi.\n\n**Integracioni test nad SQL Server-om.** Isti obrazac kao u vodiču (pogl. 17) i u ovoj aplikaciji, samo sa drugim kontejnerom:\n\n```csharp\npublic sealed class SqlServerFixture : IAsyncLifetime\n{\n    public MsSqlContainer Db { get; } = new MsSqlBuilder(\"mcr.microsoft.com/mssql/server:2025-latest\").Build();\n    public ValueTask InitializeAsync() => new(Db.StartAsync());\n    public ValueTask DisposeAsync() => Db.DisposeAsync();\n}\n\npublic class RepoTests(SqlServerFixture fx) : IClassFixture<SqlServerFixture>\n{\n    [Fact]\n    public async Task Upit_RadiNadPravomBazom()\n    {\n        await using var conn = new SqlConnection(fx.Db.GetConnectionString());\n        // … pravi SQL, prava kolacija, pravi indeksi\n    }\n}\n```\n\n**Mutaciono testiranje.** Pokrivenost (coverage) kaže koje linije su izvršene, ne i da li bi test primetio grešku. Alat **Stryker.NET** (`dotnet tool install -g dotnet-stryker`) namerno menja kod (`<` u `<=`, `&&` u `||`, briše pozive) i proverava da li neki test padne. Preživeli mutant je mesto gde testovi ništa ne proveravaju. Dobar argument na intervjuu kad se pita „da li je 80% pokrivenosti dovoljno”.",
+    "exercise": {
+      "steps": [
+        "Napravi test projekat sa `xunit.v3`, `NSubstitute`, `Shouldly` i `Microsoft.Extensions.TimeProvider.Testing` (uz `global.json` za Microsoft.Testing.Platform).",
+        "Napiši `PorudzbinaService` metodom TDD: test po test, redosledom iz „Dublje”, i commit posle svakog zelenog koraka.",
+        "Napiši isti test „nema dovoljno” jednom sa stub-om (NSubstitute) i jednom sa fake-om (`StanjeUMemoriji` nad `Dictionary`) i uporedi čitljivost.",
+        "Dodaj test za petak sa `FakeTimeProvider.Advance` i proveri da nijedan test ne koristi `DateTime.Now`.",
+        "Napravi klasu sa ne-virtuelnom metodom, „zameni” je sa `Substitute.For<T>()` i pogledaj šta se dešava; zatim dodaj `NSubstitute.Analyzers.CSharp`, napiši `.Returns(...)` za tu metodu i pročitaj upozorenje NS1000.",
+        "Dodaj jedan integracioni test sa `MsSqlBuilder` iz Testcontainers-a."
+      ],
+      "done": "svi testovi prolaze sa `dotnet test`, istorija commit-ova pokazuje TDD korake, i možeš na primeru da pokažeš razliku između stub-a, fake-a i mock-a."
+    },
+    "cards": [
+      {
+        "q": "Koja je razlika između stub-a i mock-a?",
+        "a": "Stub daje unapred zadate odgovore da bi kod mogao da radi (stanje), a mock proverava da li je zavisnost pozvana kako treba (ponašanje). U NSubstitute-u `Returns` pravi stub, a `Received` ga koristi kao mock."
+      },
+      {
+        "q": "Kako testiraš kod koji zavisi od trenutnog vremena?",
+        "a": "Vreme dolazi kroz `TimeProvider` iz DI-ja, a ne preko `DateTime.Now`. U testu koristim `FakeTimeProvider` i pomeram vreme sa `Advance`, uključujući tajmere i `Task.Delay`."
+      },
+      {
+        "q": "Da li mock-uješ DbContext?",
+        "a": "Ne. Mock `DbSet`-a ne izvršava SQL, pa test prolazi i za upit koji u bazi pada ili vraća pogrešno. Logiku iznad baze testiram sa mock-om repozitorijuma ili fake-om, a upite integraciono nad pravom bazom u kontejneru (Testcontainers)."
+      },
+      {
+        "q": "Šta je TDD i da li ga koristiš?",
+        "a": "Ciklus crveno–zeleno–refaktorisanje: test pre koda, najmanji kod da prođe, pa sređivanje. Koristim ga za poslovna pravila i za bagove (prvo test koji ga reprodukuje). Za kod koji tek istražujem testove pišem posle, ali pre merge-a."
+      },
+      {
+        "q": "Imate 90% pokrivenosti. Da li su testovi dobri?",
+        "a": "Ne nužno. Pokrivenost kaže da je linija izvršena, ne da je rezultat proveren. Mutaciono testiranje (Stryker.NET) pokazuje gde testovi ne bi primetili promenu koda. Bitnije je da su pokrivena pravila i granični slučajevi."
+      }
+    ],
+    "test": [
+      {
+        "text": "Test proverava da je mejl poslat tačno jednom. Koja vrsta dvojnika je obaveštavač u tom testu?",
+        "code": null,
+        "options": [
+          "Dummy",
+          "Stub",
+          "Mock",
+          "Fake"
+        ],
+        "correct": 2,
+        "why": "Mock proverava pozive (ponašanje); stub samo vraća odgovore."
+      },
+      {
+        "text": "Šta je fake?",
+        "code": null,
+        "options": [
+          "Objekat koji baca izuzetak na svaki poziv",
+          "Prava, ali pojednostavljena implementacija, npr. repozitorijum u memoriji",
+          "Prazan parametar koji se ne koristi",
+          "Snimak HTTP odgovora"
+        ],
+        "correct": 1,
+        "why": "Fake radi stvarno (stanje se menja), samo jednostavnije od produkcijske implementacije."
+      },
+      {
+        "text": "Kako se u .NET 8+ testira kod koji zavisi od trenutnog vremena?",
+        "code": null,
+        "options": [
+          "`Thread.Sleep` u testu",
+          "Menja se sistemski sat",
+          "Test se pokreće samo petkom",
+          "Kod prima `TimeProvider`, a test koristi `FakeTimeProvider`"
+        ],
+        "correct": 3,
+        "why": "`FakeTimeProvider.Advance` pomera vreme, tajmere i `Task.Delay` bez čekanja."
+      },
+      {
+        "text": "`Substitute.For<Kurs>()`, gde je `Danas()` obična, ne-virtuelna metoda klase. Šta se dešava pri pozivu `Danas()`?",
+        "code": null,
+        "options": [
+          "Vraća podrazumevanu vrednost 0",
+          "Poziva se prava implementacija metode",
+          "Kompajler prijavljuje grešku",
+          "NSubstitute baca izuzetak pri pravljenju"
+        ],
+        "correct": 1,
+        "why": "Dinamička podklasa može da presretne samo virtuelne članove; analizator to prijavljuje upozorenjem."
+      },
+      {
+        "text": "Zašto mock `DbSet`-a nije dobra zamena za test upita?",
+        "code": null,
+        "options": [
+          "Spor je",
+          "Nije podržan u xUnit-u",
+          "Ne izvršava SQL, pa ne otkriva upit koji baza ne može da prevede ili koji vraća pogrešno",
+          "Zahteva Docker"
+        ],
+        "correct": 2,
+        "why": "LINQ nad listom u memoriji ponaša se drugačije od SQL-a (kolacija, NULL, prevod izraza)."
+      }
+    ],
+    "sources": [
+      {
+        "title": "NSubstitute: dokumentacija",
+        "url": "https://nsubstitute.github.io/help/getting-started/"
+      },
+      {
+        "title": "Microsoft Learn: Unit testing best practices",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices"
+      },
+      {
+        "title": "Microsoft Learn: Choosing a testing strategy (EF Core)",
+        "url": "https://learn.microsoft.com/en-us/ef/core/testing/choosing-a-testing-strategy"
+      },
+      {
+        "title": "Microsoft Learn: TimeProvider",
+        "url": "https://learn.microsoft.com/en-us/dotnet/standard/datetime/timeprovider-overview"
+      },
+      {
+        "title": "Microsoft Learn: Testing with dotnet test (Microsoft.Testing.Platform)",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-with-dotnet-test"
+      },
+      {
+        "title": "xUnit.net v3: What's new",
+        "url": "https://xunit.net/docs/getting-started/v3/whats-new"
+      },
+      {
+        "title": "Testcontainers for .NET: MSSQL modul",
+        "url": "https://dotnet.testcontainers.org/modules/mssql/"
+      },
+      {
+        "title": "Stryker.NET",
+        "url": "https://stryker-mutator.io/docs/stryker-net/introduction/"
+      },
+      {
+        "title": "Martin Fowler: Mocks Aren't Stubs",
+        "url": "https://martinfowler.com/articles/mocksArentStubs.html"
+      }
+    ]
+  },
+  {
+    "id": "B5",
+    "title": "gRPC i komunikacija između servisa",
+    "subtitle": ".proto ugovor, unarni i strim pozivi, rokovi, greške, JSON transcoding, otpornost",
+    "minutes": 60,
+    "externalRef": null,
+    "intro": "Kad aplikacija preraste jedan API, servisi počinju da pričaju međusobno. Tri glavna načina su **REST** (vodič pogl. 2 i 11), **gRPC** i **poruke** preko brokera (RabbitMQ, dodatak C). gRPC se u .NET oglasima pojavljuje uz mikroservise, a WCF projekti (B6) se najčešće sele baš na njega. Ovo poglavlje pokazuje gRPC na primeru servisa za stanje zaliha, pokrenutom na .NET 10 sa Grpc.AspNetCore 2.85, i daje okvir za pitanje „kako bi povezao dva servisa”.",
+    "lessonMarkdown": "### Šta je gRPC\n\n- Ugovor se piše u **.proto** fajlu (Protocol Buffers), a iz njega se **generiše** kod za server i klijent, u C#-u, Go-u, Javi ili Python-u.\n- Poruke se šalju **binarno** (protobuf): manje i brže za parsiranje od JSON-a.\n- Ide preko **HTTP/2**: više poziva istovremeno na jednoj vezi i **strimovi** u oba smera.\n- Klijent poziva metodu kao da je lokalna (`await klijent.VratiAsync(...)`), bez ručnog pravljenja URL-a i JSON-a.\n\n### Ugovor\n\n```proto\nsyntax = \"proto3\";\noption csharp_namespace = \"Zalihe.Grpc\";\npackage zalihe.v1;\n\nservice StanjeService {\n  rpc Vrati (StanjeZahtev) returns (StanjeOdgovor);              // unarni\n  rpc PratiPromene (PratiZahtev) returns (stream Promena);        // serverski strim\n}\n\nmessage StanjeZahtev { string sifra = 1; }\nmessage StanjeOdgovor { string sifra = 1; int32 kolicina = 2; string magacin = 3; }\nmessage PratiZahtev { repeated string sifre = 1; }\nmessage Promena { string sifra = 1; int32 nova_kolicina = 2; }\n```\n\nBrojevi polja (`= 1`, `= 2`) su ono što putuje žicom, a ne imena. Zato se broj nikad ne menja niti ponovo koristi: obrisano polje se označi sa `reserved 3;`. Novo polje sa novim brojem je kompatibilna izmena, jer stari klijenti nepoznato polje preskoče.\n\nU `.csproj`-u servera stoji `<Protobuf Include=\"Protos\\stanje.proto\" GrpcServices=\"Server\" />`, a kod klijenta `GrpcServices=\"Client\"`. Paket `Grpc.Tools` generiše C# pri build-u.\n\n### Server\n\n```csharp\npublic class StanjeGrpc : StanjeService.StanjeServiceBase\n{\n    public override Task<StanjeOdgovor> Vrati(StanjeZahtev request, ServerCallContext context)\n    {\n        if (!Baza.TryGetValue(request.Sifra, out var kol))\n            throw new RpcException(new Status(StatusCode.NotFound, $\"Nema proizvoda {request.Sifra}\"));\n        return Task.FromResult(new StanjeOdgovor { Sifra = request.Sifra, Kolicina = kol, Magacin = \"Beograd\" });\n    }\n\n    public override async Task PratiPromene(PratiZahtev request, IServerStreamWriter<Promena> stream, ServerCallContext context)\n    {\n        // token se otkazuje kad klijent prekine ili istekne rok (deadline)\n        while (!context.CancellationToken.IsCancellationRequested)\n        {\n            foreach (var s in request.Sifre)\n                await stream.WriteAsync(new Promena { Sifra = s, NovaKolicina = /* … */ 0 });\n            await Task.Delay(200, context.CancellationToken);\n        }\n    }\n}\n\n// Program.cs\nbuilder.Services.AddGrpc();\napp.MapGrpcService<StanjeGrpc>();\n```\n\n### Klijent\n\n```csharp\n// iz DI-ja, kao typed HttpClient (vodič pogl. 16): veza se deli i pravilno održava\nservices.AddGrpcClient<StanjeService.StanjeServiceClient>(o => o.Address = new Uri(\"https://stanje:5001\"));\n\n// unarni poziv sa rokom\nvar o = await klijent.VratiAsync(new StanjeZahtev { Sifra = \"A-1\" }, deadline: DateTime.UtcNow.AddSeconds(2));\n\n// strim\nusing var poziv = klijent.PratiPromene(new PratiZahtev { Sifre = { \"A-1\" } }, deadline: DateTime.UtcNow.AddMilliseconds(700));\nawait foreach (var p in poziv.ResponseStream.ReadAllAsync())\n    Console.WriteLine($\"{p.Sifra} → {p.NovaKolicina}\");\n// posle 700 ms: RpcException sa StatusCode.DeadlineExceeded, a na serveru se otkazuje CancellationToken\n```\n\n### Greške: status kodovi\n\ngRPC ne koristi HTTP status kodove za greške aplikacije, nego svoje: `OK`, `NotFound`, `InvalidArgument`, `AlreadyExists`, `PermissionDenied`, `Unauthenticated`, `DeadlineExceeded`, `Unavailable`, `Internal`… Server baca `RpcException` sa statusom, a klijent hvata isti tip i čita `e.StatusCode`. `Unavailable` i `DeadlineExceeded` su kandidati za ponovni pokušaj; `InvalidArgument` nikad.\n\n### Četiri vrste poziva\n\n| Vrsta | Ugovor | Primer |\n|---|---|---|\n| Unarni | `rpc A (Z) returns (O)` | vrati stanje proizvoda |\n| Serverski strim | `returns (stream O)` | praćenje promena, veliki izveštaj u delovima |\n| Klijentski strim | `rpc A (stream Z) returns (O)` | slanje mnogo očitavanja, pa jedan zbir |\n| Dvosmerni strim | `(stream Z) returns (stream O)` | čet, igra, sinhronizacija u realnom vremenu |",
+    "deeperMarkdown": "**HTTP/2 i Kestrel: zamka iz prakse.** Šablon `dotnet new grpc` podešava sve endpoint-e samo na HTTP/2. Bez TLS-a HTTP/2 radi samo kao „prior knowledge” (klijent unapred zna da priča HTTP/2), pa port podešen na `Http1AndHttp2` bez TLS-a pada nazad na HTTP/1.1. Provereno: Kestrel ispisuje upozorenje „HTTP/2 is not enabled… TLS is not enabled”, a gRPC klijent dobija grešku `HTTP_1_1_REQUIRED`. Rešenja: TLS (u produkciji ga ionako imaš, vodič pogl. 37), ili posebni portovi za gRPC (`Http2`) i za REST (`Http1`). Reverse proxy ispred (Nginx, Caddy, YARP) mora da prosleđuje HTTP/2 do gRPC servisa.\n\n**gRPC i pregledač.** Pregledač ne može da napravi „pravi” gRPC poziv: JavaScript nema pristup HTTP/2 okvirima i trailer-ima. Postoje dva rešenja:\n- **gRPC-Web** (`app.UseGrpcWeb()` i `.EnableGrpcWeb()`): pregledač šalje prilagođen format, a za JavaScript klijent se generiše kod.\n- **JSON transcoding** (paket `Microsoft.AspNetCore.Grpc.JsonTranscoding`): isti servis dobija i REST/JSON rute iz anotacija u `.proto` fajlu.\n\n```proto\nimport \"google/api/annotations.proto\";\nrpc Vrati (StanjeZahtev) returns (StanjeOdgovor) {\n  option (google.api.http) = { get: \"/v1/stanje/{sifra}\" };\n}\n```\n\n`builder.Services.AddGrpc().AddJsonTranscoding();` i fajlovi `google/api/http.proto` i `annotations.proto` (iz googleapis repozitorijuma) u projektu. Rezultat iz lab-a: `GET /v1/stanje/A-1` vraća `{\"sifra\":\"A-1\",\"kolicina\":12,\"magacin\":\"Beograd\"}`, a `NotFound` postaje HTTP 404 sa telom `{\"code\":5,\"message\":\"Nema proizvoda X-9\"}`. Jedan servis tako služi i interne gRPC klijente i spoljne REST klijente.\n\n**REST, gRPC ili poruke?**\n\n| | REST/JSON | gRPC | Poruke (RabbitMQ, Service Bus) |\n|---|---|---|---|\n| Veza | sinhrona | sinhrona (i strimovi) | asinhrona |\n| Ugovor | OpenAPI (opciono) | `.proto` (obavezan, generisan kod) | šema poruke |\n| Pregledač | da | samo gRPC-Web ili transcoding | ne |\n| Najbolje za | javni API, frontend | interni pozivi servis–servis, strimovi, više jezika | događaji, dugi poslovi, kad primalac sme da kasni ili ne radi |\n| Kad primalac ne radi | greška odmah | greška odmah | poruka čeka u redu |\n\nPravilo na intervjuu: sinhrono kad pozivaocu odgovor treba **sada** (provera stanja pre porudžbine), asinhrono kad je dovoljno da se posao **desi** (pošalji mejl, ažuriraj izveštaj). Svaki sinhroni poziv između servisa je zavisnost dostupnosti: ako `Stanje` ne radi, ne radi ni `Porudžbine`.\n\n**Otpornost poziva.**\n- **Rok (deadline) uvek**, i prosleđivanje roka dalje: ako je klijent dao 2 s, servis ne sme da čeka 30 s na drugi servis.\n- **Ponovni pokušaji** samo za prolazne greške (`Unavailable`), sa eksponencijalnim čekanjem i samo za idempotentne operacije (vodič pogl. 11). gRPC klijent ima ugrađenu `RetryPolicy` u `ServiceConfig`-u; za HTTP pozive se koristi `AddStandardResilienceHandler()` iz `Microsoft.Extensions.Http.Resilience` (Polly v8 ispod: retry, circuit breaker, timeout).\n- **Circuit breaker**: posle niza grešaka prestaje da zove servis koji ne radi, da ga ne zatrpa i da pozivalac brzo dobije grešku.\n- **Interceptori** (`Interceptor` klasa) su gRPC verzija middleware-a: logovanje, merenje, dodavanje tokena, na serveru i na klijentu.\n\n**Verzionisanje.** Dodavanje polja i metoda je kompatibilno. Brisanje ili promena tipa polja nije: stari klijenti i dalje šalju stare brojeve. Zato `package zalihe.v1;`, a nekompatibilna izmena ide u `v2` uz period kada rade obe verzije.",
+    "exercise": {
+      "steps": [
+        "`dotnet new grpc -n Stanje`, zameni `greet.proto` ugovorom iz lekcije i implementiraj `Vrati` sa `NotFound` greškom.",
+        "Napravi konzolni klijent sa `Grpc.Net.ClientFactory`, `Google.Protobuf` i `Grpc.Tools` (`GrpcServices=\"Client\"`) i pozovi `Vrati` za postojeću i nepostojeću šifru.",
+        "Implementiraj `PratiPromene` i pozovi ga sa rokom od 700 ms; proveri da klijent dobija `DeadlineExceeded`, a da server prekida petlju.",
+        "Dodaj JSON transcoding: anotaciju `google.api.http`, `AddJsonTranscoding()` i poseban port sa `Http1`. Pozovi `curl http://localhost:5145/v1/stanje/A-1`.",
+        "Podesi jedan port na `Http1AndHttp2` bez TLS-a, pozovi ga gRPC klijentom i pročitaj grešku i upozorenje Kestrel-a.",
+        "Dodaj novo polje u `StanjeOdgovor` samo na serveru i proveri da stari klijent i dalje radi."
+      ],
+      "done": "isti servis odgovara i gRPC klijentu i `curl`-u preko REST-a, a rok i `NotFound` stižu do klijenta kao odgovarajući `StatusCode`."
+    },
+    "cards": [
+      {
+        "q": "Kada gRPC, a kada REST?",
+        "a": "gRPC za interne pozive između servisa: strog ugovor sa generisanim kodom, binarne poruke, HTTP/2 i strimovi, više jezika. REST za javni API i pregledač, gde su važni jednostavnost, keširanje i alati. JSON transcoding dozvoljava oba nad istim servisom."
+      },
+      {
+        "q": "Zašto je bitno da se brojevi polja u .proto fajlu ne menjaju?",
+        "a": "Žicom putuju brojevi, ne imena. Ako se broj promeni ili ponovo iskoristi za drugo polje, stari klijenti pogrešno čitaju podatke bez ikakve greške. Obrisana polja se označavaju sa `reserved`."
+      },
+      {
+        "q": "Kako bi napravio da poziv jednog servisa ka drugom bude otporan?",
+        "a": "Rok na svakom pozivu i prosleđivanje roka dalje, ponovni pokušaj sa čekanjem samo za prolazne greške i idempotentne operacije, circuit breaker, a gde odgovor ne treba odmah, asinhrona poruka umesto sinhronog poziva."
+      },
+      {
+        "q": "Može li React aplikacija da zove gRPC servis?",
+        "a": "Ne direktno, jer pregledač ne izlaže HTTP/2 okvire i trailer-e. Koristi se gRPC-Web (proxy ili `UseGrpcWeb` u ASP.NET Core-u) ili JSON transcoding, kojim isti servis dobija REST rute."
+      },
+      {
+        "q": "Sinhrona ili asinhrona komunikacija za slanje potvrde porudžbine mejlom?",
+        "a": "Asinhrona: porudžbina se sačuva i objavi se događaj, a servis za mejlove ga obradi kad može. Korisnik ne čeka mejl server, a pad mejl servisa ne obara porudžbinu (uz outbox, dodatak C)."
+      }
+    ],
+    "test": [
+      {
+        "text": "Šta putuje žicom za polje `int32 kolicina = 2;`?",
+        "code": null,
+        "options": [
+          "Ime polja `kolicina`",
+          "Broj polja 2 i vrednost",
+          "JSON ključ i vrednost",
+          "Ime tipa poruke"
+        ],
+        "correct": 1,
+        "why": "Protobuf je binaran i koristi brojeve polja, pa se oni ne smeju menjati."
+      },
+      {
+        "text": "Klijent je dao rok od 700 ms za serverski strim. Šta se dešava kad istekne?",
+        "code": null,
+        "options": [
+          "Strim nastavlja dok server ne završi",
+          "Server dobija HTTP 408",
+          "Klijent dobija `DeadlineExceeded`, a serveru se otkazuje `CancellationToken`",
+          "Poziv se automatski ponavlja"
+        ],
+        "correct": 2,
+        "why": "Rok važi za obe strane; server treba da prati `context.CancellationToken`."
+      },
+      {
+        "text": "Kestrel endpoint je `Http1AndHttp2` bez TLS-a. Šta se dešava sa gRPC pozivom?",
+        "code": null,
+        "options": [
+          "Radi normalno",
+          "Automatski prelazi na gRPC-Web",
+          "Endpoint radi samo HTTP/1.1, pa gRPC poziv pada (`HTTP_1_1_REQUIRED`)",
+          "Kestrel ne može da se pokrene"
+        ],
+        "correct": 2,
+        "why": "Bez TLS-a nema ALPN pregovora; HTTP/2 je moguć samo na portu podešenom isključivo na `Http2`."
+      },
+      {
+        "text": "Kako pregledač može da koristi gRPC servis?",
+        "code": null,
+        "options": [
+          "Direktno, preko `fetch`-a",
+          "Preko WebSocket-a bez izmena servisa",
+          "Preko gRPC-Web-a ili JSON transcoding-a",
+          "Nikako"
+        ],
+        "correct": 2,
+        "why": "Pregledač nema pristup HTTP/2 okvirima i trailer-ima koje gRPC koristi."
+      },
+      {
+        "text": "Za koju grešku ima smisla automatski ponovni pokušaj?",
+        "code": null,
+        "options": [
+          "`InvalidArgument`",
+          "`PermissionDenied`",
+          "`NotFound`",
+          "`Unavailable`"
+        ],
+        "correct": 3,
+        "why": "Prolazna greška (servis se restartuje, mreža) može da uspe iz drugog pokušaja; ostale će uvek pasti isto."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Microsoft Learn: Overview for gRPC on .NET",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/grpc/"
+      },
+      {
+        "title": "Microsoft Learn: gRPC services with ASP.NET Core",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/grpc/aspnetcore"
+      },
+      {
+        "title": "Microsoft Learn: gRPC JSON transcoding",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/grpc/json-transcoding"
+      },
+      {
+        "title": "Microsoft Learn: gRPC-Web in ASP.NET Core",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/grpc/grpcweb"
+      },
+      {
+        "title": "Microsoft Learn: Reliable gRPC services with deadlines and cancellation",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/grpc/deadlines-cancellation"
+      },
+      {
+        "title": "Microsoft Learn: Transient fault handling with gRPC retries",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/grpc/retries"
+      },
+      {
+        "title": "Microsoft Learn: Build resilient HTTP apps",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/resilience/http-resilience"
+      },
+      {
+        "title": "Protocol Buffers: Updating a message type",
+        "url": "https://protobuf.dev/programming-guides/proto3/#updating"
+      },
+      {
+        "title": "gRPC: Status codes",
+        "url": "https://grpc.io/docs/guides/status-codes/"
+      }
+    ]
+  },
+  {
+    "id": "B6",
+    "title": "Sa .NET Framework-a na .NET",
+    "subtitle": "šta se menja, šta ne postoji, postepen prelazak (strangler fig, YARP, System.Web adapteri)",
+    "minutes": 60,
+    "externalRef": null,
+    "intro": "**.NET Framework** (1.0–4.8.1) je stari .NET: radi samo na Windows-u, Microsoft ga i dalje održava, ali u njega više ne stižu nove mogućnosti. **.NET** (ranije .NET Core, danas .NET 8, 10, 11) je ono što si učio u vodiču. Mnoge firme, posebno banke, osiguranja i outsourcing, imaju velike aplikacije na Framework-u 4.x (ASP.NET MVC 5, Web API 2, WCF, Web Forms, EF6). Zato se na intervjuu često čuje: „Radio si samo sa novim .NET-om. Kako bi prebacio našu aplikaciju?” Ovo poglavlje daje mapu razlika i plan koji se može objasniti za pet minuta.",
+    "lessonMarkdown": "### Zašto se prelazi\n\n- **Podrška:** .NET Framework 4.8.1 je poslednja verzija; prati životni vek Windows-a, ali nove mogućnosti ne dobija. Verzija 4.6.2 gubi podršku 12. 1. 2027, a 3.5 SP1 9. 1. 2029.\n- **Linux i kontejneri:** Framework radi samo na Windows-u (IIS); .NET radi u Docker-u na Linux-u (vodič pogl. 35), što je jeftinije i jednostavnije za isporuku.\n- **Brzina i mogućnosti:** Kestrel, `Span<T>`, novi GC, minimal API, nove verzije C#-a (C# 8+ zvanično radi samo na novom .NET-u).\n- **Ljudi:** novi programeri uče novi .NET, a biblioteke postepeno odustaju od Framework-a.\n\n### Šta odgovara čemu\n\n| .NET Framework | .NET |\n|---|---|\n| `web.config` / `app.config`, `ConfigurationManager.AppSettings[\"X\"]` | `appsettings.json`, promenljive okruženja, `IConfiguration`, `IOptions<T>` |\n| `Global.asax` (`Application_Start`, `Application_BeginRequest`) | `Program.cs` i middleware |\n| HTTP moduli i handleri (`IHttpModule`, `IHttpHandler`) | middleware (vodič pogl. 10) |\n| `System.Web.HttpContext.Current` (statički) | `HttpContext` iz parametra, `IHttpContextAccessor` |\n| ASP.NET MVC 5 i Web API 2 (dva odvojena okvira) | jedan ASP.NET Core: kontroleri i minimal API |\n| Unity, Ninject, Autofac (DI kao dodatak) | ugrađen DI (vodič pogl. 9); Autofac i dalje radi |\n| `packages.config`, stari `.csproj` sa svakim fajlom | `PackageReference` i SDK-style `.csproj` |\n| Forms authentication, OWIN cookie | ASP.NET Core Identity i autentifikacija kolačićem |\n| EF6 | EF6 radi i na .NET-u (6.3+), a cilj je EF Core |\n| IIS (obavezan) | Kestrel, iza IIS-a, Nginx-a ili u kontejneru |\n\n### Šta ne postoji u novom .NET-u\n\n| Tehnologija | Zamena |\n|---|---|\n| **ASP.NET Web Forms** (`.aspx`, ViewState) | prepisivanje: Razor Pages, MVC ili Blazor (F3); nema automatskog prevoda |\n| **WCF server** | gRPC (B5) ili REST; za postepen prelazak CoreWCF (open source, Microsoft ga podržava, verzija 1.9) |\n| WCF klijent | postoji: paketi `System.ServiceModel.*` |\n| Windows Workflow Foundation | CoreWF (zajednica) ili drugi workflow alati, npr. Elsa |\n| .NET Remoting, AppDomain-i za izolaciju | gRPC ili REST; `AssemblyLoadContext`, posebni procesi |\n| Code Access Security | granice procesa, kontejneri, prava operativnog sistema |\n| `BinaryFormatter` | uklonjen u .NET 9 (baca `PlatformNotSupportedException`): System.Text.Json, MessagePack, protobuf |\n\nWinForms i WPF **postoje** na novom .NET-u (samo na Windows-u), pa se desktop aplikacije uglavnom prebacuju lakše od web aplikacija.",
+    "deeperMarkdown": "**Plan prelaska, korak po korak.**\n1. **Procena:** spisak projekata i zavisnosti (graf od biblioteka ka aplikacijama), NuGet paketi koji nemaju verziju za .NET, kod nad `System.Web`, WCF, `BinaryFormatter`, Windows API-jima (registri, COM). Pravi se lista blokatora, pre bilo kakve izmene.\n2. **Testovi pre izmena:** karakterizacioni i integracioni testovi koji beleže sadašnje ponašanje (dodatak PRO, P1). Bez njih ne znaš da li je prelazak nešto pokvario.\n3. **SDK-style projekti i `PackageReference`**, još uvek na `net48`: mala izmena bez promene ponašanja koja sve ostalo olakšava.\n4. **Biblioteke prvo, odozdo naviše:** biblioteke bez zavisnosti ka `System.Web` dobijaju više ciljeva (`<TargetFrameworks>net48;net10.0</TargetFrameworks>`) ili `netstandard2.0`, pa ih koriste i stara i nova aplikacija. Razlike se rešavaju sa `#if NET48`.\n5. **Aplikacija:** na mestu (manja aplikacija, jedan veliki korak) ili postepeno, pored stare (veća aplikacija, vidi strangler fig ispod).\n6. **EF6 ostaje u prvom koraku** (EF 6.5 radi na .NET 10), a prelazak na EF Core je poseban projekat, jer se ponašanje upita i učitavanja razlikuje.\n7. **Isporuka:** Kestrel iza IIS-a (ASP.NET Core Module) ili kontejner na Linux-u.\n\n**Postepen prelazak: strangler fig.** Velika aplikacija se ne prepisuje odjednom („big bang” rewrite je najčešći razlog propalih projekata). Ispred stare aplikacije stoji nova ASP.NET Core aplikacija: rute koje su već prenete obrađuje sama, a sve ostalo prosleđuje staroj preko **YARP**-a (Microsoftov reverse proxy). Ruta po ruta prelazi u novi kod, dok stara aplikacija ne ostane prazna i ne ugasi se.\n\n```csharp\nvar builder = WebApplication.CreateBuilder(args);\nbuilder.Services.AddSystemWebAdapters();    // System.Web API nad ASP.NET Core-om\nbuilder.Services.AddHttpForwarder();        // YARP\nvar app = builder.Build();\napp.UseSystemWebAdapters();\n\napp.MapGet(\"/api/proizvodi\", () => \"NOVI sistem: proizvodi\");   // već preneto\n\n// sve ostalo ide staroj aplikaciji, uvek kao poslednja ruta\napp.MapForwarder(\"/{**catch-all}\", \"http://stari-sistem\")\n   .Add(b => ((RouteEndpointBuilder)b).Order = int.MaxValue);\napp.Run();\n```\n\nProvereno lokalno: `GET /api/proizvodi` vraća „NOVI sistem”, a `GET /izvestaji/7` se prosleđuje i vraća „STARI sistem: izveštaj 7”.\n\n**System.Web adapteri.** Paket `Microsoft.AspNetCore.SystemWebAdapters` daje deo starog `System.Web` API-ja (`HttpContext.Current`, `HttpRequest`, `HttpResponse`) nad ASP.NET Core-om. Zajednička biblioteka koja čita `HttpContext.Current.Request.Headers[...]` tako se kompajlira za `netstandard2.0` i radi i u staroj i u novoj aplikaciji bez prepisivanja; u lab-u je ista metoda u novoj aplikaciji vratila zaglavlje `Accept-Language`. Adapteri donose i **deljenje sesije i prijave** između stare i nove aplikacije (remote session, remote authentication), pa korisnik ne primeti na kojoj strani je ruta. Ovo je privremeni most: cilj je da se posle prelaska koristi pravi ASP.NET Core API.\n\n**Alati.** .NET Upgrade Assistant je zvanično zastareo, a Microsoft upućuje na **GitHub Copilot app modernization**: agenta u Visual Studio 2026 (i 2022 od 17.14.16), VS Code-u i GitHub Copilot CLI-ju. On analizira projekte i zavisnosti, pravi plan i commit po koraku, pa se svaki korak može proveriti ili vratiti. Stariji alati su ugašeni: .NET Portability Analyzer (njegov servis više ne radi) i `try-convert` (repozitorijum arhiviran 2024). Alat ubrzava mehanički deo; odluke (šta se prepisuje, redosled, testovi) ostaju na timu.\n\n**Zamke koje se otkriju tek u radu.**\n- **Konfiguracija:** `ConfigurationManager` postoji kao paket, ali je cilj `IOptions<T>`; transformacije `web.Release.config` se zamenjuju sa `appsettings.{Environment}.json` i promenljivim okruženja.\n- **Statičko stanje i `HttpContext.Current`:** kod koji iz dubine poziva statički kontekst teško se testira i ne radi u pozadinskim nitima; prelazak je prilika da se uvede DI.\n- **Sinhroni I/O:** ASP.NET Core podrazumevano zabranjuje sinhrono čitanje tela zahteva (`AllowSynchronousIO = false`); stari kod koji radi `Request.InputStream.Read` mora da pređe na `async`.\n- **Datum i kultura:** razlike u ICU globalizaciji na Linux-u u odnosu na NLS na Windows-u (formati datuma, poređenje stringova).\n- **Windows zavisnosti:** registri, `System.Drawing` (na .NET 6+ samo Windows), COM i Crystal Reports zadržavaju aplikaciju na Windows-u čak i posle prelaska; paket `Microsoft.Windows.Compatibility` pomaže samo dok si na Windows-u.",
+    "exercise": {
+      "steps": [
+        "Napravi SDK-style biblioteku sa `<TargetFrameworks>net48;netstandard2.0;net10.0</TargetFrameworks>` (za `net48` na Mac-u ili Linux-u dodaj paket `Microsoft.NETFramework.ReferenceAssemblies`) i jednu metodu sa `#if NET48`. Proveri da `dotnet build` pravi sva tri DLL-a.",
+        "Napravi dve minimalne aplikacije: „Stari” (port 5201, dve rute) i „Novi” (port 5200) sa `AddHttpForwarder` i `MapForwarder` za sve ostalo. Prenesi jednu rutu u „Novi” i proveri sa `curl` da druga i dalje stiže iz „Starog”.",
+        "Dodaj `Microsoft.AspNetCore.SystemWebAdapters` u biblioteku sa metodom koja čita `HttpContext.Current` i pozovi je iz nove aplikacije.",
+        "U konzolnoj aplikaciji na .NET 10 pokušaj `BinaryFormatter.Serialize` i zapiši izuzetak, pa isti objekat serijalizuj sa `System.Text.Json`.",
+        "Uzmi jedan stari `web.config` (`appSettings`, `connectionStrings`) i prevedi ga u `appsettings.json` i klasu za `IOptions<T>`.",
+        "Napiši plan prelaska za izmišljenu aplikaciju (MVC 5 + WCF servis + EF6 + Web Forms admin) sa redosledom koraka i obrazloženjem."
+      ],
+      "done": "nova aplikacija služi prenetu rutu sama, a ostale prosleđuje staroj, i imaš pisani plan od 6–8 koraka koji možeš da ispričaš."
+    },
+    "cards": [
+      {
+        "q": "Kako bi prebacio veliku ASP.NET MVC 5 aplikaciju na .NET 10?",
+        "a": "Prvo procena zavisnosti i blokatora i testovi koji beleže ponašanje. Zatim SDK-style projekti, pa biblioteke na `netstandard2.0` ili više ciljeva. Aplikaciju bih prebacivao postepeno: nova ASP.NET Core aplikacija ispred stare, YARP prosleđuje sve što još nije preneto, a System.Web adapteri dele sesiju i prijavu. Ruta po ruta, sa isporukom posle svakog koraka. EF6 bih zadržao dok aplikacija ne pređe, pa EF Core kao poseban korak."
+      },
+      {
+        "q": "Šta je strangler fig obrazac?",
+        "a": "Postepena zamena starog sistema: novi sistem se gradi oko starog i preuzima funkcije jednu po jednu, dok se stari ne ugasi. Svaki korak je mali i reverzibilan, a sistem sve vreme radi, umesto rizičnog prepisivanja odjednom."
+      },
+      {
+        "q": "Imamo WCF servise. Šta s njima?",
+        "a": "Za klijente WCF postoji na .NET-u (`System.ServiceModel.*`). Server: za brz prelazak bez izmene ugovora CoreWCF, a dugoročno gRPC (za servis–servis) ili REST. Prelazak se radi tako da obe verzije rade paralelno dok svi klijenti ne pređu."
+      },
+      {
+        "q": "Šta radiš sa Web Forms delom aplikacije?",
+        "a": "Nema automatskog prelaza, pa se prepisuje: Razor Pages ili MVC za klasične forme, Blazor ako tim želi komponente u C#-u. Prvo se izdvoji poslovna logika iz code-behind fajlova u biblioteke, jer nju možeš da preneseš i testiraš nezavisno od UI-ja."
+      },
+      {
+        "q": "Kojim alatom bi počeo?",
+        "a": "GitHub Copilot app modernization u Visual Studio-u (zamenio je zastareli Upgrade Assistant) za analizu i mehaničke izmene, uz pregled svakog commit-a. Alat ne odlučuje o redosledu i rizicima: to ide iz procene zavisnosti i testova."
+      }
+    ],
+    "test": [
+      {
+        "text": "Šta je najbolja zamena za `ConfigurationManager.AppSettings[\"X\"]` u ASP.NET Core-u?",
+        "code": null,
+        "options": [
+          "`Environment.GetEnvironmentVariable` svuda",
+          "Statička klasa sa konstantama",
+          "`IConfiguration` i `IOptions<T>` iz `appsettings.json`",
+          "`web.config` u korenu projekta"
+        ],
+        "correct": 2,
+        "why": "Konfiguracija dolazi iz više izvora (JSON, promenljive okruženja, tajne) i ubacuje se kroz DI."
+      },
+      {
+        "text": "Šta se dešava pri pozivu `BinaryFormatter.Serialize` na .NET 9+?",
+        "code": null,
+        "options": [
+          "Radi normalno",
+          "Prikazuje upozorenje i radi",
+          "Baca `PlatformNotSupportedException`",
+          "Ne kompajlira se"
+        ],
+        "correct": 2,
+        "why": "Implementacija je uklonjena iz bezbednosnih razloga; API postoji samo da bi kod mogao da se kompajlira."
+      },
+      {
+        "text": "Šta radi YARP u postepenom prelasku?",
+        "code": null,
+        "options": [
+          "Prevodi C# kod sa Framework-a na .NET",
+          "Prosleđuje zahteve koji još nisu preneti staroj aplikaciji",
+          "Konvertuje `web.config` u JSON",
+          "Pokreće .NET Framework na Linux-u"
+        ],
+        "correct": 1,
+        "why": "Nova aplikacija obrađuje prenete rute, a ostalo prosleđuje, pa korisnik vidi jednu aplikaciju."
+      },
+      {
+        "text": "Koja tehnologija NE postoji na novom .NET-u?",
+        "code": null,
+        "options": [
+          "WPF",
+          "WinForms",
+          "ASP.NET Web Forms",
+          "WCF klijent"
+        ],
+        "correct": 2,
+        "why": "WPF i WinForms rade na Windows-u, WCF klijent postoji kao paket; Web Forms se mora prepisati."
+      },
+      {
+        "text": "Biblioteka treba da radi i u staroj (`net48`) i u novoj (`net10.0`) aplikaciji tokom prelaska. Šta je rešenje?",
+        "code": null,
+        "options": [
+          "Dve kopije koda",
+          "Više ciljnih okvira (`<TargetFrameworks>`) ili `netstandard2.0`",
+          "Prebaciti je tek posle aplikacije",
+          "`BinaryFormatter` za deljenje"
+        ],
+        "correct": 1,
+        "why": "Isti kod se gradi za oba okvira, a razlike se rešavaju sa `#if NET48`."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Microsoft Learn: Overview of porting from .NET Framework to .NET",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/porting/"
+      },
+      {
+        "title": "Microsoft Learn: GitHub Copilot app modernization",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/porting/github-copilot-app-modernization/overview"
+      },
+      {
+        "title": "Microsoft Learn: Incremental ASP.NET to ASP.NET Core migration",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/migration/inc/overview"
+      },
+      {
+        "title": "Microsoft Learn: .NET Framework technologies unavailable on .NET",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/porting/net-framework-tech-unavailable"
+      },
+      {
+        "title": "Microsoft Learn: BinaryFormatter removal in .NET 9",
+        "url": "https://learn.microsoft.com/en-us/dotnet/core/compatibility/serialization/9.0/binaryformatter-removal"
+      },
+      {
+        "title": ".NET Framework Support Policy",
+        "url": "https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-framework"
+      },
+      {
+        "title": "CoreWCF Support Policy",
+        "url": "https://dotnet.microsoft.com/en-us/platform/support/policy/corewcf"
+      },
+      {
+        "title": "GitHub: dotnet/systemweb-adapters",
+        "url": "https://github.com/dotnet/systemweb-adapters"
+      },
+      {
+        "title": "Martin Fowler: Strangler Fig Application",
+        "url": "https://martinfowler.com/bliki/StranglerFigApplication.html"
+      }
+    ]
   }
 ]

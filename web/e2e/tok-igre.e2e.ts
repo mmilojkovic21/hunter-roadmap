@@ -86,7 +86,7 @@ test.describe.serial("tok igre", () => {
     await page.goto("/map?r=0");
     await expect(page.locator(".chapter-card.fx-glow")).toHaveCount(region0.levels.flatMap((l: { chapters: unknown[] }) => l.chapters).length - 1);
 
-    // Status: 9 od 80 poglavlja = 11% = rang D, pa se romb okrene.
+    // Status: 9 od 86 poglavlja = 10% (zaokruženo naniže) = rang D, pa se romb okrene.
     await page.goto("/");
     await expect(page.locator(".rank.fx-rank-up")).toBeVisible();
     await expect(page.getByLabel("Rang D")).toBeVisible();

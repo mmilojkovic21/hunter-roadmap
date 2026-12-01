@@ -40,8 +40,8 @@ public class PackTests
     {
         var r = PackReader.FromDirectory(Path.Combine(RepoPacks(), "fullstack-dotnet"));
         Assert.True(r.Success, string.Join("\n", r.Errors));
-        Assert.Equal(80, r.Pack!.Chapters.Count);
-        Assert.Equal(10, r.Pack.Pack.Regions.Count);
+        Assert.Equal(86, r.Pack!.Chapters.Count);
+        Assert.Equal(11, r.Pack.Pack.Regions.Count);
     }
 
     [Fact]

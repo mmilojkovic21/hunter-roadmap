@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pravi manifest.json: redosled regiona i svih 80 poglavlja (49 iz vodiča + 31 dodato)."""
+"""Pravi manifest.json: redosled regiona i svih 89 poglavlja (49 iz vodiča + 40 dodatih)."""
 import json
 import sys
 from pathlib import Path
@@ -32,6 +32,8 @@ regions = [
     ("C", "Dodatak C · Cloud i infrastruktura", "VIT", [("SREDNJI NIVO", ["C1", "C2", "C3", "C4"]), ("NAPREDNI NIVO", ["C5", "C6", "C7", "C8"])]),
     ("AI", "Dodatak AI · AI u razvoju i u proizvodu", "INT", [("TEMELJI", ["AI1", "AI2"]), ("NAPREDNI NIVO", ["AI3", "AI4", "AI5"])]),
     ("PRO", "Dodatak PRO · Veštine koje dele juniora od mediora", "PER", [("KVALITET", ["P1", "P2", "P3", "P4"]), ("FRONTEND+", ["P5", "P6", "P7"]), ("TIM I KARIJERA", ["P8", "P9"])]),
+    # Dodaci B i F (dec. 2026): ono što .NET oglasi često traže, a vodič ne pokriva.
+    ("B", "Dodatak B · Backend u .NET firmama", "STR", [("SQL SERVER", ["B1", "B2", "B3"]), ("ARHITEKTURA I KVALITET", ["B4", "B5", "B6"])]),
 ]
 
 manifest, order, used = {"xp": {"lesson": 50, "deeper": 30, "lab": 100, "test": 80, "boss": 500}, "passPct": 70, "bossPassPct": 80, "regions": []}, 0, set()
@@ -52,6 +54,6 @@ for code, title, stat, levels in regions:
 
 missing = set(added) - used
 assert not missing, f"poglavlja van manifesta: {missing}"
-assert order == 80, order
+assert order == 86, order
 (out / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
 print(f"manifest: {len(regions)} regiona, {order} poglavlja ({len(used)} dodatih)")

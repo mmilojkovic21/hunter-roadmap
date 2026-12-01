@@ -4,7 +4,7 @@
 
 Lokalna aplikacija za učenje kao RPG sistem napretka: rangovi E→S, nivoi i XP, niz dana, mapa veština, dnevni i kazneni zadatak i boss test po regionu. Izgled „sistem prozora” je inspirisan žanrom progression fantasy animea; dizajn i elementi su originalni.
 
-Univerzalna je: sadržaj dolazi iz **paketa** (otvoren JSON format `hunter-pack/1`), pa ista aplikacija radi za Full Stack, cybersecurity, nemački ili filozofiju. Uz nju ide paket za pripremu intervjua za full stack .NET: 80 poglavlja, 400 pitanja i 348 kartica sa intervjua, provereno prema zvaničnoj dokumentaciji (Microsoft Learn, MDN, react.dev, PostgreSQL, OWASP).
+Univerzalna je: sadržaj dolazi iz **paketa** (otvoren JSON format `hunter-pack/1`), pa ista aplikacija radi za Full Stack, cybersecurity, nemački ili filozofiju. Uz nju ide paket za pripremu intervjua za full stack .NET: 86 poglavlja, 430 pitanja i 377 kartica sa intervjua, provereno prema zvaničnoj dokumentaciji (Microsoft Learn, MDN, react.dev, PostgreSQL, SQL Server, OWASP).
 
 | Status | Mapa veština |
 |---|---|

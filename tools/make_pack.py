@@ -31,12 +31,12 @@ pack = {
     "id": "fullstack-dotnet",
     "title": "Full Stack .NET inženjer",
     # Svih 49 poglavlja vodiča ima punu lekciju u aplikaciji (od paketa 1.2.19).
-    "description": "Od nule do posla: .NET, React, DevOps, cloud, AI i priprema za intervju. "
-                   "49 poglavlja vodiča i 31 poglavlje dodataka, svako sa lekcijom, vežbom, testom, "
+    "description": "Od nule do posla: .NET, React, DevOps, cloud, AI, SQL Server i priprema za intervju. "
+                   "49 poglavlja vodiča i 37 poglavlja dodataka, svako sa lekcijom, vežbom, testom, "
                    "pitanjima sa intervjua i izvorima.",
     "language": "sr-Latn",
     # Nova verzija: API pri startu ponovo uvozi paket samo kad se verzija promeni (PackImporter.SeedFromFolderAsync).
-    "version": "1.2.21",
+    "version": "1.2.22",
     "author": "Miljan",
     "passPct": manifest["passPct"],
     "xp": manifest["xp"],
