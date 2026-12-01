@@ -50,6 +50,8 @@ export function BossPage() {
       {!boss && (
         <section className="boss-gate" aria-labelledby="gate-h">
           <i className="boss-alarm" aria-hidden="true" />
+          <i className="boss-band t" aria-hidden="true" />
+          <i className="boss-band b" aria-hidden="true" />
           <span className="boss-warn">[ UPOZORENJE ] BOSS GATE</span>
           <h1 id="gate-h" className="boss-name">{region.title}</h1>
           <div className="boss-hp" aria-hidden="true"><span /></div>
@@ -79,7 +81,7 @@ export function BossPage() {
             <RegionCleared title={boss.regionTitle}
               rewards={[`+${result.xp.xpAwarded} XP`, `Region ${boss.regionCode} ✓`, ...(result.xp.levelUp ? [`Nivo ${result.xp.level.level}`] : [])]} />
           )}
-          {result?.xp.levelUp && <LevelUp level={result.xp.level.level} />}
+          {result?.xp.levelUp && <LevelUp level={result.xp.level.level} percent={result.xp.level.percent} />}
           {result && (
             <section className={`sys${result.grade.passed ? "" : " boss-lost"}`} role="status" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <span className="kicker">[ sistem ] {result.grade.passed ? "dungeon cleared · boss poražen" : "boss je preživeo"}</span>

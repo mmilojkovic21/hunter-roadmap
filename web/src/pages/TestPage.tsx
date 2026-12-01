@@ -77,7 +77,7 @@ export function TestPage() {
           </div>
         </section>
       )}
-      {result?.xp.levelUp && <LevelUp level={result.xp.level.level} />}
+      {result?.xp.levelUp && <LevelUp level={result.xp.level.level} percent={result.xp.level.percent} />}
       {result?.xp.questCompleted && <QuestCompletedNotice />}
 
       {c.test.map((question, qi) => (

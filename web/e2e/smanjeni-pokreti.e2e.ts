@@ -21,6 +21,7 @@ test.describe.serial("smanjeni pokreti", () => {
       await page.goto("/boss/0");
       await expect(page.getByText("[ UPOZORENJE ] BOSS GATE")).toBeVisible();
       await expect(page.locator(".boss-alarm")).toBeHidden();
+      await expect(page.locator(".boss-band").first()).toBeHidden();
     } finally {
       await setReduceMotion(request, false);
     }

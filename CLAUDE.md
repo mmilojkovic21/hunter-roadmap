@@ -342,3 +342,10 @@ Sve u `styles.css` („Animacije sistema 2”), samo CSS, smanjeni pokreti = fad
   (E2E traži statuse stranica po tekstu). Koriste ih arena (level up, zadatak, raspuštena senka), senke, inventar.
 - Arena: odgovor se otvara okretom (`fx-flip-in`). Senke: dim i silueta na novoj senci. Inventar: nov predmet (`useNewSince("hunter.items")`).
   Status: novo završen zadatak dana dobija žig i segment trake (`useNewSince("hunter.quest.<paket>")`). Simulacija: prsten tajmera, poslednji minut crveno.
+- Unapređene postojeće animacije (artifact „Unapređene animacije”), isti okidači: level up (segmenti, bljesak, ostatak XP-a
+  preko `LevelUp percent`, zraci, prsten, razdvojene boje), +XP (luk, odbrojavanje `useCountUp`, varnice, talas), kapija
+  (šav, drhtaj, prsten se iscrta, zamućenje stranice nestaje), rang (`useRankChanged` vraća prethodni rang: komadi starog slova,
+  dva okreta, boja ranga `data-rank`), kartica mape (svetlo obiđe ivicu, `@property --fx-ang`), plamen (`Fx.Flame`, `flameTier`:
+  idle/1/7/30), boss (trake, vinjeta umesto bljeska, HP u segmentima, otkucaji), region očišćen (stubovi, prašina, slovo po slovo,
+  karte), poruka sistema (uglovi, skener, kucanje sa `--n`), kazna (rotaciono svetlo, „cepanje” prozora, ivica koja teče).
+  Pazi: `.rank-letter` (ne `.rank span`), jer su komadi i zraci takođe span-ovi u rotiranom rombu.

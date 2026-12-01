@@ -99,7 +99,7 @@ export function ChapterPage() {
           <span className="kicker">[ sistem ] +{reward.xp.xpAwarded} XP</span>
         </div>
       )}
-      {reward?.xp.levelUp && <LevelUp key={reward.n} level={reward.xp.level.level} />}
+      {reward?.xp.levelUp && <LevelUp key={reward.n} level={reward.xp.level.level} percent={reward.xp.level.percent} />}
       {reward?.xp.questCompleted && <QuestCompletedNotice />}
       {complete.isError && <ErrorBox error={complete.error} />}
 

@@ -1,24 +1,50 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { countUpAt } from "../lib/countUp";
 
 // Animacije sistema (faza 2, stavka 8). Izgled i keyframes su u styles.css („Animacije sistema”).
 // Okidač je uvek podatak sa API-ja (levelUp, firstClear, promenjen rang, novo očišćeno poglavlje),
 // a ovde se samo odlučuje da li se animacija prikazuje. Ništa od ovoga ne blokira klikove.
 
-/** LEVEL UP: traka se dopuni i zasvetli, natpis iskoči. Prikazuje se kad XpResult.levelUp. */
-export function LevelUp({ level }: { level: number }) {
+/** Zraci/varnice: niz praznih <i> sa indeksom (--i) za CSS koji ih raspoređuje u krug. */
+const rays = (n: number) => Array.from({ length: n }, (_, i) => <i key={i} style={{ "--i": i } as CSSProperties} />);
+
+/**
+ * LEVEL UP: segmentna traka se dopuni, bljesne, pa se isprazni na ostatak XP-a u novom nivou (`percent`);
+ * prsten i zraci iz trake, natpis sa razdvojenim bojama koje se spoje, novi broj nivoa se utisne.
+ * Prikazuje se kad XpResult.levelUp.
+ */
+export function LevelUp({ level, percent = 0 }: { level: number; percent?: number }) {
   return (
     <section className="levelup" role="status">
-      <div className="levelup-bar" aria-hidden="true"><span /></div>
-      <strong className="levelup-title">LEVEL UP</strong>
-      <span className="levelup-label">Nivo {level - 1} → {level}</span>
+      <div className="levelup-bar" aria-hidden="true" style={{ "--rest": Math.max(0.02, percent / 100) } as CSSProperties}>
+        <span /><i className="levelup-flash" />
+      </div>
+      <span className="levelup-burst" aria-hidden="true">{rays(12)}</span>
+      <i className="levelup-ring" aria-hidden="true" />
+      <strong className="levelup-title" data-text="LEVEL UP">LEVEL UP</strong>
+      <span className="levelup-label">Nivo {level - 1} → <b className="levelup-new">{level}</b></span>
     </section>
   );
 }
 
-/** „+50 XP” isplovi iznad dugmeta koraka. `key` roditelja ponovo pokreće animaciju za svaki novi korak. */
+/**
+ * „+50 XP” isplovi iznad dugmeta koraka u luku i odbroji se od nule; varnice padaju, dugme pusti talas.
+ * `key` roditelja ponovo pokreće animaciju za svaki novi korak.
+ */
 export function XpFloat({ xp }: { xp: number }) {
-  return <span className="fx-float" aria-hidden="true">+{xp} XP</span>;
+  const shown = useCountUp(xp, 0, 80);
+  return (
+    <>
+      <i className="fx-xp-ring" aria-hidden="true" />
+      <span className="fx-sparks" aria-hidden="true">
+        {Array.from({ length: 8 }, (_, i) => {
+          const a = (i / 8) * Math.PI * 2;
+          return <i key={i} style={{ "--i": i, "--sx": `${Math.round(Math.cos(a) * 34)}px`, "--sy": `${Math.round(Math.sin(a) * 22 + 14)}px` } as CSSProperties} />;
+        })}
+      </span>
+      <span className="fx-float" aria-hidden="true">+{shown} XP</span>
+    </>
+  );
 }
 
 /** Trajanje kapije u ms: kašnjenje 0,2 s + otvaranje 1,1 s (styles.css, .gate-l) + mala rezerva. */
@@ -37,9 +63,13 @@ export function DungeonGate({ label }: { label: string }) {
   if (!open) return null;
   return (
     <div className="gate" aria-hidden="true">
-      <div className="gate-ring" />
       <div className="gate-half gate-l" />
       <div className="gate-half gate-r" />
+      <i className="gate-seam" />
+      <svg className="gate-ring" viewBox="0 0 170 170">
+        <circle className="gate-ring-draw" cx="85" cy="85" r="60" />
+        <circle className="gate-runes" cx="85" cy="85" r="70" />
+      </svg>
       <span className="gate-label">{label}</span>
     </div>
   );
@@ -49,8 +79,19 @@ export function DungeonGate({ label }: { label: string }) {
 export function RegionCleared({ title, rewards }: { title: string; rewards: string[] }) {
   return (
     <section className="cleared" role="status">
-      <i className="cleared-sweep" aria-hidden="true" />
-      <strong className="cleared-title">DUNGEON CLEARED</strong>
+      <i className="cleared-pillar l" aria-hidden="true" />
+      <i className="cleared-pillar r" aria-hidden="true" />
+      <span className="cleared-dust" aria-hidden="true">
+        {Array.from({ length: 14 }, (_, i) => (
+          <i key={i} style={{ "--x": `${(i * 37 + 11) % 92 + 4}%`, "--dx": `${((i * 23) % 30) - 15}px`, "--d": `${0.3 + ((i * 7) % 10) / 14}s` } as CSSProperties} />
+        ))}
+      </span>
+      {/* Slovo po slovo (CSS kašnjenje po --i); ceo natpis ostaje jedan tekst za čitač ekrana. */}
+      <strong className="cleared-title">
+        <span className="sr-only">DUNGEON CLEARED</span>
+        {[..."DUNGEON CLEARED"].map((c, i) => <span key={i} aria-hidden="true" style={{ "--i": i } as CSSProperties}>{c}</span>)}
+      </strong>
+      <i className="cleared-line" aria-hidden="true" />
       <span className="cleared-sub">{title} je očišćen. Boss je poražen.</span>
       <div className="row" style={{ justifyContent: "center", gap: 8 }}>
         {rewards.map((r) => <span key={r} className="cleared-chip">{r}</span>)}
@@ -81,11 +122,11 @@ function write(key: string, value: unknown) {
 }
 
 /**
- * Da li se rang promenio od poslednjeg prikaza statusa. Prvi prikaz ikad nema animacije.
+ * Prethodni rang ako se rang promenio od poslednjeg prikaza statusa (za razbijanje starog slova), inače null. Prvi prikaz ikad nema animacije.
  * Ref čuva da se upis izvrši jednom i kad StrictMode u razvoju dvaput pokrene efekat.
  */
-export function useRankChanged(packId: string, rank: string): boolean {
-  const [changed, setChanged] = useState(false);
+export function useRankChanged(packId: string, rank: string): string | null {
+  const [changed, setChanged] = useState<string | null>(null);
   const handled = useRef<string | null>(null);
   useEffect(() => {
     const key = `hunter.rank.${packId}`;
@@ -93,7 +134,7 @@ export function useRankChanged(packId: string, rank: string): boolean {
     handled.current = key + rank;
     const prev = read<string>(key);
     write(key, rank);
-    setChanged(prev !== null && prev !== rank);
+    setChanged(prev !== null && prev !== rank ? prev : null);
   }, [packId, rank]);
   return changed;
 }
@@ -183,4 +224,32 @@ export function useSeenNumbers<T extends object>(key: string, current: T): T | n
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, signature]);
   return seen;
+}
+
+// ---------- plamen niza ----------
+
+/** Snaga plamena po nizu: hladan bez XP-a danas, pa sve jači sa 7 i 30 dana. */
+export function flameTier(streak: number, todayXp: number): "off" | "idle" | "t1" | "t7" | "t30" {
+  if (streak <= 0) return "off";
+  if (todayXp <= 0) return "idle";
+  return streak >= 30 ? "t30" : streak >= 7 ? "t7" : "t1";
+}
+
+/** Plamen niza: tri sloja sa različitim ritmom, sjaj i žar čiji broj raste sa nizom. Samo dekor. */
+export function Flame({ streak, todayXp }: { streak: number; todayXp: number }) {
+  const tier = flameTier(streak, todayXp);
+  const embers = tier === "t30" ? 7 : tier === "t7" ? 5 : tier === "t1" ? 3 : 0;
+  return (
+    <span className="flame" data-tier={tier} aria-hidden="true">
+      <i className="flame-glow" />
+      <svg viewBox="0 0 24 24">
+        <path className="flame-p1" d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-7 0 2 1 3 2 3 0-3-1-5 1-8z" />
+        <path className="flame-p2" d="M12 8c.6 2.5 3.6 4 3.6 7.4a3.6 3.6 0 0 1-7.2 0c0-1.8 1.2-3 1.8-4.2 0 1.2.6 1.8 1.2 1.8 0-1.8-.6-3 .6-5z" />
+        <path className="flame-p3" d="M12 13c.3 1.3 1.8 2 1.8 3.7a1.8 1.8 0 0 1-3.6 0c0-.9.6-1.5.9-2.1 0 .6.3.9.6.9 0-.9-.3-1.5.3-2.5z" />
+      </svg>
+      {Array.from({ length: embers }, (_, i) => (
+        <i key={i} className="ember" style={{ "--x": `${((i * 9) % 16) - 8}px`, "--ex": `${((i * 13) % 20) - 10}px`, "--t": `${1.1 + (i % 3) * 0.3}s`, "--d": `${(i * 0.37) % 1.6}s` } as CSSProperties} />
+      ))}
+    </span>
+  );
 }

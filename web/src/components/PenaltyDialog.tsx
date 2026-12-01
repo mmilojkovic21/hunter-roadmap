@@ -40,6 +40,9 @@ export function PenaltyDialog({ tasks, onClose }: { tasks: DailyQuestTaskView[];
   return (
     <dialog ref={ref} className="penalty-dialog" aria-labelledby="pen-dialog-title"
       onCancel={(e) => { e.preventDefault(); if (finished) done(); else onClose(); }}>
+      {/* Rotaciono crveno svetlo iza prozora i isprekidana ivica koja teče: samo dekor. */}
+      <i className="penalty-beacon" aria-hidden="true" />
+      <i className="penalty-dash" aria-hidden="true" />
       <Window title="Kazneni zadatak" className="win-red">
         {/* Naslov dijaloga za čitače ekrana (Window već ima h2; ovaj id imenuje <dialog>). */}
         <span id="pen-dialog-title" className="sr-only">Kazneni zadatak</span>

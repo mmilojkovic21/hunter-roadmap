@@ -1,10 +1,10 @@
 import { Link } from "react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type DailyQuestTaskView, type StatusView } from "../api";
 import { ErrorBox, Loading, STATUS_LABEL } from "../components/common";
 import { Icon } from "../components/Icon";
-import { useCountUp, useNewSince, useRankChanged, useSeenNumbers } from "../components/Fx";
+import { Flame, useCountUp, useNewSince, useRankChanged, useSeenNumbers } from "../components/Fx";
 import { Window } from "../components/Window";
 import { PenaltyDialog } from "../components/PenaltyDialog";
 import { InlineText } from "../components/InlineText";
@@ -27,11 +27,26 @@ function useTimeToMidnight() {
 
 /** Romb ranga (zadržan u Sistemu 2.0); okrene se i pusti talas svetla samo kad se rang promeni od poslednjeg prikaza statusa. */
 function RankBadge({ packId, rank }: { packId: string; rank: string }) {
-  const changed = useRankChanged(packId, rank);
+  // Prethodni rang (ili null): staro slovo se razbije u četiri komada, romb se okrene i zasvetli bojom ranga.
+  const previous = useRankChanged(packId, rank);
+  const changed = previous !== null;
   return (
-    <div className={`rank${changed ? " fx-rank-up" : ""}`} role="img" aria-label={`Rang ${rank}`}>
-      <span aria-hidden="true">{rank}</span>
-      {changed && <i className="rank-wave" aria-hidden="true" />}
+    <div className={`rank${changed ? " fx-rank-up" : ""}`} data-rank={rank} role="img" aria-label={`Rang ${rank}`}>
+      {changed && (
+        <span className="rank-shards" aria-hidden="true">
+          {[0, 1, 2, 3].map((i) => <span key={i}>{previous}</span>)}
+        </span>
+      )}
+      <span className="rank-letter" aria-hidden="true">{rank}</span>
+      {changed && (
+        <>
+          <i className="rank-wave" aria-hidden="true" />
+          <i className="rank-wave w2" aria-hidden="true" />
+          <span className="rank-rays" aria-hidden="true">
+            {Array.from({ length: 8 }, (_, i) => <i key={i} style={{ "--i": i } as CSSProperties} />)}
+          </span>
+        </>
+      )}
     </div>
   );
 }
@@ -114,10 +129,7 @@ function StatusWindow({ s }: { s: StatusView }) {
               <dt className="win-label">Niz</dt>
               <dd className="status-streak">
                 {/* Plamen treperi dok je niz živ; dok danas nema XP-a mirniji je i bleđi, bez varnica. */}
-                <span className={`flame${s.streak > 0 ? (s.todayXp > 0 ? " live" : " idle") : ""}`} aria-hidden="true">
-                  <Icon name="flame" size={18} />
-                  {s.streak > 0 && s.todayXp > 0 && <><i className="ember e1" /><i className="ember e2" /></>}
-                </span>
+                <Flame streak={s.streak} todayXp={s.todayXp} />
                 {s.streak} {s.streak === 1 ? "dan" : "dana"} · danas +{s.todayXp} XP
               </dd>
             </dl>

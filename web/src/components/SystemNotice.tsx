@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 /**
  * Poruka sistema: prozor se otvara od tanke linije, pa ulazi tekst (animacija u styles.css, `.notice`;
@@ -9,7 +9,13 @@ import type { ReactNode } from "react";
 export function SystemNotice({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <section className="notice" role="status">
-      <span className="notice-title">{title}</span>
+      {/* Uglovi „zaključaju” prozor kad se otvori, skener prođe kroz njega, naslov se kuca (--n = broj znakova). */}
+      <i className="notice-corner c1" aria-hidden="true" />
+      <i className="notice-corner c2" aria-hidden="true" />
+      <i className="notice-corner c3" aria-hidden="true" />
+      <i className="notice-corner c4" aria-hidden="true" />
+      <i className="notice-scan" aria-hidden="true" />
+      <span className="notice-title" style={{ "--n": title.length } as CSSProperties}>{title}</span>
       {children && <span className="notice-text">{children}</span>}
     </section>
   );
