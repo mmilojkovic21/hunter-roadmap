@@ -4,7 +4,7 @@
 
 A self-hosted learning app that turns studying into an RPG-style progression system: ranks E→S, levels and XP, daily streaks, a skill map, daily and penalty quests, and boss tests per region. Its game-window look takes inspiration from the "system window" style of progression-fantasy anime. All UI and design assets are original.
 
-The app is **content-agnostic**. Everything you learn comes from a **content pack** (an open JSON format, `hunter-pack/1`), so the same app works for full stack development, cybersecurity, German, or philosophy. The bundled pack is a full stack .NET interview-preparation course: 86 chapters, 430 test questions and 377 interview flashcards, written in Serbian and checked against official documentation (Microsoft Learn, MDN, react.dev, PostgreSQL and SQL Server docs, OWASP).
+The app is **content-agnostic**. Everything you learn comes from a **content pack** (an open JSON format, `hunter-pack/1`), so the same app works for full stack development, cybersecurity, German, or philosophy. The bundled pack is a full stack .NET interview-preparation course: 89 chapters, 445 test questions and 392 interview flashcards, written in Serbian and checked against official documentation (Microsoft Learn, MDN, react.dev, PostgreSQL and SQL Server docs, OWASP).
 
 > The UI and the bundled course are in Serbian (Latin script), because the app is built for my own interview preparation. The code, API and data format are in English.
 

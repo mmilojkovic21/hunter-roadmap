@@ -2,9 +2,9 @@
   "format": "hunter-pack/1",
   "id": "fullstack-dotnet",
   "title": "Full Stack .NET inženjer",
-  "description": "Od nule do posla: .NET, React, DevOps, cloud, AI, SQL Server i priprema za intervju. 49 poglavlja vodiča i 37 poglavlja dodataka, svako sa lekcijom, vežbom, testom, pitanjima sa intervjua i izvorima.",
+  "description": "Od nule do posla: .NET, React, DevOps, cloud, AI, SQL Server, Angular, Blazor i priprema za intervju. 49 poglavlja vodiča i 40 poglavlja dodataka, svako sa lekcijom, vežbom, testom, pitanjima sa intervjua i izvorima.",
   "language": "sr-Latn",
-  "version": "1.2.22",
+  "version": "1.2.23",
   "author": "Miljan",
   "passPct": 70,
   "xp": {
@@ -336,6 +336,26 @@
             "B4",
             "B5",
             "B6"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "F",
+      "title": "Dodatak F · Frontend u .NET firmama",
+      "stat": "AGI",
+      "levels": [
+        {
+          "name": "ANGULAR",
+          "chapters": [
+            "F1",
+            "F2"
+          ]
+        },
+        {
+          "name": "BLAZOR",
+          "chapters": [
+            "F3"
           ]
         }
       ]

@@ -34,6 +34,7 @@ regions = [
     ("PRO", "Dodatak PRO · Veštine koje dele juniora od mediora", "PER", [("KVALITET", ["P1", "P2", "P3", "P4"]), ("FRONTEND+", ["P5", "P6", "P7"]), ("TIM I KARIJERA", ["P8", "P9"])]),
     # Dodaci B i F (dec. 2026): ono što .NET oglasi često traže, a vodič ne pokriva.
     ("B", "Dodatak B · Backend u .NET firmama", "STR", [("SQL SERVER", ["B1", "B2", "B3"]), ("ARHITEKTURA I KVALITET", ["B4", "B5", "B6"])]),
+    ("F", "Dodatak F · Frontend u .NET firmama", "AGI", [("ANGULAR", ["F1", "F2"]), ("BLAZOR", ["F3"])]),
 ]
 
 manifest, order, used = {"xp": {"lesson": 50, "deeper": 30, "lab": 100, "test": 80, "boss": 500}, "passPct": 70, "bossPassPct": 80, "regions": []}, 0, set()
@@ -54,6 +55,6 @@ for code, title, stat, levels in regions:
 
 missing = set(added) - used
 assert not missing, f"poglavlja van manifesta: {missing}"
-assert order == 86, order
+assert order == 89, order
 (out / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
 print(f"manifest: {len(regions)} regiona, {order} poglavlja ({len(used)} dodatih)")

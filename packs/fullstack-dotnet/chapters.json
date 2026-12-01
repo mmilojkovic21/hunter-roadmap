@@ -11169,5 +11169,424 @@
         "url": "https://martinfowler.com/bliki/StranglerFigApplication.html"
       }
     ]
+  },
+  {
+    "id": "F1",
+    "title": "Angular osnove",
+    "subtitle": "CLI, komponente, šabloni, @if/@for, signali, input/output, DI, rutiranje; poređenje sa React-om",
+    "minutes": 60,
+    "externalRef": null,
+    "intro": "U oglasima za .NET full stack pozicije frontend je otprilike podjednako React i **Angular**, a u velikim firmama (banke, osiguranja, outsourcing za Nemačku i Skandinaviju) Angular je često prvi izbor. Razlog: Angular je ceo okvir sa jasnim pravilima (rutiranje, HTTP, forme, DI, testovi), pa veliki timovi pišu sličan kod, a programeru iz C#-a su poznati klase, TypeScript, dekoratori i dependency injection. Ovo poglavlje uči Angular preko onoga što već znaš iz React-a (vodič, Deo III). Sav kod je pokrenut na **Angular 22.3** (aktuelna verzija).",
+    "lessonMarkdown": "### Projekat\n\n```bash\nnpx @angular/cli@22 new zalihe        # pita za stil i SSR; --defaults prihvata podrazumevano\ncd zalihe && npx ng serve             # razvojni server na http://localhost:4200\nnpx ng generate component proizvod-kartica   # skraćeno: ng g c proizvod-kartica\nnpx ng build                          # produkcija u dist/\nnpx ng test                           # Vitest\n```\n\nŠta nov projekat donosi u verziji 22 (provereno na generisanom projektu):\n- **nema `zone.js`**: Angular je „zoneless” podrazumevano od verzije 21;\n- komponente su **samostalne** (standalone), bez `NgModule`-a i bez `standalone: true`;\n- testovi rade na **Vitest**-u sa jsdom-om (Karma više nije podrazumevana);\n- TypeScript 6.0, strogi režim.\n\n### Komponenta\n\n```typescript\nimport { Component, input, output } from '@angular/core';\nimport { Proizvod } from './proizvod';\n\n@Component({\n  selector: 'app-proizvod-kartica',\n  template: `\n    <article [class.nema]=\"proizvod().kolicina === 0\">\n      <h3>{{ proizvod().naziv }} <small>{{ proizvod().sifra }}</small></h3>\n      <p>Na stanju: {{ proizvod().kolicina }}</p>\n      <button type=\"button\" (click)=\"prodaj.emit(proizvod().id)\" [disabled]=\"proizvod().kolicina === 0\">Prodaj</button>\n    </article>`,\n})\nexport class ProizvodKartica {\n  readonly proizvod = input.required<Proizvod>();   // kao props u React-u, ali signal: čita se sa ()\n  readonly prodaj = output<number>();               // događaj ka roditelju, kao callback prop onProdaj\n}\n```\n\nUpotreba: `<app-proizvod-kartica [proizvod]=\"p\" (prodaj)=\"prodato.set($event)\" />`.\n\n### Sintaksa šablona\n\n| Angular | Značenje | React |\n|---|---|---|\n| `{{ izraz }}` | tekst | `{izraz}` |\n| `[disabled]=\"uslov\"` | vezivanje svojstva | `disabled={uslov}` |\n| `(click)=\"metoda()\"` | događaj | `onClick={metoda}` |\n| `[class.nema]=\"uslov\"` | klasa po uslovu | `className={uslov ? 'nema' : ''}` |\n| `@if (x) { … } @else { … }` | uslov | `{x ? … : …}` |\n| `@for (p of lista; track p.id) { … } @empty { … }` | lista | `lista.map(p => <… key={p.id}>)` |\n| `@switch (x) { @case (1) { … } }` | grananje | `switch` u funkciji |\n| `#ime` na elementu | referenca u šablonu | `useRef` |\n\n`track` u `@for` je obavezan i ima istu ulogu kao `key` u React-u (vodič pogl. 23): po njemu Angular zna koji element je isti posle promene liste. Stari `*ngIf` i `*ngFor` i dalje rade, pa ćeš ih viđati u postojećem kodu, ali nov kod koristi `@if` i `@for`.\n\n### Signali: stanje\n\n```typescript\nimport { Component, computed, signal } from '@angular/core';\n\nexport class ProizvodiStrana {\n  readonly samoNaStanju = signal(false);                       // kao useState\n  readonly proizvodi = signal<Proizvod[]>([]);\n  readonly prikazani = computed(() =>                          // kao useMemo, ali zavisnosti se prate same\n    this.samoNaStanju() ? this.proizvodi().filter(p => p.kolicina > 0) : this.proizvodi());\n\n  prebaci() { this.samoNaStanju.update(v => !v); }             // set(x) ili update(fn)\n}\n```\n\nSignal je vrednost koja zna ko je čita. Kad se promeni, Angular osvežava samo šablone i `computed` vrednosti koje ga koriste. Za razliku od React-a, komponenta se **ne izvršava ponovo** pri promeni (konstruktor i polja se prave jednom), pa nema stale closure problema ni niza zavisnosti kao u `useEffect`/`useMemo` (vodič pogl. 24 i 46).\n\n### Servisi i dependency injection\n\n```typescript\n@Injectable({ providedIn: 'root' })          // jedan primerak za celu aplikaciju (singleton)\nexport class ProizvodiApi {\n  private readonly http = inject(HttpClient);\n  pretraga(q: string) { return this.http.get<Proizvod[]>('/api/proizvodi', { params: { q } }); }\n}\n\nexport class Pretraga {\n  private readonly api = inject(ProizvodiApi);   // isti princip kao konstruktor u ASP.NET Core-u (vodič pogl. 9)\n}\n```\n\nAngular ima pravi DI kontejner kao ASP.NET Core: servis se registruje (`providedIn: 'root'` ili `providers: [...]`), a komponenta ga traži preko `inject()` ili konstruktora. React nema DI; najbliže su Context i custom hookovi (vodič pogl. 25).\n\n### Rutiranje\n\n```typescript\n// app.routes.ts\nexport const routes: Routes = [\n  { path: '', loadComponent: () => import('./proizvodi-strana').then(m => m.ProizvodiStrana) },\n  { path: 'novi', canActivate: [prijavljenGuard], loadComponent: () => import('./novi-proizvod').then(m => m.NoviProizvod) },\n  { path: 'prijava', loadComponent: () => import('./prijava').then(m => m.Prijava) },\n  { path: '**', redirectTo: '' },\n];\n\n// guard je obična funkcija\nexport const prijavljenGuard: CanActivateFn = () =>\n  inject(Sesija).token() ? true : inject(Router).parseUrl('/prijava');\n\n// app.config.ts\nexport const appConfig: ApplicationConfig = {\n  providers: [provideRouter(routes, withComponentInputBinding()), provideHttpClient(withInterceptors([authInterceptor]))],\n};\n```\n\n`loadComponent` pravi lenji deo kao `React.lazy` (vodič pogl. 28): u build-u lab-a je svaka stranica dobila svoj fajl. `withComponentInputBinding()` prosleđuje parametre rute (`/proizvodi/:id`) direktno u `input()` komponente. U šablonu: `<a routerLink=\"/novi\">` i `<router-outlet />`.",
+    "deeperMarkdown": "**Angular i React: kako odgovoriti na „koji je bolji”.**\n\n| | Angular | React |\n|---|---|---|\n| Šta je | ceo okvir (rutiranje, HTTP, forme, DI, testovi, CLI) | biblioteka za UI; ostalo biraš (React Router, TanStack Query…) |\n| Šabloni | HTML sa Angular sintaksom, odvojen od klase | JSX, JavaScript i markup zajedno |\n| Stanje i osvežavanje | signali; osvežava se tačno ono što zavisi od promene | ponovno izvršavanje komponente i poređenje virtuelnog DOM-a |\n| DI | ugrađen, hijerarhijski | nema; Context i hookovi |\n| Konzistentnost u velikom timu | visoka (okvir propisuje strukturu) | zavisi od dogovora tima |\n| Krivulja učenja | strmija (više pojmova) | blaža na početku |\n\nDobar odgovor ne bira stranu: Angular je jak za velike poslovne aplikacije i timove koji žele jedan propisan način, React za fleksibilnost i veliki ekosistem. Za .NET programera Angular je blizak po načinu razmišljanja (klase, DI, TypeScript, jasni slojevi).\n\n**Životni ciklus.** `constructor` (samo DI i polja), `ngOnInit` (prvi put kad su ulazi postavljeni; za starije `@Input()`), `ngOnDestroy` (čišćenje; danas češće `inject(DestroyRef).onDestroy(...)` ili `takeUntilDestroyed()`). Sa signalima i `computed` većina logike iz `ngOnChanges` više nije potrebna.\n\n**Change detection danas.** Ranije je `zone.js` presretao svaki događaj, tajmer i HTTP odgovor i posle toga proveravao celo stablo komponenti. Od verzije 21 Angular je podrazumevano bez zone: osvežavanje pokreću signali, događaji u šablonu, `async` pipe i `markForCheck()`. Od verzije 22 je i strategija **OnPush podrazumevana** za komponente (stara „proveri uvek” se sada zove `ChangeDetectionStrategy.Eager`, a ime `Default` je zastarelo). Posledica za stari kod: ako komponenta menja obično polje iz `setTimeout`-a ili iz pretplate bez signala, ekran se neće osvežiti. Lek je signal umesto običnog polja.\n\n**Projekcija sadržaja.** `<ng-content />` u šablonu je mesto za sadržaj koji roditelj stavi između tagova, isto što i `children` u React-u. Imenovani slotovi: `<ng-content select=\"[naslov]\" />`.\n\n**Pipe-ovi.** Funkcije za prikaz u šablonu: `{{ cena | currency:'RSD' }}`, `{{ datum | date:'dd.MM.yyyy.' }}`. Čisti pipe se ponovo računa samo kad se ulaz promeni, pa je bolji od poziva metode u šablonu.",
+    "exercise": {
+      "steps": [
+        "`npx @angular/cli@22 new zalihe --defaults` i pregledaj `package.json` (nema `zone.js`), `app.config.ts` i `app.ts` (nema `standalone`).",
+        "Napravi `ProizvodKartica` sa `input.required` i `output`, i stranu sa listom preko `@for` i `track`, praznim stanjem `@empty` i filterom „samo na stanju” kao `computed`.",
+        "Napravi servis `ProizvodiApi` sa `inject(HttpClient)` i registruj `provideHttpClient()` u `app.config.ts`.",
+        "Dodaj tri lenje rute, `prijavljenGuard` koji bez tokena vraća na `/prijava`, i proveri u `ng build` izlazu da je svaka strana poseban fajl.",
+        "Uporedi sa React verzijom iste strane iz vodiča (pogl. 23–26): zapiši tri razlike u pisanju i jednu u ponašanju (ponovno izvršavanje komponente)."
+      ],
+      "done": "`ng build` prolazi sa lenjim delovima po stranici, filter radi bez ponovnog učitavanja, i umeš da objasniš razliku između signala i `useState`."
+    },
+    "cards": [
+      {
+        "q": "Koja je razlika između Angular-a i React-a?",
+        "a": "Angular je ceo okvir sa rutiranjem, HTTP-om, formama, DI-jem i CLI-jem, i propisuje strukturu; React je biblioteka za UI, a ostalo se bira. Angular koristi šablone i signale (osvežava tačno ono što zavisi od promene), React JSX i ponovno izvršavanje komponente. Angular je dobar za velike timove i dugovečne poslovne aplikacije, React za fleksibilnost."
+      },
+      {
+        "q": "Šta su signali u Angular-u?",
+        "a": "Reaktivne vrednosti: `signal()` za stanje, `computed()` za izvedene vrednosti i `effect()` za sporedne efekte. Angular prati ko čita koji signal i osvežava samo te delove. Zato više ne treba `zone.js` i nema nizova zavisnosti kao u React hookovima."
+      },
+      {
+        "q": "Kako komponente razmenjuju podatke?",
+        "a": "Roditelj ka detetu preko `input()`, dete ka roditelju preko `output()` (događaj), a nepovezane komponente preko zajedničkog servisa sa signalima koji se ubacuje kroz DI."
+      },
+      {
+        "q": "Šta je standalone komponenta?",
+        "a": "Komponenta koja sama navodi šta koristi (`imports: [...]`) i ne pripada `NgModule`-u. Od verzije 19 je podrazumevana, pa se `standalone: true` više ne piše. Moduli i dalje postoje u starijem kodu."
+      },
+      {
+        "q": "Čemu služi `track` u `@for`?",
+        "a": "Da Angular prepozna isti element posle promene liste i ne pravi DOM ponovo; obavezan je. Ista uloga kao `key` u React-u, a za `track` se bira stabilan id, ne indeks."
+      }
+    ],
+    "test": [
+      {
+        "text": "Šta Angular 22 projekat podrazumevano NE sadrži?",
+        "code": null,
+        "options": [
+          "Router",
+          "HttpClient",
+          "`zone.js`",
+          "TypeScript"
+        ],
+        "correct": 2,
+        "why": "Od verzije 21 Angular je podrazumevano bez zone; osvežavanje pokreću signali i događaji."
+      },
+      {
+        "text": "Kako se čita vrednost signala `samoNaStanju` u šablonu?",
+        "code": null,
+        "options": [
+          "`{{ samoNaStanju }}`",
+          "`{{ samoNaStanju() }}`",
+          "`{{ samoNaStanju.value }}`",
+          "`{{ $samoNaStanju }}`"
+        ],
+        "correct": 1,
+        "why": "Signal je funkcija; poziv je i čitanje i prijava na promene."
+      },
+      {
+        "text": "Šta je Angular ekvivalent React `key` atributa u listi?",
+        "code": null,
+        "options": [
+          "`[id]`",
+          "`#ref`",
+          "`trackBy` u komponenti",
+          "`track` u `@for`"
+        ],
+        "correct": 3,
+        "why": "`@for (p of lista; track p.id)`; bez `track` se blok ne kompajlira."
+      },
+      {
+        "text": "Kako dete javlja roditelju da je kliknuto „Prodaj”?",
+        "code": null,
+        "options": [
+          "Menja roditeljev signal direktno",
+          "Preko `output()` i `emit()`, a roditelj sluša sa `(prodaj)=\"…\"`",
+          "Preko `input()`",
+          "Preko `localStorage`"
+        ],
+        "correct": 1,
+        "why": "Podaci idu nadole kroz `input`, događaji nagore kroz `output`."
+      },
+      {
+        "text": "Šta je razlika u izvršavanju između Angular komponente sa signalima i React komponente?",
+        "code": null,
+        "options": [
+          "Nema razlike",
+          "Angular komponenta se izvršava pri svakom kliku",
+          "Angular klasa se pravi jednom, a osvežavaju se samo delovi šablona koji čitaju promenjen signal",
+          "React ne osvežava ekran bez `zone.js`"
+        ],
+        "correct": 2,
+        "why": "React ponovo poziva funkciju komponente; Angular prati zavisnosti signala."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Angular: What is Angular?",
+        "url": "https://angular.dev/overview"
+      },
+      {
+        "title": "Angular: Components",
+        "url": "https://angular.dev/guide/components"
+      },
+      {
+        "title": "Angular: Control flow (@if, @for, @switch)",
+        "url": "https://angular.dev/guide/templates/control-flow"
+      },
+      {
+        "title": "Angular: Signals",
+        "url": "https://angular.dev/guide/signals"
+      },
+      {
+        "title": "Angular: Dependency injection",
+        "url": "https://angular.dev/guide/di"
+      },
+      {
+        "title": "Angular: Routing",
+        "url": "https://angular.dev/guide/routing"
+      },
+      {
+        "title": "Angular: Zoneless",
+        "url": "https://angular.dev/guide/zoneless"
+      },
+      {
+        "title": "Angular: Release schedule i verzije",
+        "url": "https://angular.dev/reference/releases"
+      }
+    ]
+  },
+  {
+    "id": "F2",
+    "title": "Angular: podaci, RxJS i forme",
+    "subtitle": "HttpClient, interceptori, httpResource, RxJS operatori, Signal Forms i Reactive Forms, testovi",
+    "minutes": 60,
+    "externalRef": null,
+    "intro": "Posle osnova (F1), intervju za Angular skoro uvek ide na tri teme: kako se dovlače podaci (HttpClient i RxJS), kako se prave forme i kako se to testira. U starijem Angular kodu (koga u firmama ima najviše) sve je **RxJS**: tokovi, operatori, pretplate. Nov kod sve više koristi **signale**: `httpResource` i Signal Forms (stabilne od verzije 22). Treba znati oba sveta i kako se spajaju. Primeri su pokrenuti u Angular 22.3 sa Vitest testovima.",
+    "lessonMarkdown": "### HttpClient i Observable\n\n```typescript\n@Injectable({ providedIn: 'root' })\nexport class ProizvodiApi {\n  private readonly http = inject(HttpClient);\n  pretraga(q: string): Observable<Proizvod[]> {\n    return this.http.get<Proizvod[]>('/api/proizvodi', { params: { q } });\n  }\n  dodaj(p: Omit<Proizvod, 'id'>): Observable<Proizvod> {\n    return this.http.post<Proizvod>('/api/proizvodi', p);\n  }\n}\n```\n\n`HttpClient` vraća **Observable**: zahtev se ne šalje dok se neko ne pretplati (`subscribe`, `async` pipe, `toSignal`, `firstValueFrom`). To je najčešće iznenađenje za početnike: „pozvao sam `dodaj()` i ništa se ne desi”. Od verzije 22 `HttpClient` ispod koristi `fetch`; stari `XMLHttpRequest` se uključuje sa `provideHttpClient(withXhr())`, što treba samo za praćenje napretka slanja fajla (`fetch` ne javlja upload progress).\n\n### Interceptor\n\n```typescript\nexport const authInterceptor: HttpInterceptorFn = (req, next) => {\n  const token = inject(Sesija).token();\n  return next(token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req);\n};\n// app.config.ts: provideHttpClient(withInterceptors([authInterceptor]))\n```\n\nInterceptor je middleware za HTTP pozive na klijentu (vodič pogl. 10 za serversku stranu): token, jezik, logovanje, globalna obrada 401. Zahtev je nepromenljiv, pa se menja kopija (`req.clone`).\n\n### httpResource: podaci kao signal\n\n```typescript\nexport class ProizvodiStrana {\n  readonly samoNaStanju = signal(false);\n  readonly proizvodi = httpResource<Proizvod[]>(() => '/api/proizvodi', { defaultValue: [] });\n  readonly prikazani = computed(() =>\n    this.samoNaStanju() ? this.proizvodi.value().filter(p => p.kolicina > 0) : this.proizvodi.value());\n}\n```\n\n```html\n@if (proizvodi.isLoading()) { <p>Učitavanje…</p> }\n@else if (proizvodi.error()) { <p role=\"alert\">Greška pri učitavanju</p> }\n@else { @for (p of prikazani(); track p.id) { <app-proizvod-kartica [proizvod]=\"p\" /> } }\n```\n\n`httpResource` je GET kao signal: `value()`, `isLoading()`, `error()`, `reload()`. Ako funkcija sa URL-om čita neki signal (npr. `() => '/api/proizvodi/' + id()`), zahtev se ponavlja kad se on promeni, a prethodni se otkazuje. Ideja je ista kao TanStack Query (vodič pogl. 25), samo bez keša među komponentama. Namenjen je za **čitanje**; upis (POST, PUT) i dalje ide preko `HttpClient`-a.\n\n### RxJS: tokovi kroz vreme\n\nPretraga dok korisnik kuca je klasičan RxJS zadatak:\n\n```typescript\nexport class Pretraga {\n  private readonly api = inject(ProizvodiApi);\n  readonly upit = signal('');\n  readonly rezultati = toSignal(\n    toObservable(this.upit).pipe(\n      debounceTime(300),          // čekaj 300 ms tišine\n      distinctUntilChanged(),     // isti upit ne šalji ponovo\n      switchMap(q => this.api.pretraga(q)),   // nov upit OTKAZUJE prethodni zahtev\n    ),\n    { initialValue: [] });\n}\n```\n\n| Operator | Kad |\n|---|---|\n| `map`, `filter` | kao za niz |\n| `debounceTime` | čekaj da se unos smiri (pretraga, automatsko čuvanje) |\n| `switchMap` | novi zahtev otkazuje stari (pretraga): rešava trku odgovora |\n| `mergeMap` | svi zahtevi paralelno (nezavisni upisi) |\n| `concatMap` | jedan po jedan, redom (redosled je bitan) |\n| `exhaustMap` | ignoriši nove dok traje tekući (dvostruki klik na „Sačuvaj”) |\n| `catchError`, `retry` | obrada greške, ponovni pokušaj |\n| `combineLatest`, `forkJoin` | spajanje više tokova; `forkJoin` kao `Promise.all` |\n\nU testu iz lab-a drugi upit je otkazao prvi zahtev (`cancelled === true`), a stigao je samo rezultat poslednjeg. Bez `switchMap`-a (npr. sa `mergeMap`) sporiji stari odgovor bi mogao da stigne posle novog i prikaže pogrešne rezultate.\n\n**Signal ili Observable?** Signal je **vrednost sada** (stanje, prikaz), Observable je **niz događaja kroz vreme** (unos, WebSocket, otkazivanje, kombinovanje). Most: `toSignal(obs$)` i `toObservable(signal)` iz `@angular/core/rxjs-interop`.\n\n### Forme: Signal Forms (nov kod)\n\n```typescript\nimport { form, FormField, min, minLength, required, submit } from '@angular/forms/signals';\n\n@Component({\n  imports: [FormField],\n  template: `\n    <form (submit)=\"$event.preventDefault(); sacuvaj()\">\n      <label>Šifra <input [formField]=\"f.sifra\"></label>\n      @if (f.sifra().touched() && f.sifra().invalid()) { <span>Šifra je obavezna</span> }\n      <label>Naziv <input [formField]=\"f.naziv\"></label>\n      <label>Količina <input type=\"number\" [formField]=\"f.kolicina\"></label>\n      <button type=\"submit\" [disabled]=\"f().invalid()\">Sačuvaj</button>\n    </form>`,\n})\nexport class NoviProizvod {\n  private readonly api = inject(ProizvodiApi);\n  readonly model = signal({ sifra: '', naziv: '', kolicina: 0 });   // jedini izvor istine\n  readonly f = form(this.model, (s) => {\n    required(s.sifra, { message: 'Šifra je obavezna' });\n    minLength(s.naziv, 2);\n    min(s.kolicina, 0);\n  });\n\n  sacuvaj() {\n    return submit(this.f, async () => {\n      await firstValueFrom(this.api.dodaj(this.model()));\n      return undefined;            // bez grešaka sa servera\n    });\n  }\n}\n```\n\nModel je običan signal sa objektom, `form()` od njega pravi stablo polja (`f.sifra()`, `f.naziv()`) sa stanjem `value`, `valid`, `invalid`, `touched`, `errors()`, a `[formField]` povezuje input u oba smera. Pravila (`required`, `minLength`, `min`, `pattern`, `email`, `validate` za sopstvena) su u jednoj funkciji, kao FluentValidation ili Zod (vodič pogl. 27). `submit` označava sva polja kao dodirnuta i poziva akciju samo ako je forma ispravna.",
+    "deeperMarkdown": "**Reactive Forms (postojeći kod).** U većini aplikacija koje ćeš zateći forme su `ReactiveFormsModule`:\n\n```typescript\nreadonly forma = inject(FormBuilder).nonNullable.group({\n  sifra: ['', Validators.required],\n  naziv: ['', [Validators.required, Validators.minLength(2)]],\n  kolicina: [0, Validators.min(0)],\n});\n// šablon: <form [formGroup]=\"forma\"> <input formControlName=\"sifra\"> …\n// vrednost: this.forma.getRawValue(); promene: this.forma.valueChanges (Observable)\n```\n\nRazlika: Reactive Forms drže stanje u `FormGroup`/`FormControl` objektima i promene objavljuju kao Observable; Signal Forms drže stanje u tvom signalu i sve je signal. Template-driven forme (`ngModel`) su treća, najstarija varijanta, za jednostavne forme.\n\n**Curenje pretplata.** `subscribe` u komponenti bez odjave ostavlja pretplatu živu i posle uništenja komponente (curenje memorije, dupli pozivi). Načini da se izbegne, od najboljeg: `toSignal` ili `async` pipe (sami se odjavljuju), `takeUntilDestroyed()`, ručno `unsubscribe` u `ngOnDestroy`. HTTP Observable se sam završava posle odgovora, pa je problem najveći kod beskonačnih tokova (`interval`, `valueChanges`, WebSocket).\n\n**`effect()` umereno.** `effect` pokreće kod kad se pročitani signali promene (logovanje, sinhronizacija sa `localStorage`, ručni DOM). Ne koristi ga da postaviš drugi signal iz prvog: za to je `computed` (ili `linkedSignal` kad izvedena vrednost sme i ručno da se menja). Isti savet kao „ne treba ti `useEffect`” u React-u (vodič pogl. 24).\n\n**Testovi u Angular-u.** `TestBed` pravi okruženje sa DI-jem, `provideHttpClientTesting()` zamenjuje mrežu, a `HttpTestingController` hvata zahteve i odgovara na njih:\n\n```typescript\nTestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });\nconst http = TestBed.inject(HttpTestingController);\nconst fixture = TestBed.createComponent(ProizvodiStrana);\nTestBed.tick();                                             // pokreni efekte i resurse\nhttp.expectOne('/api/proizvodi').flush(PROIZVODI);           // odgovori na zahtev\nawait fixture.whenStable();\nexpect(fixture.nativeElement.querySelectorAll('app-proizvod-kartica').length).toBe(2);\nafterEach(() => http.verify());                              // nijedan neočekivan zahtev\n```\n\nZamka nađena u lab-u: `await fixture.whenStable()` **pre** odgovora na zahtev čeka zauvek, jer je `httpResource` nedovršen posao koji drži aplikaciju „nestabilnom”; test istekne posle 5 s. Redosled je: `TestBed.tick()`, odgovor (`flush`), pa `whenStable()`. Za tajmere (debounce) Vitest ima `vi.useFakeTimers()` i `vi.advanceTimersByTime(300)`.\n\n**Stanje aplikacije.** Za malu i srednju aplikaciju dovoljan je servis sa signalima (`providedIn: 'root'`) koji izlaže `readonly` signale i metode za izmenu. Veće aplikacije koriste **NgRx** (Redux obrazac: akcije, reduceri, efekti) ili lakši **NgRx SignalStore**. U oglasima se NgRx često traži, pa je dobro znati bar ideju: jednosmeran tok podataka, stanje se menja samo preko akcija.",
+    "exercise": {
+      "steps": [
+        "U projekat iz F1 dodaj `authInterceptor` i proveri testom sa `HttpTestingController` da zahtev nosi `Authorization` zaglavlje.",
+        "Zameni ručno učitavanje liste sa `httpResource` i prikaži sva tri stanja (učitavanje, greška, podaci).",
+        "Napravi pretragu sa `debounceTime(300)`, `distinctUntilChanged` i `switchMap`; testom sa `vi.useFakeTimers()` dokaži da drugi upit otkazuje prvi zahtev. Zameni `switchMap` sa `mergeMap` i pogledaj šta test kaže.",
+        "Napravi formu „Novi proizvod” sa Signal Forms (`required`, `minLength`, `min`) i `submit`; zatim istu formu sa Reactive Forms i uporedi kod.",
+        "Namerno napiši test koji radi `await fixture.whenStable()` pre `flush`-a i pročitaj grešku, pa ga popravi."
+      ],
+      "done": "`ng test` prolazi sa testovima za interceptor, listu, pretragu i formu, i umeš da objasniš kad `switchMap`, a kad `exhaustMap`."
+    },
+    "cards": [
+      {
+        "q": "Razlika između `switchMap`, `mergeMap`, `concatMap` i `exhaustMap`?",
+        "a": "Sva četiri pretvaraju vrednost u nov Observable (npr. HTTP poziv). `switchMap` otkazuje prethodni (pretraga), `mergeMap` pušta sve paralelno, `concatMap` ih izvršava redom jedan po jedan, a `exhaustMap` ignoriše nove dok traje tekući (dvostruki klik na dugme)."
+      },
+      {
+        "q": "Zašto se HTTP zahtev ne pošalje kad pozovem `http.get()`?",
+        "a": "Observable je lenj: izvršava se tek kad se neko pretplati (`subscribe`, `async` pipe, `toSignal`, `firstValueFrom`). Svaka nova pretplata šalje nov zahtev."
+      },
+      {
+        "q": "Signali ili RxJS?",
+        "a": "Signali za stanje i prikaz (vrednost sada), RxJS za događaje kroz vreme (debounce, otkazivanje, WebSocket, kombinovanje tokova). Spajaju se sa `toSignal` i `toObservable`. Nov kod podrazumevano ide na signale, a RxJS ostaje tamo gde je vreme bitno."
+      },
+      {
+        "q": "Kako sprečavaš curenje memorije zbog pretplata?",
+        "a": "Ne pretplaćujem se ručno kad ne moram: `toSignal` ili `async` pipe. Kad moram, `takeUntilDestroyed()`. Posebno pazim na beskonačne tokove kao što su `interval`, `valueChanges` i WebSocket."
+      },
+      {
+        "q": "Reactive Forms ili Signal Forms?",
+        "a": "U postojećem kodu Reactive Forms, jer su standard godinama. Za novi kod od Angular-a 22 Signal Forms: stanje je moj signal, validacija je deklarativna u jednoj funkciji, i sve se lepo uklapa sa ostatkom aplikacije na signalima."
+      }
+    ],
+    "test": [
+      {
+        "text": "Pretraga šalje zahtev pri svakom kucanju, a stari odgovor ponekad stigne posle novog. Koji operator to rešava?",
+        "code": null,
+        "options": [
+          "`mergeMap`",
+          "`concatMap`",
+          "`switchMap`",
+          "`map`"
+        ],
+        "correct": 2,
+        "why": "`switchMap` otkazuje prethodni unutrašnji Observable kad stigne nova vrednost."
+      },
+      {
+        "text": "Šta se dešava posle `this.http.post(url, body)` bez pretplate?",
+        "code": null,
+        "options": [
+          "Zahtev se šalje odmah",
+          "Ništa: Observable je lenj dok se neko ne pretplati",
+          "Zahtev se šalje dva puta",
+          "Baca se izuzetak"
+        ],
+        "correct": 1,
+        "why": "HTTP Observable je „hladan”: svaka pretplata pokreće nov zahtev, a bez nje nema zahteva."
+      },
+      {
+        "text": "Koji operator sprečava dvostruko slanje forme kad korisnik brzo klikne dvaput?",
+        "code": null,
+        "options": [
+          "`switchMap`",
+          "`mergeMap`",
+          "`debounceTime`",
+          "`exhaustMap`"
+        ],
+        "correct": 3,
+        "why": "Dok tekući zahtev traje, nove vrednosti se ignorišu."
+      },
+      {
+        "text": "Za šta je `httpResource` namenjen?",
+        "code": null,
+        "options": [
+          "Za čitanje (GET) podataka kao signala sa stanjima učitavanja i greške",
+          "Za POST i PUT",
+          "Za WebSocket",
+          "Za keširanje među komponentama"
+        ],
+        "correct": 0,
+        "why": "Upisi i dalje idu preko `HttpClient`-a; `httpResource` ponavlja GET kad se promene signali u URL-u."
+      },
+      {
+        "text": "Test komponente sa `httpResource`-om visi i istekne. Šta je najverovatniji uzrok?",
+        "code": null,
+        "options": [
+          "Nedostaje `zone.js`",
+          "Pogrešan selektor komponente",
+          "`await fixture.whenStable()` je pozvan pre nego što je test odgovorio na HTTP zahtev",
+          "`HttpTestingController` ne podržava GET"
+        ],
+        "correct": 2,
+        "why": "Nedovršen resurs drži aplikaciju nestabilnom; prvo `flush`, pa `whenStable`."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Angular: HTTP client",
+        "url": "https://angular.dev/guide/http"
+      },
+      {
+        "title": "Angular: Interceptors",
+        "url": "https://angular.dev/guide/http/interceptors"
+      },
+      {
+        "title": "Angular: httpResource",
+        "url": "https://angular.dev/guide/http/http-resource"
+      },
+      {
+        "title": "Angular: Testing HTTP requests",
+        "url": "https://angular.dev/guide/http/testing"
+      },
+      {
+        "title": "Angular: RxJS interop with signals",
+        "url": "https://angular.dev/ecosystem/rxjs-interop"
+      },
+      {
+        "title": "Angular: Signal Forms",
+        "url": "https://angular.dev/guide/forms/signals/overview"
+      },
+      {
+        "title": "Angular: Reactive forms",
+        "url": "https://angular.dev/guide/forms/reactive-forms"
+      },
+      {
+        "title": "RxJS: Operators",
+        "url": "https://rxjs.dev/guide/operators"
+      },
+      {
+        "title": "NgRx: SignalStore",
+        "url": "https://ngrx.io/guide/signals"
+      }
+    ]
+  },
+  {
+    "id": "F3",
+    "title": "Blazor",
+    "subtitle": "Razor komponente, režimi renderovanja, statički SSR i streaming, forme, stanje, kad Blazor a kad React",
+    "minutes": 60,
+    "externalRef": null,
+    "intro": "**Blazor** je Microsoftov okvir za web UI u **C#-u umesto JavaScript-a**: komponente se pišu u `.razor` fajlovima (HTML + C#), a isti tipovi, validacija i servisi dele se sa backend-om. U oglasima se pojavljuje kod firmi koje imaju samo .NET tim, za interne i poslovne aplikacije, i kao zamena za stare Web Forms ekrane (B6). Ovo poglavlje pokazuje **Blazor Web App** šablon iz .NET 10 (LTS), sa primerima pokrenutim u pregledaču, i odgovara na najčešće pitanje: koji režim renderovanja i zašto.",
+    "lessonMarkdown": "### Projekat\n\n```bash\ndotnet new blazor -n Zalihe --interactivity Auto --all-interactive false\n```\n\nPravi dva projekta: `Zalihe` (server: ASP.NET Core, komponente sa serverskim ili statičkim renderovanjem) i `Zalihe.Client` (komponente koje mogu da rade u pregledaču preko WebAssembly-ja). `Program.cs`:\n\n```csharp\nbuilder.Services.AddRazorComponents()\n    .AddInteractiveServerComponents()\n    .AddInteractiveWebAssemblyComponents();\nbuilder.Services.AddScoped<IProizvodiServis, ProizvodiServis>();\n// …\napp.UseAntiforgery();\napp.MapStaticAssets();\napp.MapRazorComponents<App>()\n    .AddInteractiveServerRenderMode()\n    .AddInteractiveWebAssemblyRenderMode()\n    .AddAdditionalAssemblies(typeof(Zalihe.Client._Imports).Assembly);\n```\n\nZamka iz lab-a: šablon iz SDK 10.0.401 navodi `Microsoft.AspNetCore.Components.WebAssembly.Server` 10.0.12, za koji `dotnet restore` prijavljuje poznatu ranjivost visoke ozbiljnosti (NU1903). Rešenje je podizanje na najnoviju zakrpu (10.0.15). Generisan projekat nije „gotov”: verzije paketa se proveravaju kao i u svakom drugom projektu (`dotnet package list --vulnerable`, vodič pogl. 48).\n\n### Komponenta\n\n```razor\n@* StanjeBrojac.razor *@\n<p>Na stanju: <strong id=\"stanje\">@kolicina</strong></p>\n<button class=\"btn\" @onclick=\"Prodaj\" disabled=\"@(kolicina == 0)\">Prodaj jedan</button>\n@if (kolicina == 0) { <p role=\"alert\">Nema na stanju</p> }\n\n@code {\n    [Parameter, EditorRequired] public int Pocetno { get; set; }     // kao props / input()\n    [Parameter] public EventCallback<int> Prodato { get; set; }      // kao callback / output()\n    private int kolicina;\n\n    protected override void OnInitialized() => kolicina = Pocetno;\n\n    private async Task Prodaj()\n    {\n        kolicina--;                                  // posle događaja Blazor sam ponovo renderuje\n        await Prodato.InvokeAsync(kolicina);\n    }\n}\n```\n\nUpotreba: `<StanjeBrojac Pocetno=\"12\" Prodato=\"OnProdato\" @rendermode=\"InteractiveServer\" />`. Sintaksa: `@izraz`, `@if`, `@foreach` (sa `@key` kao `key` u React-u), `@onclick`, `@bind-Value` za dvosmerno vezivanje, `@inject` za DI.\n\n### Režimi renderovanja\n\n| Režim | Gde radi C# | Kako stiže do korisnika | Za šta |\n|---|---|---|---|\n| **Statički SSR** (podrazumevano) | server, jednom po zahtevu | čist HTML, bez veze ka serveru | sadržaj, forme preko POST-a, brzo prvo učitavanje, SEO |\n| **InteractiveServer** | server, ceo život komponente | SignalR (WebSocket) veza: događaji idu serveru, izmene DOM-a nazad | interni alati, brz start, pristup bazi bez API-ja |\n| **InteractiveWebAssembly** | pregledač (.NET runtime u WebAssembly-ju) | preuzima se runtime i DLL-ovi, posle radi bez servera | offline, manje opterećenje servera, posle sporijeg prvog učitavanja |\n| **InteractiveAuto** | prvo server, posle preuzimanja WebAssembly | prva poseta preko SignalR-a, sledeće u pregledaču | kombinacija brzog starta i rada u pregledaču |\n\nRežim se bira po komponenti (`@rendermode InteractiveServer`) ili za celu aplikaciju. Statička stranica može da ima interaktivna „ostrva”: u lab-u je stranica `/proizvodi` statička, a samo `StanjeBrojac` u njoj je `InteractiveServer` (klik je smanjio stanje sa 12 na 11 preko SignalR veze).\n\n### Statički SSR, streaming i forme\n\n```razor\n@page \"/proizvodi\"\n@attribute [StreamRendering]\n@inject IProizvodiServis Servis\n\n@if (lista is null) { <p>Učitavanje…</p> }\nelse { <ul>@foreach (var p in lista) { <li @key=\"p.Id\">@p.Naziv: @p.Kolicina</li> }</ul> }\n\n@code {\n    private IReadOnlyList<Proizvod>? lista;\n    protected override async Task OnInitializedAsync() => lista = await Servis.SviAsync();   // 500 ms\n}\n```\n\nSa `[StreamRendering]` server odmah šalje HTML sa „Učitavanje…” (izmereno: 0,00 s), drži odgovor otvorenim i posle 0,50 s u istom odgovoru dosipa listu, koju `blazor.web.js` ubacuje na mesto. Bez JavaScript-a za podatke i bez posebnog API-ja.\n\n```razor\n@page \"/novi\"\n<EditForm Model=\"Model\" FormName=\"novi\" OnValidSubmit=\"Sacuvaj\">\n    <DataAnnotationsValidator />\n    <ValidationSummary />\n    <InputText @bind-Value=\"Model.Sifra\" />\n    <ValidationMessage For=\"() => Model.Sifra\" />\n    <InputNumber @bind-Value=\"Model.Kolicina\" />\n    <button type=\"submit\">Sačuvaj</button>\n</EditForm>\n\n@code {\n    [SupplyParameterFromForm] private NoviModel Model { get; set; } = new();   // puni se iz POST tela\n    private void Sacuvaj() { /* … */ }\n\n    public sealed class NoviModel\n    {\n        [Required(ErrorMessage = \"Šifra je obavezna\"), StringLength(20)] public string Sifra { get; set; } = \"\";\n        [Range(0, 100_000)] public int Kolicina { get; set; }\n    }\n}\n```\n\nU statičkom SSR-u forma je običan HTML `POST` (radi i bez JavaScript-a). `FormName` je obavezan, a antiforgery token se dodaje sam: provereno, POST bez tokena dobija **400**, prazna šifra vraća stranicu sa „Šifra je obavezna”, a ispravan unos poziva `OnValidSubmit`. Ista `DataAnnotations` pravila važe i na serveru u API-ju, pa se validacija ne piše dvaput.",
+    "deeperMarkdown": "**Prerenderovanje i dvostruko učitavanje.** Interaktivne komponente se podrazumevano prvo **prerenderuju** (server pošalje gotov HTML, da korisnik odmah nešto vidi), a zatim se pokreću ponovo kad se uspostavi interaktivna veza. Zato se `OnInitializedAsync` izvršava **dvaput**, i dvaput ide u bazu. Izmereno u lab-u: stranica `InteractiveServer` koja učitava listu povećala je brojač učitavanja za 2. Rešenje u .NET 10 je atribut `[PersistentState]`: stanje iz prerenderovanja se upisuje u stranicu i preuzima u interaktivnom krugu.\n\n```razor\n@code {\n    [PersistentState] public List<Proizvod>? Lista { get; set; }\n    protected override async Task OnInitializedAsync() => Lista ??= [.. await Servis.SviAsync()];\n}\n```\n\nSa njim je brojač porastao samo za 1. Druga opcija je isključiti prerenderovanje (`new InteractiveServerRenderMode(prerender: false)`), ali tada korisnik prvo vidi prazan ekran.\n\n**Blazor Server: šta košta veza.** Svaki korisnik (svaka kartica pregledača) ima **krug** (circuit): SignalR vezu i stanje komponenti u memoriji servera. Posledice za intervju:\n- `Scoped` servis živi koliko i krug, ne koliko jedan HTTP zahtev; `DbContext` kao scoped tada živi predugo i deli se između događaja, pa se koristi `IDbContextFactory<T>` i kontekst po operaciji (vodič pogl. 45, „DbContext iz dve operacije”).\n- Memorija raste sa brojem korisnika, a svaki klik putuje do servera, pa kašnjenje mreže odmah utiče na osećaj brzine.\n- Iza load balancer-a treba sticky sessions (ili Azure SignalR), isto kao za SignalR u vodiču (pogl. 44).\n- Kad veza pukne, pojavljuje se UI za ponovno povezivanje („Retry”, „Resume”); stanje se gubi ako se krug ne vrati na vreme.\n\n**Blazor WebAssembly: šta košta pregledač.** Prvo učitavanje preuzima .NET runtime i DLL-ove (više MB, keširano posle). Kod u pregledaču je javan i izmenjiv, pa tajne i provera prava **ne smeju** biti u njemu: podatke dobija od API-ja sa autorizacijom, kao React aplikacija. `HttpClient` u pregledaču radi preko `fetch`-a.\n\n**JavaScript interop.** Kad treba nešto što samo JavaScript ume (lokalna memorija, biblioteka za grafikone): `@inject IJSRuntime JS`, pa `await JS.InvokeAsync<string>(\"localStorage.getItem\", \"kljuc\")`. Poziva se tek posle prvog renderovanja (`OnAfterRenderAsync`), jer tokom prerenderovanja pregledač još ne postoji.\n\n**Testiranje: bUnit.** Komponente se testiraju bez pregledača bibliotekom bUnit (u verziji 2.x klasa `BunitContext` i metoda `Render<T>`; u 1.x su bile `TestContext` i `RenderComponent<T>`):\n\n```csharp\npublic class StanjeBrojacTests : BunitContext\n{\n    [Fact]\n    public void Prodaja_SmanjujeStanje_IJavljaRoditelju()\n    {\n        int? javljeno = null;\n        var cut = Render<StanjeBrojac>(p => p\n            .Add(x => x.Pocetno, 1)\n            .Add(x => x.Prodato, (int k) => javljeno = k));\n\n        cut.Find(\"button\").Click();\n\n        Assert.Equal(\"0\", cut.Find(\"#stanje\").TextContent);\n        Assert.Equal(0, javljeno);\n        Assert.True(cut.Find(\"button\").HasAttribute(\"disabled\"));\n    }\n}\n```\n\n**Šta donosi .NET 11** (izašao 10. 11. 2026, STS): statički SSR dobija TempData (`[SupplyParameterFromTempData]`) i sesiju (`[SupplyParameterFromSession]`), nove komponente `DisplayName<TValue>`, `BasePath` i `EnvironmentView`, `Virtualize` koji ne pretpostavlja istu visinu redova, i `Circuit.RequestCircuitPauseAsync` za uredno pauziranje krugova pri isporuci. Firme uglavnom ostaju na .NET 10 (LTS), pa je dovoljno znati da statički SSR postaje sve sposobniji.\n\n**Blazor ili React (Angular)?**\n\n| Blazor je dobar izbor kad | React/Angular su bolji kad |\n|---|---|\n| tim zna samo C#, a aplikacija je interna ili poslovna | treba veliki ekosistem UI biblioteka i JS programera |\n| želiš iste modele i validaciju na serveru i klijentu | aplikacija je javna, sa velikim brojem korisnika i SEO zahtevima van statičkog SSR-a |\n| zamenjuju se Web Forms ili WinForms ekrani | mobilna (React Native) ili offline-first sa malim paketom |\n\nIskren odgovor na intervjuu pominje cenu: Blazor Server troši memoriju i vezu po korisniku, WebAssembly ima veće prvo učitavanje, a zajednica i broj gotovih komponenti su manji nego kod React-a.",
+    "exercise": {
+      "steps": [
+        "`dotnet new blazor --interactivity Auto --all-interactive false`, podigni verziju paketa na najnoviju zakrpu i proveri `dotnet package list --vulnerable`.",
+        "Napravi statičku stranicu `/proizvodi` sa `[StreamRendering]` i servisom koji kasni 500 ms; pomoću `curl -N` vidi da „Učitavanje…” stiže odmah, a lista kasnije.",
+        "Dodaj interaktivno ostrvo `StanjeBrojac` sa `@rendermode=\"InteractiveServer\"` i proveri u pregledaču (DevTools → Network → WS) SignalR vezu.",
+        "Napravi formu `/novi` sa `EditForm`, `[SupplyParameterFromForm]` i `DataAnnotations`; pošalji POST bez tokena (`curl`) i zapiši status.",
+        "Napravi interaktivnu stranicu koja učitava listu i broji učitavanja, pa dodaj `[PersistentState]` i uporedi brojeve.",
+        "Napiši bUnit test za `StanjeBrojac`."
+      ],
+      "done": "streaming i ostrvo rade, forma odbija POST bez tokena, `[PersistentState]` smanjuje učitavanja sa 2 na 1, a bUnit test prolazi."
+    },
+    "cards": [
+      {
+        "q": "Koji su režimi renderovanja u Blazor-u i kako biraš?",
+        "a": "Statički SSR (HTML sa servera, bez veze; podrazumevan), InteractiveServer (C# na serveru, UI preko SignalR-a), InteractiveWebAssembly (C# u pregledaču) i Auto (prvo server, pa WebAssembly). Statički SSR za sadržaj i forme, interaktivnost samo gde treba, po komponenti. Server za interne aplikacije sa malo korisnika, WebAssembly kad je bitno opterećenje servera ili rad bez veze."
+      },
+      {
+        "q": "Zašto se `OnInitializedAsync` izvršava dvaput?",
+        "a": "Zbog prerenderovanja: server prvo napravi HTML, pa se komponenta ponovo pokrene kad se uspostavi interaktivna veza. Rešenje je `[PersistentState]` (.NET 10) koji prenosi stanje, ili isključeno prerenderovanje kad dvostruko učitavanje ne sme da se desi."
+      },
+      {
+        "q": "Šta su mane Blazor Server-a?",
+        "a": "Stanje i veza po korisniku na serveru (memorija, skaliranje uz sticky sessions), svaki događaj ide preko mreže (kašnjenje), a prekid veze prekida rad. Scoped servisi žive koliko i krug, pa za EF Core treba `IDbContextFactory`."
+      },
+      {
+        "q": "Može li Blazor WebAssembly da čuva tajne ili proverava prava?",
+        "a": "Ne. Kod se izvršava u pregledaču korisnika i može da se pročita i izmeni. Tajne i provera prava ostaju na serveru, a WebAssembly zove API sa tokenom, kao svaka SPA aplikacija."
+      },
+      {
+        "q": "Kad bi izabrao Blazor umesto React-a?",
+        "a": "Kad tim radi samo u C#-u i pravi internu poslovnu aplikaciju, kad je korisno deliti modele i validaciju sa backend-om, ili kad se zamenjuju Web Forms ekrani. React kad treba veliki ekosistem, mnogo JS programera na tržištu ili mobilna aplikacija."
+      }
+    ],
+    "test": [
+      {
+        "text": "Koji je podrazumevani režim renderovanja komponente u Blazor Web App?",
+        "code": null,
+        "options": [
+          "InteractiveServer",
+          "InteractiveWebAssembly",
+          "InteractiveAuto",
+          "Statički SSR"
+        ],
+        "correct": 3,
+        "why": "Interaktivnost se uključuje po komponenti ili globalno sa `@rendermode`."
+      },
+      {
+        "text": "Šta radi `[StreamRendering]` na statičkoj stranici?",
+        "code": null,
+        "options": [
+          "Otvara WebSocket vezu",
+          "Šalje HTML odmah, pa u istom odgovoru dosipa sadržaj kad asinhroni posao završi",
+          "Učitava stranicu preko WebAssembly-ja",
+          "Kešira stranicu na CDN-u"
+        ],
+        "correct": 1,
+        "why": "Korisnik odmah vidi „Učitavanje…”, a lista stiže kasnije u istom HTTP odgovoru."
+      },
+      {
+        "text": "Zašto interaktivna komponenta sa prerenderovanjem učitava podatke dvaput?",
+        "code": null,
+        "options": [
+          "Zbog greške u EF Core-u",
+          "Zbog `[StreamRendering]`",
+          "`OnInitializedAsync` se izvršava pri prerenderovanju i ponovo pri pokretanju interaktivnog kruga",
+          "Pregledač šalje dva zahteva"
+        ],
+        "correct": 2,
+        "why": "`[PersistentState]` prenosi stanje iz prvog izvršavanja u drugo."
+      },
+      {
+        "text": "Koliko dugo živi `Scoped` servis u Blazor Server-u?",
+        "code": null,
+        "options": [
+          "Jedan HTTP zahtev",
+          "Ceo krug (circuit), tj. dok korisnikova veza traje",
+          "Do restarta aplikacije",
+          "Jedan klik"
+        ],
+        "correct": 1,
+        "why": "Zato se za EF Core koristi `IDbContextFactory` i kontekst po operaciji."
+      },
+      {
+        "text": "Šta se dešava sa statičkom SSR formom poslatom bez antiforgery tokena?",
+        "code": null,
+        "options": [
+          "Prihvata se, jer nema JavaScript-a",
+          "Preusmerava se na prijavu",
+          "Server odbija zahtev sa statusom 400",
+          "Polja se čuvaju bez validacije"
+        ],
+        "correct": 2,
+        "why": "`UseAntiforgery` proverava token koji `EditForm` sam dodaje."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Microsoft Learn: ASP.NET Core Blazor",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/blazor/"
+      },
+      {
+        "title": "Microsoft Learn: Blazor render modes",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/blazor/components/render-modes"
+      },
+      {
+        "title": "Microsoft Learn: Prerender Razor components",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/blazor/components/prerender"
+      },
+      {
+        "title": "Microsoft Learn: Blazor prerendered state persistence",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/blazor/state-management/prerendered-state-persistence"
+      },
+      {
+        "title": "Microsoft Learn: Blazor forms overview",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/blazor/forms/"
+      },
+      {
+        "title": "Microsoft Learn: Blazor with EF Core",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/blazor/blazor-ef-core"
+      },
+      {
+        "title": "Microsoft Learn: What's new in ASP.NET Core 11",
+        "url": "https://learn.microsoft.com/en-us/aspnet/core/release-notes/aspnetcore-11"
+      },
+      {
+        "title": "bUnit",
+        "url": "https://bunit.dev/"
+      }
+    ]
   }
 ]

@@ -185,14 +185,20 @@ provereno u najnovijim zvaničnim izvorima; greške nađene usput ispravljaju se
   u vodiču: Daily Scrum po Scrum Guide-u 2020 (bez obavezna tri pitanja), `dotnet package list --vulnerable`, 12 novih pojmova u rečniku.)
 - ✅ `vodic-1-osnove-backend.md` … `vodic-5-intervju.md` (pitanja i kartice): pregledani uz pisanje lekcija, svih 23 pitanja
   sa kodom pokrenuto (C# na .NET 10, JS u Node 24, TS sa tsc 7.0.2); grešaka nije bilo.
-- 🔷 dopune (odobreno 1. 12. 2026, „sve”): dva nova dodatka sa onim što .NET oglasi traže, a vodič ne pokriva.
+- ✅ dopune (odobreno i urađeno 1. 12. 2026, „sve”): dva nova dodatka sa onim što .NET oglasi traže, a vodič ne pokriva.
   - ✅ Dodatak B · Backend u .NET firmama (paket 1.2.22): B1 SQL Server i T-SQL, B2 planovi i indeksi, B3 ADO.NET i Dapper,
     B4 testiranje dublje, B5 gRPC, B6 sa .NET Framework-a na .NET. Provereno uživo: SQL Server 2025 CU11 u Docker-u
     (`--platform linux/amd64`; RCSI podrazumevano isključen, `REGEXP_LIKE` traži nivo 170 i razlikuje velika/mala slova uz CI kolaciju,
     implicitna konverzija 815 prema 27 čitanja, `DbString IsAnsi` 791 prema 3, GUID v7 NIJE rastući u SQL Server-u),
     Dapper 2.1.100 i SqlClient 8.0, NSubstitute 6.2 i xUnit v3 (uz .NET 10 SDK traži `global.json` sa Microsoft.Testing.Platform),
     gRPC 2.85 sa JSON transcoding-om (bez TLS-a `Http1AndHttp2` ne radi HTTP/2), YARP + System.Web adapteri 2.3, EF6 6.5 na .NET 10.
-  - ⏳ Dodatak F · Frontend u .NET firmama: F1 Angular osnove, F2 Angular: signali, RxJS, forme, F3 Blazor (Angular 22.3, .NET 10/11).
+  - ✅ Dodatak F · Frontend u .NET firmama (paket 1.2.23): F1 Angular osnove, F2 Angular: podaci, RxJS i forme, F3 Blazor.
+    Angular 22.3 projekat (bez zone.js, OnPush podrazumevan i `Default` → `Eager`, Vitest, TypeScript 6.0, HttpClient na fetch-u,
+    Signal Forms `@publicApi 22.0` sa `[formField]`) i 4 Vitest testa; zamka: `whenStable()` pre `flush`-a visi zbog `httpResource`-a.
+    Blazor Web App na .NET 10 u Chrome-u preko Playwright-a: streaming 0,0/0,5 s, SSR forma bez tokena 400, prerender
+    učitava 2×, `[PersistentState]` 1×; šablon iz SDK 10.0.401 ima ranjiv WebAssembly.Server 10.0.12 (NU1903, popravka 10.0.15);
+    bUnit 2.x (`BunitContext`, `Render<T>`). Bez `ASPNETCORE_ENVIRONMENT=Development` `dotnet run` nema `blazor.web.js`.
+    Ukupno 89 poglavlja, 445 pitanja, 392 kartice. Rang u E2E `tok-igre`: 9/89 = 10% (D); na 91+ poglavlja pada ispod 10%.
 
  (Sistem 2.0, nalozi i Intervju arena)
 
