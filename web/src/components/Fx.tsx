@@ -98,30 +98,50 @@ export function useRankChanged(packId: string, rank: string): boolean {
   return changed;
 }
 
-/** Poglavlja očišćena od poslednje posete mapi (za kratak sjaj kartice). Prva poseta ikad ne svetli ništa. */
-export function useNewlyCleared(packId: string | undefined, doneIds: string[] | undefined): ReadonlySet<string> {
+/**
+ * Id-jevi koji su se pojavili od poslednjeg prikaza (pamti se pod `key`): novo očišćeno poglavlje,
+ * nov predmet u inventaru, nov završen zadatak dana. Prvi prikaz ikad ne vraća ništa (nema animacije).
+ */
+export function useNewSince(key: string | undefined, ids: string[] | undefined): ReadonlySet<string> {
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
   const handled = useRef<string | null>(null);
-  const signature = doneIds?.join(",");
+  const signature = ids?.join(",");
   useEffect(() => {
-    if (!packId || !doneIds) return;
-    const key = `hunter.cleared.${packId}`;
+    if (!key || !ids) return;
     if (handled.current === key + signature) return;
     handled.current = key + signature;
     const seen = read<string[]>(key);
-    write(key, doneIds);
-    if (seen) setFresh(new Set(doneIds.filter((id) => !seen.includes(id))));
-    // doneIds je opisan potpisom (signature); novi niz iste sadržine ne treba da pokrene efekat.
+    write(key, ids);
+    if (seen) setFresh(new Set(ids.filter((id) => !seen.includes(id))));
+    // ids je opisan potpisom (signature); novi niz iste sadržine ne treba da pokrene efekat.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [packId, signature]);
+  }, [key, signature]);
   return fresh;
+}
+
+/** Poglavlja očišćena od poslednje posete mapi (za kratak sjaj kartice). */
+export function useNewlyCleared(packId: string | undefined, doneIds: string[] | undefined): ReadonlySet<string> {
+  return useNewSince(packId && `hunter.cleared.${packId}`, doneIds);
 }
 
 // ---------- brojke koje se odbrojavaju (Sistem 2.0) ----------
 
 /** Smanjeni pokreti: podešavanje u aplikaciji (data-motion) ILI sistemsko prefers-reduced-motion. */
-function motionReduced() {
+export function motionReduced() {
   return document.documentElement.dataset.motion === "reduce" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/** Pauza za animaciju u toku (prijava, buđenje igrača); uz smanjene pokrete se ne čeka. */
+export function pause(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, motionReduced() ? 0 : ms));
+}
+
+/** Ponovo pokreće CSS animaciju klase (npr. tresenje pri svakoj novoj grešci, ne samo prvoj). */
+export function replayClass(el: HTMLElement | null, cls: string) {
+  if (!el) return;
+  el.classList.remove(cls);
+  void el.offsetWidth;   // reflow: pregledač „zaboravi” prethodnu animaciju
+  el.classList.add(cls);
 }
 
 /**

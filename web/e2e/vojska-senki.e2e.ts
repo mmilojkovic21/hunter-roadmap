@@ -30,5 +30,8 @@ test("vojska senki: savladano poglavlje se izvlači kao senka (vojnik, 100%)", a
   const shadow = page.locator(".shadow-card").first();
   await expect(shadow).toContainText("Vojnik");
   await expect(shadow.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "100");
+  // Animacija pojave: dim i silueta na novoj senci, poruka sistema u uglu.
+  await expect(shadow.locator(".shadow-smoke")).toBeAttached();
+  await expect(page.locator(".toasts")).toContainText("[ SISTEM ] Senka izvučena");
   await expect(page.locator(".arena-count").first()).toContainText("1");
 });

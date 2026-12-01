@@ -3,6 +3,7 @@ import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-route
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, isUnauthorized } from "../api";
 import { Loading } from "./common";
+import { Toasts } from "./Toasts";
 
 const NAV = [
   { to: "/", label: "Status" },
@@ -90,6 +91,7 @@ export function Layout() {
           <Outlet />
         </Suspense>
       </main>
+      <Toasts />
     </div>
   );
 }

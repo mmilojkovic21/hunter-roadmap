@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type InventoryItem, type ItemKind, type Rarity } from "../api";
 import { ErrorBox, Loading } from "../components/common";
+import { useNewSince } from "../components/Fx";
 import { Window } from "../components/Window";
+import { pushToast } from "../lib/toasts";
 
 const FILTERS: { key: ItemKind | null; label: string }[] = [
   { key: null, label: "Sve" },
@@ -29,8 +31,28 @@ export function InventoryPage() {
     void qc.invalidateQueries({ queryKey: ["inventory"] });
     void qc.invalidateQueries({ queryKey: ["status"] });
   };
-  const equip = useMutation({ mutationFn: api.equipTitle, onSuccess: refresh });
-  const stone = useMutation({ mutationFn: api.useFocusStone, onSuccess: refresh });
+  const equip = useMutation({
+    mutationFn: api.equipTitle,
+    onSuccess: (_, key) => {
+      refresh();
+      pushToast(key ? "[ SISTEM ] Titula postavljena" : "[ SISTEM ] Titula skinuta");
+    },
+  });
+  const stone = useMutation({
+    mutationFn: api.useFocusStone,
+    onSuccess: () => {
+      refresh();
+      pushToast("[ SISTEM ] Kamen fokusa aktiviran", "gold");
+    },
+  });
+
+  // Predmeti osvojeni od poslednje posete: zrak odozgo, slot iskoči i zasija u boji retkosti.
+  const owned = inventory.data?.items.filter((i) => i.owned).map((i) => i.key);
+  const fresh = useNewSince(owned && "hunter.items", owned);
+  const freshCount = fresh.size;
+  useEffect(() => {
+    if (freshCount > 0) pushToast(freshCount === 1 ? "[ ! ] Nov predmet u inventaru" : `[ ! ] ${freshCount} nova predmeta u inventaru`, "gold");
+  }, [freshCount]);
 
   if (inventory.isPending) return <Loading />;
   if (inventory.isError) return <ErrorBox error={inventory.error} />;
@@ -49,7 +71,7 @@ export function InventoryPage() {
         <ul className="inv-grid">
           {items.map((i) => (
             <li key={i.key}>
-              <button type="button" className={`inv-slot rarity-${i.rarity}${i.owned ? "" : " locked"}`} aria-pressed={item?.key === i.key}
+              <button type="button" className={`inv-slot rarity-${i.rarity}${i.owned ? "" : " locked"}${fresh.has(i.key) ? " fx-drop" : ""}`} aria-pressed={item?.key === i.key}
                 aria-label={`${KIND[i.kind]}: ${i.owned ? i.name : "neosvojeno"}`} onClick={() => setSelected(i.key)}>
                 <span className="inv-glyph" aria-hidden="true">{i.owned ? GLYPH[i.kind] : "?"}</span>
                 {i.kind === "item" && i.count > 0 && <span className="inv-count" aria-hidden="true">×{i.count}</span>}

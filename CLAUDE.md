@@ -330,3 +330,15 @@ Dogovorene odluke: Sistem 2.0 izgled prvi (stranice Prijava/Registracija i arena
     - Pravila (`ShadowRules`) u Core-u sa testovima; stranica „VOJSKA SENKI” u meniju.
 
 Dizajn za stavke 1, 11 i 12: ekrani 9–15 na kanvasu „Hunter Roadmap — dizajn aplikacije”.
+
+## Animacije sistema 2 (1. 12. 2026, po predlogu iz artifact-a „Animacije sistema”)
+
+Sve u `styles.css` („Animacije sistema 2”), samo CSS, smanjeni pokreti = fade ≤150 ms.
+- Prijava i registracija (`AuthPages.tsx`): prozor iz linije, skener dok traje provera, redovi „OK” posle stvarnih odgovora
+  (nalog, prijava, `/api/auth/me`), „PRISTUP ODOBREN” ili buđenje igrača (romb E), pa sklapanje i navigacija (`pause()` iz Fx-a
+  ne čeka uz smanjene pokrete). Greška: `auth-denied` je u JSX-u + `replayClass` u efektu (klasa dodata samo u DOM nestane pri
+  sledećem iscrtavanju). Rang lozinke E–S: `lib/passwordRank.ts` (savet; server traži samo ≥ 8).
+- Poruke sistema u uglu: `lib/toasts.ts` + `components/Toasts.tsx` u Layout-u; region je `aria-live`, NE `role="status"`
+  (E2E traži statuse stranica po tekstu). Koriste ih arena (level up, zadatak, raspuštena senka), senke, inventar.
+- Arena: odgovor se otvara okretom (`fx-flip-in`). Senke: dim i silueta na novoj senci. Inventar: nov predmet (`useNewSince("hunter.items")`).
+  Status: novo završen zadatak dana dobija žig i segment trake (`useNewSince("hunter.quest.<paket>")`). Simulacija: prsten tajmera, poslednji minut crveno.

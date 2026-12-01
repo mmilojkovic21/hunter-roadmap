@@ -1,9 +1,22 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { Link } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type ShadowRank } from "../api";
 import { ErrorBox, Loading } from "../components/common";
 import { Window } from "../components/Window";
+import { pushToast } from "../lib/toasts";
+
+/** Dim koji se diže i silueta senke sa očima, preko kartice nove senke. Samo dekor, ne prima klikove. */
+function ShadowSmoke() {
+  return (
+    <span className="shadow-smoke" aria-hidden="true">
+      {Array.from({ length: 12 }, (_, i) => (
+        <i key={i} style={{ "--d": `${(i * 0.07).toFixed(2)}s`, "--dx": `${((i * 37) % 100) - 50}px` } as CSSProperties} />
+      ))}
+      <b className="shadow-figure" />
+    </span>
+  );
+}
 
 const RANK: Record<ShadowRank, { name: string; days: number }> = {
   Soldier: { name: "Vojnik", days: 7 },
@@ -24,6 +37,7 @@ export function ShadowsPage() {
     mutationFn: api.extractShadow,
     onSuccess: (s) => {
       setRisen(s.chapterId);   // animacija pojave nove senke
+      pushToast(`[ SISTEM ] Senka izvučena: ${s.title}`);
       void qc.invalidateQueries({ queryKey: ["shadows"] });
     },
   });
@@ -51,6 +65,7 @@ export function ShadowsPage() {
           <ul className="shadow-grid">
             {a.shadows.map((s) => (
               <li key={s.chapterId} className={`shadow-card${s.weak ? " weak" : ""}${risen === s.chapterId ? " fx-rise" : ""}`}>
+                {risen === s.chapterId && <ShadowSmoke />}
                 <span className="win-label">{RANK[s.rank].name} · {RANK[s.rank].days} dana</span>
                 <h3 className="shadow-name">{s.title}</h3>
                 <div className="arena-bar" role="progressbar" aria-label={`Snaga: ${s.title}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={s.strength}>

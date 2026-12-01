@@ -106,6 +106,7 @@ function Run({ sim, onDone }: { sim: SimulationView; onDone: (r: SimulationRepor
   const [board, setBoard] = useState<CardRating | null>(null);
   const [story, setStory] = useState<CardRating | null>(null);
   const left = useRemaining(sim.endsAt);
+  const total = Math.max(1, Math.round((new Date(sim.endsAt).getTime() - new Date(sim.startedAt).getTime()) / 1000));
   const timeUp = left <= 0;
 
   const finish = useMutation({
@@ -131,9 +132,16 @@ function Run({ sim, onDone }: { sim: SimulationView; onDone: (r: SimulationRepor
       <DungeonGate key={sim.id} label="[ SIMULACIJA ] 45 MIN" />
       <Window title="Simulacija intervjua" level={1} glass className="sim-head">
         <div className="arena-counts">
-          <div className="arena-count">
+          <div className="arena-count sim-clock-box">
             <span className="win-label">Preostalo vreme</span>
-            <span className={`arena-count-value${timeUp ? " sim-late" : ""}`} role="timer" aria-live="off">{clock(left)}</span>
+            {/* Prsten se troši do kraja; poslednji minut pulsira crveno (sim-danger). */}
+            <div className={`sim-clock${left > 0 && left <= 60 ? " sim-danger" : ""}${timeUp ? " sim-over" : ""}`}>
+              <svg viewBox="0 0 100 100" aria-hidden="true">
+                <circle className="sim-ring-track" cx="50" cy="50" r="46" />
+                <circle className="sim-ring" cx="50" cy="50" r="46" pathLength={100} strokeDasharray="100" strokeDashoffset={100 - (100 * left) / total} />
+              </svg>
+              <span className={`arena-count-value${timeUp ? " sim-late" : ""}`} role="timer" aria-live="off">{clock(left)}</span>
+            </div>
           </div>
           <div className="arena-count">
             <span className="win-label">Korak</span>

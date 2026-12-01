@@ -57,8 +57,8 @@ These are the decisions I would walk through in an interview:
 |---|---|---|
 | Unit | xUnit (96 tests) | all game rules in `Hunter.Core` |
 | Integration | `WebApplicationFactory<Program>` + Testcontainers PostgreSQL (63 tests) | interview arena and spaced repetition, STAR stories, interview simulation, inventory, shadow army, accounts and per-user isolation, admin-only upload with antiforgery, pack import and activation, rejected invalid zip, XP paid once, answers hidden before submit, test pass/fail, daily and penalty quests, free points, boss |
-| Frontend unit | Vitest (21 tests) | answer shuffling, count-up animation, boot timing, inline code in questions, sign-in error messages |
-| End-to-end | Playwright in real Chrome (23 tests) | full flows: sign-up and sign-out, interview arena from the keyboard, STAR stories, timed interview simulation, steps and +XP, level up, test gate, daily quest, penalty dialog, boss and region clear, reduced motion |
+| Frontend unit | Vitest (27 tests) | answer shuffling, count-up animation, boot timing, inline code in questions, sign-in error messages, password rank, system toasts |
+| End-to-end | Playwright in real Chrome (25 tests) | full flows: sign-up and sign-out, sign-in animations (password rank, player awakening, error shake), interview arena from the keyboard, STAR stories, timed interview simulation, steps and +XP, level up, test gate, daily quest, penalty dialog, boss and region clear, reduced motion |
 
 E2E tests run against a separate Compose project (`hunter-e2e`, port 8099, its own database), so they never touch your local progress.
 

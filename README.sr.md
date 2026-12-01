@@ -82,8 +82,8 @@ U VS Code-u instaliraj predloženo proširenje „TypeScript Native Preview” (
 |---|---|---|
 | jedinični | xUnit (96) | sva pravila igre u `Hunter.Core` |
 | integracioni | `WebApplicationFactory<Program>` + Testcontainers PostgreSQL (63) | Intervju arena i ponavljanje, STAR priče, simulacija intervjua, inventar, vojska senki, nalozi i izolacija po korisniku, upload samo za Admin uz antiforgery, uvoz i aktivacija paketa, odbijen neispravan zip, XP samo jednom, odgovori skriveni pre predaje, test, dnevni i kazneni zadatak, slobodni poeni, boss |
-| frontend | Vitest (21) | mešanje opcija, odbrojavanje, vremena boot ekrana, inline kod u pitanjima, poruke prijave |
-| E2E | Playwright u pravom Chrome-u (23) | registracija i odjava, arena sa tastature, STAR priče, simulacija sa tajmerom, koraci i +XP, level up, kapija pred test, dnevni zadatak, kazna, boss i „DUNGEON CLEARED”, smanjeni pokreti |
+| frontend | Vitest (27) | mešanje opcija, odbrojavanje, vremena boot ekrana, inline kod u pitanjima, poruke prijave, rang lozinke, poruke sistema |
+| E2E | Playwright u pravom Chrome-u (25) | registracija i odjava, animacije prijave (rang lozinke, buđenje igrača, greška), arena sa tastature, STAR priče, simulacija sa tajmerom, koraci i +XP, level up, kapija pred test, dnevni zadatak, kazna, boss i „DUNGEON CLEARED”, smanjeni pokreti |
 
 ```bash
 cd api && dotnet test       # Core + integracioni (traže pokrenut Docker)

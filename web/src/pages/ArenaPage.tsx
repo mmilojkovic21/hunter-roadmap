@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type ArenaCard, type CardRating } from "../api";
 import { ErrorBox, Loading } from "../components/common";
 import { InlineText } from "../components/InlineText";
+import { pushToast } from "../lib/toasts";
 import { StarStories } from "../components/StarStories";
 import { Window } from "../components/Window";
 
@@ -43,9 +44,11 @@ export function ArenaPage() {
       setSession((prev) => new Set(prev).add(result.key));
       const back = result.intervalDays === 1 ? "Kartica se vraća sutra." : `Kartica se vraća za ${result.intervalDays} dana.`;
       const xp = result.xp.xpAwarded > 0 ? `+${result.xp.xpAwarded} XP · ` : "";
-      const extra = [result.xp.levelUp && "LEVEL UP", result.xp.questCompleted && "Dnevni zadatak završen",
-        result.shadowDissolved && "SENKA RASPUŠTENA: poglavlje je opet slaba tačka"].filter(Boolean).join(" · ");
-      setLast(`${xp}${back}${extra ? ` · ${extra}` : ""}`);
+      setLast(`${xp}${back}`);
+      // Retki događaji idu u poruke sistema u uglu, da se ne izgube u redu ispod kartice.
+      if (result.xp.levelUp) pushToast(`[ ! ] LEVEL UP · nivo ${result.xp.level.level}`, "gold");
+      if (result.xp.questCompleted) pushToast("[ ! ] DNEVNI ZADATAK ZAVRŠEN");
+      if (result.shadowDissolved) pushToast("[ SISTEM ] Senka raspuštena: poglavlje je opet slaba tačka", "bad");
       // XP, nivo i dnevni zadatak su na Statusu: sledeći ulazak tamo ih učita sveže.
       void qc.invalidateQueries({ queryKey: ["status"] });
       setRevealed(false);

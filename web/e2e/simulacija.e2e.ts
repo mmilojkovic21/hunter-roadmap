@@ -6,6 +6,9 @@ test("simulacija: tajmer, kartice i tabla, pa izveštaj po oblastima u istoriji"
   await page.getByRole("button", { name: "Započni simulaciju" }).click();
 
   await expect(page.getByRole("timer")).toHaveText(/^4[45]:\d\d$/);
+  // Prsten tajmera: na početku skoro pun, a crveni puls tek u poslednjem minutu.
+  await expect(page.locator(".sim-ring")).toBeAttached();
+  await expect(page.locator(".sim-clock")).not.toHaveClass(/sim-danger/);
   await expect(page.getByText("1 / 11")).toBeVisible();   // 10 kartica + zadatak na tabli
 
   for (let i = 0; i < 11; i++) {

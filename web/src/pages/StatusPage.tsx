@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type DailyQuestTaskView, type StatusView } from "../api";
 import { ErrorBox, Loading, STATUS_LABEL } from "../components/common";
 import { Icon } from "../components/Icon";
-import { useCountUp, useRankChanged, useSeenNumbers } from "../components/Fx";
+import { useCountUp, useNewSince, useRankChanged, useSeenNumbers } from "../components/Fx";
 import { Window } from "../components/Window";
 import { PenaltyDialog } from "../components/PenaltyDialog";
 import { InlineText } from "../components/InlineText";
@@ -177,8 +177,14 @@ function StatRow({ st, from, canAdd, onAdd }: {
 }
 
 /** Prozor DNEVNI ZADATAK (kanvas „9 · Sistem 2.0”), sa upozorenjem o kazni na dnu kao na kanvasu. */
-function QuestWindow({ quest, penaltyWarning }: { quest: StatusView["dailyQuest"]; penaltyWarning: boolean }) {
+/** Ključ zadatka dana: dan + poglavlje + korak (arena nema korak). */
+const taskKey = (day: string, t: DailyQuestTaskView) => `${day}:${t.chapterId}:${t.step ?? "arena"}${t.review ? ":r" : ""}`;
+
+function QuestWindow({ packId, quest, penaltyWarning }: { packId: string; quest: StatusView["dailyQuest"]; penaltyWarning: boolean }) {
   const timeLeft = useTimeToMidnight();
+  // Zadaci završeni od poslednjeg pogleda na status: žig ✓ i segment trake se napuni (jednom, ne pri svakom ulasku).
+  const done = quest?.tasks.filter((t) => t.done).map((t) => taskKey(quest.day, t));
+  const fresh = useNewSince(quest ? `hunter.quest.${packId}` : undefined, done);
   return (
     <Window title="Dnevni zadatak">
       {!quest && <span className="muted">Sve je očišćeno. Učitaj novi paket u Biblioteci.</span>}
@@ -188,7 +194,7 @@ function QuestWindow({ quest, penaltyWarning }: { quest: StatusView["dailyQuest"
           <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
             {quest.tasks.map((t) => (
               <li key={t.chapterId + (t.step ?? "arena")}>
-                <Link className={`quest-task${t.done ? " done" : ""}${t.review ? " review" : ""}`}
+                <Link className={`quest-task${t.done ? " done" : ""}${t.review ? " review" : ""}${fresh.has(taskKey(quest.day, t)) ? " fx-tick" : ""}`}
                   to={t.step === null ? "/arena"
                     : t.step === "Test" ? `/chapters/${encodeURIComponent(t.chapterId)}/test` : `/chapters/${encodeURIComponent(t.chapterId)}`}>
                   <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 3 }}>
@@ -207,6 +213,11 @@ function QuestWindow({ quest, penaltyWarning }: { quest: StatusView["dailyQuest"
               </li>
             ))}
           </ul>
+          <div className="quest-segs" aria-hidden="true" style={{ gridTemplateColumns: `repeat(${quest.tasks.length}, 1fr)` }}>
+            {quest.tasks.map((t) => (
+              <i key={taskKey(quest.day, t)} className={`${t.done ? "on" : ""}${fresh.has(taskKey(quest.day, t)) ? " fresh" : ""}`} />
+            ))}
+          </div>
           <div className="row between quest-foot">
             <span className="win-label">Nagrada</span>
             <span>
@@ -258,7 +269,7 @@ export function StatusPage() {
       <StatusWindow s={s} />
 
       <div className="grid" style={{ ["--min" as string]: "380px" }}>
-        <QuestWindow quest={quest} penaltyWarning={penaltyWarning} />
+        <QuestWindow packId={s.pack.id} quest={quest} penaltyWarning={penaltyWarning} />
 
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           {penaltyActive && <PenaltyGate packId={s.pack.id} reviews={reviews.filter((t) => !t.done)} />}
