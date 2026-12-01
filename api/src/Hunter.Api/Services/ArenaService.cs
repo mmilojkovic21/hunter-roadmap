@@ -46,12 +46,27 @@ public sealed class ArenaService(HunterDb db, PackCatalog catalog, TimeProvider 
         return new Data(packId, cards, loaded.Pack.Stats, loaded);
     }
 
-    private async Task<Dictionary<string, CardState?>> StatesAsync(string packId, CancellationToken ct)
+    /// <summary>Poglavlje iz ključa kartice ("{poglavlje}:{heš}").</summary>
+    public static string ChapterOf(string cardKey) => cardKey[..cardKey.LastIndexOf(':')];
+
+    /// <summary>Aktivne senke paketa: poglavlje → dan izvlačenja (od njega kartice idu po lestvici senke).</summary>
+    public async Task<Dictionary<string, DateOnly>> ActiveShadowsAsync(string packId, CancellationToken ct) =>
+        await db.Shadows.AsNoTracking().Where(s => s.PackId == packId && s.DissolvedAt == null)
+            .ToDictionaryAsync(s => s.ChapterId, s => s.ExtractedOn, ct);
+
+    /// <summary>Istorija ocena po kartici, hronološki.</summary>
+    public async Task<Dictionary<string, List<CardRatingEvent>>> HistoriesAsync(string packId, CancellationToken ct)
     {
         var ratings = await db.CardRatings.AsNoTracking().Where(r => r.PackId == packId)
             .OrderBy(r => r.RatedAt).Select(r => new { r.CardKey, r.Day, r.Rating }).ToListAsync(ct);
-        return ratings.GroupBy(r => r.CardKey)
-            .ToDictionary(g => g.Key, g => ReviewRules.Replay(g.Select(r => new CardRatingEvent(r.Day, r.Rating))));
+        return ratings.GroupBy(r => r.CardKey).ToDictionary(g => g.Key, g => g.Select(r => new CardRatingEvent(r.Day, r.Rating)).ToList());
+    }
+
+    private async Task<Dictionary<string, CardState?>> StatesAsync(string packId, CancellationToken ct)
+    {
+        var shadows = await ActiveShadowsAsync(packId, ct);
+        return (await HistoriesAsync(packId, ct)).ToDictionary(kv => kv.Key,
+            kv => ShadowRules.Replay(kv.Value, shadows.TryGetValue(ChapterOf(kv.Key), out var since) ? since : null));
     }
 
     public async Task<ArenaView?> GetAsync(string? area, CancellationToken ct)
@@ -114,7 +129,8 @@ public sealed class ArenaService(HunterDb db, PackCatalog catalog, TimeProvider 
         db.CardRatings.AsNoTracking().Where(r => r.PackId == packId && r.Day == day).Select(r => r.CardKey).Distinct().CountAsync(ct);
 
     /// <summary>Ocena i šta je potrebno za XP: poglavlje kartice i da li je ovo prva ocena te kartice danas.</summary>
-    public sealed record Rated(string Key, string ChapterId, int IntervalDays, DateOnly DueOn, bool FirstToday);
+    /// <param name="ShadowDissolved">Ova ocena je spustila senku poglavlja na 0%, pa je raspuštena.</param>
+    public sealed record Rated(string Key, string ChapterId, int IntervalDays, DateOnly DueOn, bool FirstToday, bool ShadowDissolved);
 
     /// <summary>Upisuje ocenu (događaj) i vraća novo stanje; null kad kartica ne postoji u aktivnom paketu.</summary>
     public async Task<Rated?> RateAsync(string key, CardRating rating, CancellationToken ct)
@@ -126,9 +142,23 @@ public sealed class ArenaService(HunterDb db, PackCatalog catalog, TimeProvider 
         db.CardRatings.Add(new CardRatingEntry { PackId = packId, CardKey = key, Rating = rating, Day = today, RatedAt = clock.GetUtcNow() });
         await db.SaveChangesAsync(ct);
 
-        var history = await db.CardRatings.AsNoTracking().Where(r => r.PackId == packId && r.CardKey == key)
-            .OrderBy(r => r.RatedAt).Select(r => new CardRatingEvent(r.Day, r.Rating)).ToListAsync(ct);
-        var state = ReviewRules.Replay(history)!;
-        return new Rated(key, card.Chapter.Id, state.IntervalDays, state.DueOn, firstToday);
+        var histories = await HistoriesAsync(packId, ct);
+        var shadow = await db.Shadows.FirstOrDefaultAsync(s => s.PackId == packId && s.ChapterId == card.Chapter.Id && s.DissolvedAt == null, ct);
+        var state = ShadowRules.Replay(histories[key], shadow?.ExtractedOn)!;
+
+        // Senka se raspušta kad nijedna njena kartica nije izdržala poslednjih 60 dana (ShadowRules.Dissolves).
+        var dissolved = false;
+        if (shadow is not null)
+        {
+            var cardHistories = data.Cards.Where(c => c.Chapter.Id == card.Chapter.Id)
+                .Select(c => (IEnumerable<CardRatingEvent>)histories.GetValueOrDefault(c.Key, [])).ToList();
+            if (ShadowRules.Dissolves(ShadowRules.Strength(cardHistories, today)))
+            {
+                shadow.DissolvedAt = clock.GetUtcNow();
+                await db.SaveChangesAsync(ct);
+                dissolved = true;
+            }
+        }
+        return new Rated(key, card.Chapter.Id, state.IntervalDays, state.DueOn, firstToday, dissolved);
     }
 }

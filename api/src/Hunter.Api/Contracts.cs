@@ -117,7 +117,8 @@ public sealed record ArenaView(string? Area, IReadOnlyList<ArenaCardView> Queue,
 public sealed record RateCardRequest(CardRating Rating);
 
 /// <summary>Novo stanje kartice posle ocene: interval i dan kada se ponovo pojavljuje.</summary>
-public sealed record RateCardResult(string Key, int IntervalDays, DateOnly DueOn, XpResult Xp);
+/// <param name="ShadowDissolved">Ocena je spustila senku poglavlja na 0%, pa je raspuštena.</param>
+public sealed record RateCardResult(string Key, int IntervalDays, DateOnly DueOn, XpResult Xp, bool ShadowDissolved);
 
 // ---------- STAR priče (faza 3, stavka 8) ----------
 
@@ -158,3 +159,17 @@ public sealed record InventoryItemView(string Key, string Kind, string Name, str
 public sealed record InventoryView(IReadOnlyList<InventoryItemView> Items, string? ActiveTitle, int NextPointValue);
 
 public sealed record EquipTitleRequest(string? Key);
+
+// ---------- Vojska senki (faza 3, stavka 12) ----------
+
+/// <param name="Strength">Udeo kartica koje nisu pale u poslednjih 60 dana (0–100); ispod 50 je slaba.</param>
+/// <param name="DueToday">Kartice ove senke na redu danas (u areni su sa ostalima).</param>
+public sealed record ShadowView(string ChapterId, string Title, ShadowRank Rank, int Strength, bool Weak, int Cards, int DueToday,
+    DateOnly ExtractedOn);
+
+/// <summary>Poglavlje sa karticama koje još nije senka, sa uslovima izvlačenja.</summary>
+/// <param name="CardsReady">Kartice koje su bar jednom bile na intervalu od 7 dana ili više.</param>
+public sealed record ShadowCandidateView(string ChapterId, string Title, int? BestPercent, bool ExerciseDone, int CardsReady, int Cards, bool Ready);
+
+public sealed record ShadowArmyView(IReadOnlyList<ShadowView> Shadows, IReadOnlyList<ShadowCandidateView> Candidates,
+    int AverageStrength, int ShadowCardsToday);

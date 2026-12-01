@@ -233,6 +233,21 @@ public class Simulation : IUserOwned
     public int? Overall { get; set; }
 }
 
+/// <summary>
+/// Senka (faza 3, stavka 12): izvučeno poglavlje (događaj). Od dana izvlačenja kartice poglavlja idu po lestvici
+/// 7/14/30/60 dana (ShadowRules); kad snaga padne na 0%, senka se raspušta (DissolvedAt) i poglavlje je opet slaba tačka.
+/// </summary>
+public class Shadow : IUserOwned
+{
+    public long Id { get; set; }
+    public string UserId { get; set; } = "";
+    public required string PackId { get; set; }
+    public required string ChapterId { get; set; }
+    public DateOnly ExtractedOn { get; set; }            // lokalni dan, od njega važi lestvica senke
+    public DateTimeOffset ExtractedAt { get; set; }
+    public DateTimeOffset? DissolvedAt { get; set; }
+}
+
 /// <summary>Podešavanja jednog korisnika (jedan red po korisniku); nastaju pri prvom čitanju.</summary>
 public class UserSettings : IUserOwned
 {
@@ -275,6 +290,7 @@ public class HunterDb(DbContextOptions<HunterDb> options, ICurrentUser currentUs
     public DbSet<StarStory> StarStories => Set<StarStory>();
     public DbSet<Simulation> Simulations => Set<Simulation>();
     public DbSet<ItemUse> ItemUses => Set<ItemUse>();
+    public DbSet<Shadow> Shadows => Set<Shadow>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -312,6 +328,7 @@ public class HunterDb(DbContextOptions<HunterDb> options, ICurrentUser currentUs
         b.Entity<UserSettings>().HasKey(x => x.UserId);
         b.Entity<Simulation>(e => e.HasIndex(x => new { x.UserId, x.FinishedAt }));
         b.Entity<ItemUse>(e => e.HasIndex(x => new { x.UserId, x.Item }));
+        b.Entity<Shadow>(e => e.HasIndex(x => new { x.UserId, x.PackId, x.ChapterId }));
         b.Entity<StatPoint>().Property(x => x.Amount).HasDefaultValue(1);
         b.Entity<StarStory>(e =>
         {
@@ -339,6 +356,7 @@ public class HunterDb(DbContextOptions<HunterDb> options, ICurrentUser currentUs
         b.Entity<StarStory>().HasQueryFilter(x => x.UserId == CurrentUserId);
         b.Entity<Simulation>().HasQueryFilter(x => x.UserId == CurrentUserId);
         b.Entity<ItemUse>().HasQueryFilter(x => x.UserId == CurrentUserId);
+        b.Entity<Shadow>().HasQueryFilter(x => x.UserId == CurrentUserId);
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)

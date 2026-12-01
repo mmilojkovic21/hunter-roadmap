@@ -567,3 +567,19 @@ h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: 0.02em; }
 .inv-name { margin: 0; font-family: var(--display); font-size: 26px; color: var(--bright); }
 .inv-note { margin: 12px 0 0; font-family: var(--mono); font-size: 12px; color: var(--label); }
 .status-title { color: #ffd27f; font-family: var(--display); font-weight: 700; letter-spacing: 0.04em; }
+
+/* ---------- Vojska senki (faza 3) ---------- */
+.shadow-lead { margin: 14px 0 0; line-height: 1.55; font-size: 14px; }
+.shadow-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.shadow-card { padding: 14px 16px; border: 1px solid rgba(167, 139, 250, 0.55); background: rgba(var(--glass-rgb), 0.55); box-shadow: inset 0 0 18px rgba(167, 139, 250, 0.18); }
+.shadow-card.weak { border-color: #ff6b81; box-shadow: inset 0 0 18px rgba(255, 107, 129, 0.2); }
+.shadow-name { margin: 6px 0 10px; font-family: var(--display); font-size: 19px; color: var(--bright); }
+.shadow-candidates { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.shadow-candidates li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 1px dashed rgba(var(--accent-rgb), 0.25); }
+.shadow-candidates li.ready { border-style: solid; border-color: rgba(167, 139, 250, 0.7); }
+.shadow-cand-info { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+/* Pojava senke: izdiže se iz tame i jednom zasvetli (≤ 1,2 s, ne blokira klikove). */
+@keyframes fx-shadow-rise { 0% { opacity: 0; transform: translateY(24px) scale(0.96); filter: brightness(0.3); } 60% { opacity: 1; filter: brightness(1.6); } 100% { transform: none; filter: none; } }
+.shadow-card.fx-rise { animation: fx-shadow-rise 1.1s ease-out both; }
+[data-motion="reduce"] .shadow-card.fx-rise { animation: fx-fade 0.15s ease both; }
+@media (prefers-reduced-motion: reduce) { .shadow-card.fx-rise { animation: fx-fade 0.15s ease both; } }

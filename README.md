@@ -28,6 +28,7 @@ The app is **content-agnostic**. Everything you learn comes from a **content pac
 - **Interview arena:** the pack's interview flashcards with spaced repetition (Leitner boxes of 1/3/7/14 days, at most 10 new cards a day), filtered by area, with keyboard shortcuts and readiness per area. A card's box is replayed from its ratings, like XP. Reviewing cards is also a task in the daily quest.
 - **Interview simulation:** 45 minutes with a timer: 10 cards from every area (weakest first), one whiteboard task and one STAR story, self-assessed. Each report is saved, so progress per area shows over time.
 - **Inventory:** titles, badges and items computed from events, like XP: a 7-day streak, the first cleared region and every beaten boss give titles and badges; a postponement token moves a penalty to tomorrow without breaking the streak; a focus stone makes the next free point worth 2. Nothing to buy and nothing random.
+- **Shadow army:** a mastered chapter (test ≥ 90%, exercise done, every card once at 7+ days) is extracted as a shadow. Its cards then climb to 60 days (soldier, knight, elite knight, commander), and its strength is the share of cards that have not failed in the last 60 days; at 0% it dissolves and the chapter is a weak spot again.
 - **Library:** upload a pack as a `.zip`. It is validated before import, and errors are shown per field. You can switch between packs.
 - **Accounts:** registration and sign-in with an HttpOnly cookie. Progress, streak and settings are per user; packs are shared, and only an admin uploads them.
 - **Settings:** 4 themes, glow, scan lines, reduced motion, daily goal.
@@ -54,10 +55,10 @@ These are the decisions I would walk through in an interview:
 
 | Level | Tools | What is covered |
 |---|---|---|
-| Unit | xUnit (84 tests) | all game rules in `Hunter.Core` |
-| Integration | `WebApplicationFactory<Program>` + Testcontainers PostgreSQL (60 tests) | interview arena and spaced repetition, STAR stories, interview simulation, inventory, accounts and per-user isolation, admin-only upload with antiforgery, pack import and activation, rejected invalid zip, XP paid once, answers hidden before submit, test pass/fail, daily and penalty quests, free points, boss |
+| Unit | xUnit (96 tests) | all game rules in `Hunter.Core` |
+| Integration | `WebApplicationFactory<Program>` + Testcontainers PostgreSQL (63 tests) | interview arena and spaced repetition, STAR stories, interview simulation, inventory, shadow army, accounts and per-user isolation, admin-only upload with antiforgery, pack import and activation, rejected invalid zip, XP paid once, answers hidden before submit, test pass/fail, daily and penalty quests, free points, boss |
 | Frontend unit | Vitest (21 tests) | answer shuffling, count-up animation, boot timing, inline code in questions, sign-in error messages |
-| End-to-end | Playwright in real Chrome (22 tests) | full flows: sign-up and sign-out, interview arena from the keyboard, STAR stories, timed interview simulation, steps and +XP, level up, test gate, daily quest, penalty dialog, boss and region clear, reduced motion |
+| End-to-end | Playwright in real Chrome (23 tests) | full flows: sign-up and sign-out, interview arena from the keyboard, STAR stories, timed interview simulation, steps and +XP, level up, test gate, daily quest, penalty dialog, boss and region clear, reduced motion |
 
 E2E tests run against a separate Compose project (`hunter-e2e`, port 8099, its own database), so they never touch your local progress.
 
@@ -118,5 +119,5 @@ A new version of a pack replaces its content and keeps your progress, because pr
 
 - ✅ Phase 1: core app (status, map, chapters, tests, library, settings)
 - ✅ Phase 2: migrations, integration and E2E tests, daily and penalty quests, free points, boss tests, animations, boot screen
-- 🔄 Phase 3: new "system window" UI and user accounts (ASP.NET Core Identity, cookie auth, per-user data via global query filters) are done; next: spaced-repetition interview arena (Leitner boxes 1/3/7/14 days), timed interview simulation
+- ✅ Phase 3: new "system window" UI, user accounts (ASP.NET Core Identity, cookie auth, per-user data via global query filters), spaced-repetition interview arena (Leitner boxes 1/3/7/14 days), STAR stories, whiteboard tasks, timed interview simulation, inventory and shadow army
 - ⬜ Phase 4: GitHub Actions CI/CD and deployment to a VPS behind HTTPS

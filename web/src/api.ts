@@ -69,7 +69,7 @@ export interface ArenaCard { key: string; chapterId: string; chapterTitle: strin
 /** Spremnost oblasti: udeo kartica na intervalu od bar 7 dana. */
 export interface ArenaArea { key: string; name: string; color: string; cards: number; ready: number; readinessPercent: number; dueToday: number }
 export interface ArenaView { area: string | null; queue: ArenaCard[]; dueCount: number; newCount: number; ratedToday: number; areas: ArenaArea[] }
-export interface RateCardResult { key: string; intervalDays: number; dueOn: string; xp: XpResult }
+export interface RateCardResult { key: string; intervalDays: number; dueOn: string; xp: XpResult; shadowDissolved: boolean }
 
 // ---------- STAR priče (Contracts.cs: StarStoryView, SaveStarStoryRequest) ----------
 export interface StarStory { id: number; title: string; situation: string; task: string; action: string; result: string; updatedAt: string }
@@ -92,6 +92,12 @@ export interface InventoryItem {
   owned: boolean; count: number; active: boolean; action: "equip" | "unequip" | "use" | null;
 }
 export interface InventoryView { items: InventoryItem[]; activeTitle: string | null; nextPointValue: number }
+
+// ---------- Vojska senki (Contracts.cs: ShadowArmyView) ----------
+export type ShadowRank = "Soldier" | "Knight" | "EliteKnight" | "Commander";
+export interface Shadow { chapterId: string; title: string; rank: ShadowRank; strength: number; weak: boolean; cards: number; dueToday: number; extractedOn: string }
+export interface ShadowCandidate { chapterId: string; title: string; bestPercent: number | null; exerciseDone: boolean; cardsReady: number; cards: number; ready: boolean }
+export interface ShadowArmy { shadows: Shadow[]; candidates: ShadowCandidate[]; averageStrength: number; shadowCardsToday: number }
 
 /** Prijavljeni korisnik (MeView); isAdmin dozvoljava upload paketa. */
 export interface Me { email: string; isAdmin: boolean }
@@ -157,6 +163,8 @@ export const api = {
   finishSimulation: (id: number, cards: CardRating[], board: CardRating | null, story: CardRating | null) =>
     request<SimulationReport>(`/simulations/${id}/finish`, json("POST", { cards, board, story })),
   simulations: () => request<SimulationReport[]>("/simulations"),
+  shadows: () => request<ShadowArmy>("/shadows"),
+  extractShadow: (chapterId: string) => request<Shadow>(`/shadows/${encodeURIComponent(chapterId)}/extract`, { method: "POST" }),
   inventory: () => request<InventoryView>("/inventory"),
   equipTitle: (key: string | null) => request<void>("/inventory/title", json("PUT", { key })),
   useFocusStone: () => request<void>("/inventory/focus-stone", { method: "POST" }),

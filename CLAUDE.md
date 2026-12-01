@@ -305,7 +305,12 @@ Dogovorene odluke: Sistem 2.0 izgled prvi (stranice Prijava/Registracija i arena
     - Žeton odlaganja: 1 za svaki niz od 7 dana, najviše 2 u inventaru; pomera kazneni zadatak na sutra, a niz ostaje (dugme u prozoru kazne).
     - Kamen fokusa: nagrada za Boss test; sledeći dodeljen slobodni poen vredi 2.
     - Neosvojeni predmeti se prikazuju kao „?” sa uslovom dobijanja. Bez kupovine i bez slučajnih nagrada.
-12. **Vojska senki** (kanvas „15 · Vojska senki”). Zavisi od stavki 3–4 (ponavljanje).
+12. ✅ **Vojska senki** (`ShadowRules` (lestvica 7/14/30/60 od dana izvlačenja, `IsReady`, rang po najslabijoj kartici, snaga =
+    kartice bez „Nisam znao” u 60 dana, raspuštanje na 0%); `Shadow` događaj (migracija `AddShadows`), arena računa stanje preko
+    `ShadowRules.Replay` i posle ocene raspušta senku na 0% (`RateCardResult.ShadowDissolved`); raspuštena senka je slaba tačka na Statusu;
+    `ShadowService`, `/api/shadows`, `POST /api/shadows/{id}/extract`; `pages/ShadowsPage.tsx` sa animacijom pojave. Testovi: Core 12,
+    API 3, E2E `vojska-senki.e2e.ts` (posle tok-igre, jer dodaje XP). Faza 3 je ovim završena, 1. 12. 2026.)
+    (kanvas „15 · Vojska senki”). Zavisi od stavki 3–4 (ponavljanje).
     - Poglavlje je **spremno za izvlačenje** kad: najbolji test ≥ 90%, vežba završena i sve njegove kartice bar jednom na intervalu ≥ 7 dana.
       Izvlačenje je ručna akcija („IZVUCI SENKU”) sa animacijom pojave; čuva se kao događaj.
     - Senka produžava ponavljanje preko 14 dana: rang senke prati interval njenih kartica: vojnik 7, vitez 14, elitni vitez 30, komandant 60 dana.

@@ -43,7 +43,8 @@ export function ArenaPage() {
       setSession((prev) => new Set(prev).add(result.key));
       const back = result.intervalDays === 1 ? "Kartica se vraća sutra." : `Kartica se vraća za ${result.intervalDays} dana.`;
       const xp = result.xp.xpAwarded > 0 ? `+${result.xp.xpAwarded} XP · ` : "";
-      const extra = [result.xp.levelUp && "LEVEL UP", result.xp.questCompleted && "Dnevni zadatak završen"].filter(Boolean).join(" · ");
+      const extra = [result.xp.levelUp && "LEVEL UP", result.xp.questCompleted && "Dnevni zadatak završen",
+        result.shadowDissolved && "SENKA RASPUŠTENA: poglavlje je opet slaba tačka"].filter(Boolean).join(" · ");
       setLast(`${xp}${back}${extra ? ` · ${extra}` : ""}`);
       // XP, nivo i dnevni zadatak su na Statusu: sledeći ulazak tamo ih učita sveže.
       void qc.invalidateQueries({ queryKey: ["status"] });

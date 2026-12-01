@@ -26,6 +26,7 @@ Stack: **ASP.NET Core 10** (minimal API, EF Core, PostgreSQL) · **React 19 + Ty
 - **Intervju arena:** kartice „Pitanja sa intervjua” sa ponavljanjem (Leitner 1/3/7/14 dana, najviše 10 novih dnevno), filter po oblasti, prečice sa tastature i spremnost po oblasti. Kutija kartice se računa iz istorije ocena, kao XP. Ponavljanje je i zadatak u dnevnom zadatku.
 - **Simulacija intervjua:** 45 minuta sa tajmerom: 10 kartica iz svih oblasti (najslabije prve), jedan zadatak na tabli i jedna STAR priča, sa samoocenjivanjem. Izveštaj se čuva, pa se napredak po oblastima vidi kroz vreme.
 - **Inventar:** titule, bedževi i predmeti izračunati iz događaja, kao XP: niz od 7 dana, prvi očišćen region i svaki pobeđen boss daju titule i bedževe; žeton odlaganja seli kaznu na sutra bez prekida niza; kamen fokusa daje da sledeći slobodni poen vredi 2. Bez kupovine i bez slučajnih nagrada.
+- **Vojska senki:** savladano poglavlje (test ≥ 90%, vežba, sve kartice bar jednom na 7+ dana) izvlači se kao senka. Kartice tada idu do 60 dana (vojnik, vitez, elitni vitez, komandant), a snaga je udeo kartica koje nisu pale u poslednjih 60 dana; na 0% se raspušta i poglavlje je opet slaba tačka.
 - **Biblioteka:** upload paketa kao `.zip`, provera pre uvoza sa greškama po polju, izbor aktivnog paketa.
 - **Nalozi:** registracija i prijava HttpOnly kolačićem. Napredak, niz i podešavanja su po korisniku; paketi su zajednički, a učitava ih samo administrator.
 - **Podešavanja:** 4 teme (sistem, monarh, crveni, zlatni), sjaj, scan linije, smanjeni pokreti, dnevni cilj.
@@ -79,10 +80,10 @@ U VS Code-u instaliraj predloženo proširenje „TypeScript Native Preview” (
 
 | Nivo | Alat | Šta |
 |---|---|---|
-| jedinični | xUnit (84) | sva pravila igre u `Hunter.Core` |
-| integracioni | `WebApplicationFactory<Program>` + Testcontainers PostgreSQL (60) | Intervju arena i ponavljanje, STAR priče, simulacija intervjua, inventar, nalozi i izolacija po korisniku, upload samo za Admin uz antiforgery, uvoz i aktivacija paketa, odbijen neispravan zip, XP samo jednom, odgovori skriveni pre predaje, test, dnevni i kazneni zadatak, slobodni poeni, boss |
+| jedinični | xUnit (96) | sva pravila igre u `Hunter.Core` |
+| integracioni | `WebApplicationFactory<Program>` + Testcontainers PostgreSQL (63) | Intervju arena i ponavljanje, STAR priče, simulacija intervjua, inventar, vojska senki, nalozi i izolacija po korisniku, upload samo za Admin uz antiforgery, uvoz i aktivacija paketa, odbijen neispravan zip, XP samo jednom, odgovori skriveni pre predaje, test, dnevni i kazneni zadatak, slobodni poeni, boss |
 | frontend | Vitest (21) | mešanje opcija, odbrojavanje, vremena boot ekrana, inline kod u pitanjima, poruke prijave |
-| E2E | Playwright u pravom Chrome-u (22) | registracija i odjava, arena sa tastature, STAR priče, simulacija sa tajmerom, koraci i +XP, level up, kapija pred test, dnevni zadatak, kazna, boss i „DUNGEON CLEARED”, smanjeni pokreti |
+| E2E | Playwright u pravom Chrome-u (23) | registracija i odjava, arena sa tastature, STAR priče, simulacija sa tajmerom, koraci i +XP, level up, kapija pred test, dnevni zadatak, kazna, boss i „DUNGEON CLEARED”, smanjeni pokreti |
 
 ```bash
 cd api && dotnet test       # Core + integracioni (traže pokrenut Docker)
@@ -150,5 +151,5 @@ tools/build_pack.sh fullstack-dotnet    # content/fullstack-dotnet/src → packs
 
 - ✅ Faza 1: osnovna aplikacija (status, mapa, poglavlja, testovi, biblioteka, podešavanja)
 - ✅ Faza 2: migracije, integracioni i E2E testovi, dnevni i kazneni zadatak, slobodni poeni, boss test, animacije, boot ekran
-- 🔄 Faza 3: novi izgled „Sistem 2.0” i nalozi (ASP.NET Core Identity, kolačić, podaci po korisniku kroz global query filter) su gotovi; sledi Intervju arena sa ponavljanjem (Leitner 1/3/7/14 dana), simulacija intervjua
+- ✅ Faza 3: novi izgled „Sistem 2.0”, nalozi (ASP.NET Core Identity, kolačić, podaci po korisniku kroz global query filter), Intervju arena sa ponavljanjem (Leitner 1/3/7/14 dana), STAR priče, zadaci na tabli, simulacija intervjua, inventar i vojska senki
 - ⬜ Faza 4: GitHub Actions i deploy na VPS iza HTTPS-a

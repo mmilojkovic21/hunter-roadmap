@@ -10,6 +10,7 @@ const NAV = [
   { to: "/arena", label: "Intervju arena" },
   { to: "/simulation", label: "Simulacija" },
   { to: "/inventory", label: "Inventar" },
+  { to: "/shadows", label: "Vojska senki" },
   { to: "/library", label: "Biblioteka" },
   { to: "/settings", label: "Podešavanja" },
 ] as const;

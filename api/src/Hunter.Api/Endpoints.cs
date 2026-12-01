@@ -144,7 +144,7 @@ public static class Endpoints
         {
             if (await arena.RateAsync(key, body.Rating, ct) is not { } r) return TypedResults.NotFound();
             var xp = await progress.ArenaRatedAsync(r.ChapterId, r.FirstToday, ct);
-            return TypedResults.Ok(new RateCardResult(r.Key, r.IntervalDays, r.DueOn, xp));
+            return TypedResults.Ok(new RateCardResult(r.Key, r.IntervalDays, r.DueOn, xp, r.ShadowDissolved));
         });
 
         // ---------- interview simulation ----------
@@ -197,6 +197,19 @@ public static class Endpoints
 
         api.MapDelete("/stories/{id:long}", async Task<Results<NoContent, NotFound>> (long id, HunterDb db, CancellationToken ct) =>
             await db.StarStories.Where(x => x.Id == id).ExecuteDeleteAsync(ct) > 0 ? TypedResults.NoContent() : TypedResults.NotFound());
+
+        // ---------- shadow army ----------
+        // Mastered chapters become shadows: their cards climb to 60 days, and a shadow is as strong as the cards that hold.
+        api.MapGet("/shadows", async Task<Results<Ok<ShadowArmyView>, NotFound>> (ShadowService s, CancellationToken ct) =>
+            await s.GetAsync(ct) is { } v ? TypedResults.Ok(v) : TypedResults.NotFound());
+
+        // Extraction is a manual action (and an event), only for a chapter that meets ShadowRules.IsReady.
+        api.MapPost("/shadows/{chapterId}/extract", async Task<Results<Ok<ShadowView>, Conflict<string>>> (
+            string chapterId, ShadowService s, CancellationToken ct) =>
+        {
+            var (shadow, error) = await s.ExtractAsync(chapterId, ct);
+            return shadow is not null ? TypedResults.Ok(shadow) : TypedResults.Conflict(error!);
+        });
 
         // ---------- inventory ----------
         // Titles, badges and items are computed from events (InventoryRules): nothing to buy, nothing random.

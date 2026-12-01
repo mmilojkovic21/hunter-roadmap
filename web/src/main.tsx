@@ -17,6 +17,7 @@ const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ de
 const ArenaPage = lazy(() => import("./pages/ArenaPage").then((m) => ({ default: m.ArenaPage })));
 const SimulationPage = lazy(() => import("./pages/SimulationPage").then((m) => ({ default: m.SimulationPage })));
 const InventoryPage = lazy(() => import("./pages/InventoryPage").then((m) => ({ default: m.InventoryPage })));
+const ShadowsPage = lazy(() => import("./pages/ShadowsPage").then((m) => ({ default: m.ShadowsPage })));
 const LoginPage = lazy(() => import("./pages/AuthPages").then((m) => ({ default: m.LoginPage })));
 const RegisterPage = lazy(() => import("./pages/AuthPages").then((m) => ({ default: m.RegisterPage })));
 import "./styles.css";
@@ -49,6 +50,7 @@ const router = createBrowserRouter([
       { path: "/arena", element: <ArenaPage /> },
       { path: "/simulation", element: <SimulationPage /> },
       { path: "/inventory", element: <InventoryPage /> },
+      { path: "/shadows", element: <ShadowsPage /> },
       { path: "/library", element: <LibraryPage /> },
       { path: "/settings", element: <SettingsPage /> },
     ],

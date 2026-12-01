@@ -370,7 +370,14 @@ public sealed class ProgressService(HunterDb db, PackCatalog catalog, ArenaServi
         var attempts = await db.TestAttempts.AsNoTracking()
             .Where(a => a.PackId == ctx.Entity.Id)
             .OrderByDescending(a => a.CreatedAt).Take(50).ToListAsync(ct);
-        return attempts.GroupBy(a => a.ChapterId).Select(g => g.First())
+        // Raspuštena senka (ShadowRules.Dissolves) vraća poglavlje među slabe tačke, dok ga ponovo ne izvučeš.
+        var active = await db.Shadows.AsNoTracking().Where(s => s.PackId == ctx.Entity.Id && s.DissolvedAt == null)
+            .Select(s => s.ChapterId).ToListAsync(ct);
+        var dissolved = (await db.Shadows.AsNoTracking().Where(s => s.PackId == ctx.Entity.Id && s.DissolvedAt != null)
+                .OrderByDescending(s => s.DissolvedAt).Select(s => s.ChapterId).ToListAsync(ct))
+            .Distinct().Except(active).Where(ctx.Places.ContainsKey)
+            .Select(id => new WeakPointView(id, ctx.Places[id].Chapter.Title, "Senka je raspuštena: ponovi kartice i test poglavlja."));
+        return dissolved.Concat(attempts.GroupBy(a => a.ChapterId).Select(g => g.First())
             .Where(a => ctx.Places.ContainsKey(a.ChapterId))
             .SelectMany(a => a.WrongQuestions.Select(i => (a.ChapterId, i)))
             .Select(x =>
@@ -378,7 +385,7 @@ public sealed class ProgressService(HunterDb db, PackCatalog catalog, ArenaServi
                 var c = ctx.Places[x.ChapterId].Chapter;
                 return c.Test is { } t && x.i < t.Count ? new WeakPointView(c.Id, c.Title, t[x.i].Text) : null;
             })
-            .OfType<WeakPointView>().Take(5).ToList();
+            .OfType<WeakPointView>()).Take(5).ToList();
     }
 
     // ---------- mapa ----------
