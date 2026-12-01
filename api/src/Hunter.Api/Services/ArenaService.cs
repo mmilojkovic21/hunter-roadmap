@@ -13,11 +13,19 @@ namespace Hunter.Api.Services;
 public sealed class ArenaService(HunterDb db, PackCatalog catalog, TimeProvider clock, TimeZoneInfo zone)
 {
     private sealed record Card(string Key, ChapterFile Chapter, StatDef Area, CardDef Def);
+    private sealed record Data(string PackId, List<Card> Cards, IReadOnlyList<StatDef> Stats, LoadedPack Loaded);
+
+    /// <summary>Kartica sa trenutnim stanjem (null = nikad ocenjena), za simulaciju intervjua.</summary>
+    public sealed record DeckCard(string Key, string ChapterId, StatDef Area, string Question, string Answer, CardState? State);
+
+    /// <summary>Sve što simulacija bira: kartice, spremnost po oblasti i zadaci na tabli iz aktivnog paketa.</summary>
+    public sealed record Deck(string PackId, IReadOnlyList<DeckCard> Cards, IReadOnlyDictionary<string, int> Readiness,
+        IReadOnlyList<StatDef> Stats, IReadOnlyList<BoardTaskDef> Board);
 
     private DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).DateTime);
 
     /// <summary>Sve kartice aktivnog paketa, redom paketa; null kad nema aktivnog paketa.</summary>
-    private async Task<(string PackId, List<Card> Cards, IReadOnlyList<StatDef> Stats)?> CardsAsync(CancellationToken ct)
+    private async Task<Data?> CardsAsync(CancellationToken ct)
     {
         if ((await db.MySettingsAsync(ct)).ActivePackId is not { } packId || await catalog.GetAsync(packId, ct) is not { } loaded) return null;
         var stats = loaded.Pack.Stats.ToDictionary(s => s.Key);
@@ -35,7 +43,7 @@ public sealed class ArenaService(HunterDb db, PackCatalog catalog, TimeProvider 
                 if (seen.Add(key)) cards.Add(new Card(key, chapter, stats[region.Stat], def));   // isto pitanje dvaput u poglavlju = jedna kartica
             }
         }
-        return (packId, cards, loaded.Pack.Stats);
+        return new Data(packId, cards, loaded.Pack.Stats, loaded);
     }
 
     private async Task<Dictionary<string, CardState?>> StatesAsync(string packId, CancellationToken ct)
@@ -49,7 +57,7 @@ public sealed class ArenaService(HunterDb db, PackCatalog catalog, TimeProvider 
     public async Task<ArenaView?> GetAsync(string? area, CancellationToken ct)
     {
         if (await CardsAsync(ct) is not { } data) return null;
-        var (packId, cards, stats) = data;
+        var (packId, cards, stats, _) = data;
         var states = await StatesAsync(packId, ct);
         var today = Today;
         // Ista kartica može da se oceni više puta u danu (npr. „Nisam znao”, pa ponovo): broje se kartice, ne ocene.
@@ -74,6 +82,16 @@ public sealed class ArenaService(HunterDb db, PackCatalog catalog, TimeProvider 
             c.Def.Q, c.Def.A, StateOf(c) is null, StateOf(c)?.IntervalDays)).ToList();
 
         return new ArenaView(area, view, queue.Due.Count, queue.New.Count, ratedToday, areas);
+    }
+
+    public async Task<Deck?> DeckAsync(CancellationToken ct)
+    {
+        if (await CardsAsync(ct) is not { } data) return null;
+        var states = await StatesAsync(data.PackId, ct);
+        var cards = data.Cards.Select(c => new DeckCard(c.Key, c.Chapter.Id, c.Area, c.Def.Q, c.Def.A, states.GetValueOrDefault(c.Key))).ToList();
+        var readiness = cards.GroupBy(c => c.Area.Key).ToDictionary(g => g.Key, g => ReviewRules.ReadinessPercent(g.Select(c => c.State)));
+        var board = data.Loaded.Chapters.SelectMany(c => c.BoardTasks ?? []).ToList();
+        return new Deck(data.PackId, cards, readiness, data.Stats, board);
     }
 
     /// <summary>Kartice čija je prva ocena bila tog dana (one više nisu „nove”, pa se oduzimaju od dnevnog limita).</summary>

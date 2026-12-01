@@ -302,6 +302,62 @@ namespace Hunter.Api.Data.Migrations
                     b.ToTable("RegionClears");
                 });
 
+            modelBuilder.Entity("Hunter.Api.Data.Simulation", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("BoardRating")
+                        .HasColumnType("text");
+
+                    b.Property<string>("BoardTitle")
+                        .HasColumnType("text");
+
+                    b.PrimitiveCollection<string[]>("CardAreas")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.PrimitiveCollection<string[]>("CardKeys")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<DateTimeOffset?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("Overall")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PackId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.PrimitiveCollection<string[]>("Ratings")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long?>("StoryId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("StoryRating")
+                        .HasColumnType("text");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "FinishedAt");
+
+                    b.ToTable("Simulations");
+                });
+
             modelBuilder.Entity("Hunter.Api.Data.StarStory", b =>
                 {
                     b.Property<long>("Id")

@@ -147,6 +147,27 @@ public static class Endpoints
             return TypedResults.Ok(new RateCardResult(r.Key, r.IntervalDays, r.DueOn, xp));
         });
 
+        // ---------- interview simulation ----------
+        // 45 minutes: 10 cards from every area (weakest first), one whiteboard task, one STAR story; self-assessed.
+        api.MapPost("/simulations", async Task<Results<Ok<SimulationView>, NotFound>> (SimulationService s, CancellationToken ct) =>
+            await s.StartAsync(ct) is { } v ? TypedResults.Ok(v) : TypedResults.NotFound());
+
+        api.MapPost("/simulations/{id:long}/finish", async Task<Results<Ok<SimulationReport>, NotFound, Conflict<string>, BadRequest<string>>> (
+            long id, FinishSimulationRequest body, SimulationService s, CancellationToken ct) =>
+        {
+            var (report, error) = await s.FinishAsync(id, body, ct);
+            return error switch
+            {
+                SimulationService.FinishError.NotFound => TypedResults.NotFound(),
+                SimulationService.FinishError.AlreadyFinished => TypedResults.Conflict("Simulacija je već završena."),
+                SimulationService.FinishError.WrongCount => TypedResults.BadRequest("Treba ocena za svaku karticu simulacije."),
+                _ => TypedResults.Ok(report!),
+            };
+        });
+
+        // Finished simulations, newest first: progress per area over time.
+        api.MapGet("/simulations", (SimulationService s, CancellationToken ct) => s.HistoryAsync(ct));
+
         // ---------- STAR stories ----------
         // Personal answers to "tell me about a time when..." (guide, ch. 43); per user through the query filter.
         api.MapGet("/stories", async (HunterDb db, CancellationToken ct) =>

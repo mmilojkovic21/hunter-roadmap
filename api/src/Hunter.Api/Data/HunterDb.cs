@@ -193,6 +193,27 @@ public class StarStory : IUserOwned
     public DateTimeOffset UpdatedAt { get; set; }
 }
 
+/// <summary>
+/// Simulacija intervjua (faza 3, stavka 9): izabrane kartice sa oblastima, zadatak na tabli i STAR priča,
+/// a posle završetka samoocene (nazivi CardRating). Izveštaj po oblastima se računa iz ovoga (SimulationRules.Score).
+/// </summary>
+public class Simulation : IUserOwned
+{
+    public long Id { get; set; }
+    public string UserId { get; set; } = "";
+    public required string PackId { get; set; }
+    public DateTimeOffset StartedAt { get; set; }
+    public DateTimeOffset? FinishedAt { get; set; }
+    public string[] CardKeys { get; set; } = [];
+    public string[] CardAreas { get; set; } = [];        // oblast u trenutku simulacije, da izveštaj ostane isti i posle nove verzije paketa
+    public string? BoardTitle { get; set; }
+    public long? StoryId { get; set; }
+    public string[] Ratings { get; set; } = [];          // ocena po kartici, istim redom kao CardKeys
+    public string? BoardRating { get; set; }
+    public string? StoryRating { get; set; }
+    public int? Overall { get; set; }
+}
+
 /// <summary>Podešavanja jednog korisnika (jedan red po korisniku); nastaju pri prvom čitanju.</summary>
 public class UserSettings : IUserOwned
 {
@@ -231,6 +252,7 @@ public class HunterDb(DbContextOptions<HunterDb> options, ICurrentUser currentUs
     public DbSet<PenaltySkip> PenaltySkips => Set<PenaltySkip>();
     public DbSet<CardRatingEntry> CardRatings => Set<CardRatingEntry>();
     public DbSet<StarStory> StarStories => Set<StarStory>();
+    public DbSet<Simulation> Simulations => Set<Simulation>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -266,6 +288,7 @@ public class HunterDb(DbContextOptions<HunterDb> options, ICurrentUser currentUs
         b.Entity<RegionClear>(e => e.HasIndex(x => new { x.UserId, x.PackId, x.RegionCode }).IsUnique());
         b.Entity<PenaltySkip>(e => e.HasIndex(x => new { x.UserId, x.PackId, x.Day }).IsUnique());
         b.Entity<UserSettings>().HasKey(x => x.UserId);
+        b.Entity<Simulation>(e => e.HasIndex(x => new { x.UserId, x.FinishedAt }));
         b.Entity<StarStory>(e =>
         {
             e.Property(x => x.Title).HasMaxLength(StarStory.TitleMax);
@@ -290,6 +313,7 @@ public class HunterDb(DbContextOptions<HunterDb> options, ICurrentUser currentUs
         b.Entity<UserSettings>().HasQueryFilter(x => x.UserId == CurrentUserId);
         b.Entity<CardRatingEntry>().HasQueryFilter(x => x.UserId == CurrentUserId);
         b.Entity<StarStory>().HasQueryFilter(x => x.UserId == CurrentUserId);
+        b.Entity<Simulation>().HasQueryFilter(x => x.UserId == CurrentUserId);
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)

@@ -280,7 +280,11 @@ Dogovorene odluke: Sistem 2.0 izgled prvi (stranice Prijava/Registracija i arena
 8. ✅ **STAR priča.** (`StarStory` (više priča po korisniku, migracija `AddStarStories`), `/api/stories` GET/POST/PUT/DELETE sa
    validacijom u `Endpoints.cs`, `components/StarStories.tsx` u areni; `StoryTests.cs` (3), E2E u `arena.e2e.ts`.)
    Forma S/T/A/R sačuvana u bazi; prikaz u areni (kao na kanvasu) i u simulaciji. Popunjava se uz poglavlje 43.
-9. **Simulacija intervjua.** 45 min sa tajmerom: 10 kartica iz svih oblasti (bira server, prednost slabijim), jedan zadatak na tabli,
+9. ✅ **Simulacija intervjua.** (`SimulationRules` (izbor po oblastima: najslabija prva, u oblasti nove i kratki intervali; ocena
+   100/50/0), `Simulation` (migracija `AddSimulations`), `SimulationService` preko `ArenaService.DeckAsync`, `/api/simulations`
+   (POST, POST {id}/finish, GET istorija); `pages/SimulationPage.tsx` sa `DungeonGate`, tajmerom i izveštajem; neocenjeno posle
+   isteka vremena = „Nisam znao”; ocene simulacije ne ulaze u ponavljanje arene. Testovi: Core 4, API 4, E2E `simulacija.e2e.ts`.)
+   45 min sa tajmerom: 10 kartica iz svih oblasti (bira server, prednost slabijim), jedan zadatak na tabli,
    STAR priča; samoocenjivanje; izveštaj po oblastima se čuva (napredak kroz vreme). Ulazna animacija iz postojećeg sistema animacija.
 10. ✅ **Sadržaj: zadaci na tabli.** (Urađeno pre stavke 9, jer simulacija bira zadatak: opciono polje `boardTasks` u formatu paketa
    (`BoardTaskDef`, provera u `PackValidator`), sekcija `## Zadaci na tabli` u bloku 47 (`### Naslov`, `Vrsta: sql|algoritam`,

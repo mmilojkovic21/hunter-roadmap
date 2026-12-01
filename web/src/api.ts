@@ -73,6 +73,15 @@ export interface RateCardResult { key: string; intervalDays: number; dueOn: stri
 export interface StarStory { id: number; title: string; situation: string; task: string; action: string; result: string; updatedAt: string }
 export type StarStoryInput = Pick<StarStory, "title" | "situation" | "task" | "action" | "result">;
 
+// ---------- Simulacija intervjua (Contracts.cs: SimulationView, SimulationReport) ----------
+export interface SimulationCard { key: string; area: string; areaName: string; chapterId: string; question: string; answer: string }
+export interface SimulationView { id: number; startedAt: string; endsAt: string; cards: SimulationCard[]; board: BoardTask | null; story: StarStory | null }
+export interface SimulationArea { key: string; name: string; cards: number; percent: number }
+export interface SimulationReport {
+  id: number; startedAt: string; finishedAt: string; minutes: number; overall: number;
+  areas: SimulationArea[]; board: CardRating | null; story: CardRating | null;
+}
+
 /** Prijavljeni korisnik (MeView); isAdmin dozvoljava upload paketa. */
 export interface Me { email: string; isAdmin: boolean }
 export interface AntiforgeryView { token: string }
@@ -133,6 +142,10 @@ export const api = {
   arena: (area: string | null) => request<ArenaView>(area ? `/arena?area=${encodeURIComponent(area)}` : "/arena"),
   rateCard: (key: string, rating: CardRating) =>
     request<RateCardResult>(`/arena/cards/${encodeURIComponent(key)}/rate`, json("POST", { rating })),
+  startSimulation: () => request<SimulationView>("/simulations", { method: "POST" }),
+  finishSimulation: (id: number, cards: CardRating[], board: CardRating | null, story: CardRating | null) =>
+    request<SimulationReport>(`/simulations/${id}/finish`, json("POST", { cards, board, story })),
+  simulations: () => request<SimulationReport[]>("/simulations"),
   stories: () => request<StarStory[]>("/stories"),
   createStory: (s: StarStoryInput) => request<StarStory>("/stories", json("POST", s)),
   updateStory: (id: number, s: StarStoryInput) => request<StarStory>(`/stories/${id}`, json("PUT", s)),

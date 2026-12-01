@@ -26,6 +26,7 @@ The app is **content-agnostic**. Everything you learn comes from a **content pac
 - **Penalty quest:** if yesterday's daily quest was not finished, you first review your weak spots. Skipping it breaks the streak. It can be turned off.
 - **Boss test:** once every chapter of a region is cleared, you get 20–25 random questions from the whole region. The pass mark is 80% and the reward is +500 XP.
 - **Interview arena:** the pack's interview flashcards with spaced repetition (Leitner boxes of 1/3/7/14 days, at most 10 new cards a day), filtered by area, with keyboard shortcuts and readiness per area. A card's box is replayed from its ratings, like XP. Reviewing cards is also a task in the daily quest.
+- **Interview simulation:** 45 minutes with a timer: 10 cards from every area (weakest first), one whiteboard task and one STAR story, self-assessed. Each report is saved, so progress per area shows over time.
 - **Library:** upload a pack as a `.zip`. It is validated before import, and errors are shown per field. You can switch between packs.
 - **Accounts:** registration and sign-in with an HttpOnly cookie. Progress, streak and settings are per user; packs are shared, and only an admin uploads them.
 - **Settings:** 4 themes, glow, scan lines, reduced motion, daily goal.
@@ -52,10 +53,10 @@ These are the decisions I would walk through in an interview:
 
 | Level | Tools | What is covered |
 |---|---|---|
-| Unit | xUnit (75 tests) | all game rules in `Hunter.Core` |
-| Integration | `WebApplicationFactory<Program>` + Testcontainers PostgreSQL (51 tests) | interview arena and spaced repetition, STAR stories, accounts and per-user isolation, admin-only upload with antiforgery, pack import and activation, rejected invalid zip, XP paid once, answers hidden before submit, test pass/fail, daily and penalty quests, free points, boss |
+| Unit | xUnit (79 tests) | all game rules in `Hunter.Core` |
+| Integration | `WebApplicationFactory<Program>` + Testcontainers PostgreSQL (55 tests) | interview arena and spaced repetition, STAR stories, interview simulation, accounts and per-user isolation, admin-only upload with antiforgery, pack import and activation, rejected invalid zip, XP paid once, answers hidden before submit, test pass/fail, daily and penalty quests, free points, boss |
 | Frontend unit | Vitest (21 tests) | answer shuffling, count-up animation, boot timing, inline code in questions, sign-in error messages |
-| End-to-end | Playwright in real Chrome (20 tests) | full flows: sign-up and sign-out, interview arena from the keyboard, STAR stories, steps and +XP, level up, test gate, daily quest, penalty dialog, boss and region clear, reduced motion |
+| End-to-end | Playwright in real Chrome (21 tests) | full flows: sign-up and sign-out, interview arena from the keyboard, STAR stories, timed interview simulation, steps and +XP, level up, test gate, daily quest, penalty dialog, boss and region clear, reduced motion |
 
 E2E tests run against a separate Compose project (`hunter-e2e`, port 8099, its own database), so they never touch your local progress.
 

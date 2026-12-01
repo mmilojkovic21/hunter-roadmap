@@ -25,6 +25,7 @@ builder.Services.AddScoped<PackImporter>();
 builder.Services.AddScoped<ProgressService>();
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<ArenaService>();
+builder.Services.AddScoped<SimulationService>();
 
 // ---------- nalozi (faza 3) ----------
 // Identity sa kolačićem: frontend i API su na istoj adresi (nginx), pa nema CORS-a ni tokena u JavaScript-u.

@@ -123,3 +123,23 @@ public sealed record RateCardResult(string Key, int IntervalDays, DateOnly DueOn
 public sealed record StarStoryView(long Id, string Title, string Situation, string Task, string Action, string Result, DateTimeOffset UpdatedAt);
 
 public sealed record SaveStarStoryRequest(string? Title, string? Situation, string? Task, string? Action, string? Result);
+
+// ---------- Simulacija intervjua (faza 3, stavka 9) ----------
+
+/// <summary>Kartica simulacije; odgovor ide uz pitanje, jer je simulacija samoocenjivanje.</summary>
+public sealed record SimulationCardView(string Key, string Area, string AreaName, string ChapterId, string Question, string Answer);
+
+/// <param name="EndsAt">Kraj predviđenih 45 minuta (tajmer na klijentu računa od ovoga).</param>
+/// <param name="Board">Zadatak na tabli; null kad paket nema zadatke.</param>
+/// <param name="Story">Nasumična STAR priča korisnika; null kad još nema nijednu.</param>
+public sealed record SimulationView(long Id, DateTimeOffset StartedAt, DateTimeOffset EndsAt, IReadOnlyList<SimulationCardView> Cards,
+    BoardTaskDef? Board, StarStoryView? Story);
+
+/// <param name="Cards">Samoocena za svaku karticu, istim redom kao u SimulationView.</param>
+public sealed record FinishSimulationRequest(IReadOnlyList<CardRating>? Cards, CardRating? Board, CardRating? Story);
+
+public sealed record SimulationAreaView(string Key, string Name, int Cards, int Percent);
+
+/// <summary>Izveštaj završene simulacije; čuva se, pa se napredak vidi kroz vreme.</summary>
+public sealed record SimulationReport(long Id, DateTimeOffset StartedAt, DateTimeOffset FinishedAt, int Minutes, int Overall,
+    IReadOnlyList<SimulationAreaView> Areas, CardRating? Board, CardRating? Story);
