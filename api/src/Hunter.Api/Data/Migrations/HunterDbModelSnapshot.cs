@@ -202,6 +202,39 @@ namespace Hunter.Api.Data.Migrations
                     b.ToTable("DailyQuestTasks", (string)null);
                 });
 
+            modelBuilder.Entity("Hunter.Api.Data.ItemUse", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Item")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PackId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Item");
+
+                    b.ToTable("ItemUses");
+                });
+
             modelBuilder.Entity("Hunter.Api.Data.PackEntity", b =>
                 {
                     b.Property<string>("Id")
@@ -409,6 +442,11 @@ namespace Hunter.Api.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<int>("Amount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -518,6 +556,9 @@ namespace Hunter.Api.Data.Migrations
                         .HasColumnType("text");
 
                     b.Property<string>("ActivePackId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ActiveTitle")
                         .HasColumnType("text");
 
                     b.Property<int>("DailyGoalMinutes")

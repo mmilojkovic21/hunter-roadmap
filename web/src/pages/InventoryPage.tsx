@@ -1,0 +1,94 @@
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, type InventoryItem, type ItemKind, type Rarity } from "../api";
+import { ErrorBox, Loading } from "../components/common";
+import { Window } from "../components/Window";
+
+const FILTERS: { key: ItemKind | null; label: string }[] = [
+  { key: null, label: "Sve" },
+  { key: "title", label: "Titule" },
+  { key: "badge", label: "Bedževi" },
+  { key: "item", label: "Predmeti" },
+];
+
+const RARITY: Record<Rarity, string> = { common: "obično", rare: "retko", epic: "epsko", legendary: "legendarno" };
+const KIND: Record<ItemKind, string> = { title: "Titula", badge: "Bedž", item: "Predmet" };
+const GLYPH: Record<ItemKind, string> = { title: "T", badge: "◆", item: "◈" };
+
+/**
+ * Inventar (faza 3, stavka 11; kanvas „14 · Inventar i nagrade”): titule, bedževi i predmeti, izračunati iz događaja
+ * na serveru. Neosvojeno je „?” sa uslovom dobijanja. Nema kupovine ni slučajnih nagrada.
+ */
+export function InventoryPage() {
+  const qc = useQueryClient();
+  const inventory = useQuery({ queryKey: ["inventory"], queryFn: api.inventory });
+  const [filter, setFilter] = useState<ItemKind | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: ["inventory"] });
+    void qc.invalidateQueries({ queryKey: ["status"] });
+  };
+  const equip = useMutation({ mutationFn: api.equipTitle, onSuccess: refresh });
+  const stone = useMutation({ mutationFn: api.useFocusStone, onSuccess: refresh });
+
+  if (inventory.isPending) return <Loading />;
+  if (inventory.isError) return <ErrorBox error={inventory.error} />;
+  const items = inventory.data.items.filter((i) => filter === null || i.kind === filter);
+  const item = inventory.data.items.find((i) => i.key === selected) ?? items[0];
+
+  return (
+    <div className="inventory">
+      <Window title="Inventar" level={1} glass>
+        <div className="arena-filter" role="group" aria-label="Vrsta">
+          {FILTERS.map((f) => (
+            <button key={f.label} type="button" className="btn" aria-pressed={filter === f.key} onClick={() => setFilter(f.key)}>{f.label}</button>
+          ))}
+        </div>
+        {inventory.data.nextPointValue === 2 && <p className="inv-note" role="status">Kamen fokusa je aktivan: sledeći slobodni poen vredi 2.</p>}
+        <ul className="inv-grid">
+          {items.map((i) => (
+            <li key={i.key}>
+              <button type="button" className={`inv-slot rarity-${i.rarity}${i.owned ? "" : " locked"}`} aria-pressed={item?.key === i.key}
+                aria-label={`${KIND[i.kind]}: ${i.owned ? i.name : "neosvojeno"}`} onClick={() => setSelected(i.key)}>
+                <span className="inv-glyph" aria-hidden="true">{i.owned ? GLYPH[i.kind] : "?"}</span>
+                {i.kind === "item" && i.count > 0 && <span className="inv-count" aria-hidden="true">×{i.count}</span>}
+                {i.active && <span className="inv-active" aria-hidden="true">▸</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Window>
+
+      {item && (
+        <Window title="Predmet" badge="i" className="inv-detail">
+          <Detail item={item} busy={equip.isPending || stone.isPending}
+            onEquip={() => equip.mutate(item.key)} onUnequip={() => equip.mutate(null)} onUse={() => stone.mutate()} />
+          {equip.isError && <ErrorBox error={equip.error} />}
+          {stone.isError && <ErrorBox error={stone.error} />}
+        </Window>
+      )}
+    </div>
+  );
+}
+
+function Detail({ item, busy, onEquip, onUnequip, onUse }: {
+  item: InventoryItem; busy: boolean; onEquip: () => void; onUnequip: () => void; onUse: () => void;
+}) {
+  return (
+    <div className="inv-info">
+      <span className={`inv-rarity rarity-${item.rarity}`}>{KIND[item.kind]} · {RARITY[item.rarity]}</span>
+      <h2 className="inv-name">{item.owned ? item.name : "?"}</h2>
+      {item.owned && item.description && <p>{item.description}</p>}
+      {item.kind === "item" && <p className="win-label">Kod sebe: {item.count}</p>}
+      <div>
+        <span className="win-label">Kako se dobija</span>
+        <p className="muted">{item.howToGet}</p>
+      </div>
+      {item.action === "equip" && <button type="button" className="btn primary" disabled={busy} onClick={onEquip}>Postavi titulu</button>}
+      {item.action === "unequip" && <button type="button" className="btn" disabled={busy} onClick={onUnequip}>Skini titulu</button>}
+      {item.action === "use" && <button type="button" className="btn primary" disabled={busy} onClick={onUse}>Aktiviraj kamen</button>}
+      {item.active && <p className="inv-note">Titula se prikazuje u prozoru STATUS.</p>}
+    </div>
+  );
+}

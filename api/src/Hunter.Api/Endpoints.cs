@@ -198,6 +198,24 @@ public static class Endpoints
         api.MapDelete("/stories/{id:long}", async Task<Results<NoContent, NotFound>> (long id, HunterDb db, CancellationToken ct) =>
             await db.StarStories.Where(x => x.Id == id).ExecuteDeleteAsync(ct) > 0 ? TypedResults.NoContent() : TypedResults.NotFound());
 
+        // ---------- inventory ----------
+        // Titles, badges and items are computed from events (InventoryRules): nothing to buy, nothing random.
+        api.MapGet("/inventory", async Task<Results<Ok<InventoryView>, NotFound>> (InventoryService s, CancellationToken ct) =>
+            await s.GetAsync(ct) is { } v ? TypedResults.Ok(v) : TypedResults.NotFound());
+
+        api.MapPut("/inventory/title", async Task<Results<NoContent, BadRequest<string>>> (EquipTitleRequest body, InventoryService s, CancellationToken ct) =>
+            await s.EquipAsync(body.Key, ct) ? TypedResults.NoContent() : TypedResults.BadRequest("Ta titula još nije osvojena."));
+
+        api.MapPost("/inventory/focus-stone", async Task<Results<NoContent, Conflict<string>>> (InventoryService s, CancellationToken ct) =>
+            await s.UseFocusStoneAsync(ct) ? TypedResults.NoContent() : TypedResults.Conflict("Nema kamena fokusa ili je jedan već aktivan."));
+
+        // A postponement token: today's penalty review moves to tomorrow and, unlike skipping, the streak stays.
+        api.MapPost("/penalty/postpone", async Task<Results<Ok<PenaltySkipResult>, Conflict<string>>> (ProgressService s, CancellationToken ct) =>
+        {
+            var (result, error) = await s.PostponePenaltyAsync(ct);
+            return result is not null ? TypedResults.Ok(result) : TypedResults.Conflict(error!);
+        });
+
         // ---------- settings ----------
         api.MapGet("/settings", async (HunterDb db, CancellationToken ct) =>
         {

@@ -16,6 +16,7 @@ const LibraryPage = lazy(() => import("./pages/LibraryPage").then((m) => ({ defa
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 const ArenaPage = lazy(() => import("./pages/ArenaPage").then((m) => ({ default: m.ArenaPage })));
 const SimulationPage = lazy(() => import("./pages/SimulationPage").then((m) => ({ default: m.SimulationPage })));
+const InventoryPage = lazy(() => import("./pages/InventoryPage").then((m) => ({ default: m.InventoryPage })));
 const LoginPage = lazy(() => import("./pages/AuthPages").then((m) => ({ default: m.LoginPage })));
 const RegisterPage = lazy(() => import("./pages/AuthPages").then((m) => ({ default: m.RegisterPage })));
 import "./styles.css";
@@ -47,6 +48,7 @@ const router = createBrowserRouter([
       { path: "/boss/:code", element: <BossPage /> },
       { path: "/arena", element: <ArenaPage /> },
       { path: "/simulation", element: <SimulationPage /> },
+      { path: "/inventory", element: <InventoryPage /> },
       { path: "/library", element: <LibraryPage /> },
       { path: "/settings", element: <SettingsPage /> },
     ],

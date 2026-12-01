@@ -106,5 +106,18 @@ test.describe.serial("tok igre", () => {
 
     await page.goto("/map?r=0");
     await expect(page.getByText("BOSS PORAŽEN ✓")).toBeVisible();
+
+    // Inventar: titula regiona i kamen fokusa za boss; postavljena titula stoji u prozoru STATUS.
+    await page.goto("/inventory");
+    await page.getByRole("group", { name: "Vrsta" }).getByRole("button", { name: "Titule" }).click();
+    await page.getByRole("button", { name: /^Titula: Vitez/ }).click();
+    await page.getByRole("button", { name: "Postavi titulu" }).click();
+    await expect(page.getByRole("button", { name: "Skini titulu" })).toBeVisible();
+    await page.getByRole("group", { name: "Vrsta" }).getByRole("button", { name: "Predmeti" }).click();
+    await page.getByRole("button", { name: "Predmet: Kamen fokusa" }).click();
+    await page.getByRole("button", { name: "Aktiviraj kamen" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "sledeći slobodni poen vredi 2" })).toBeVisible();
+    await page.goto("/");
+    await expect(page.locator(".status-title")).toContainText("Vitez");
   });
 });

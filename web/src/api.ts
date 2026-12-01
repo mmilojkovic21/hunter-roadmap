@@ -24,6 +24,8 @@ export interface StatusView {
   completionPct: number; doneChapters: number; totalChapters: number; streak: number; todayXp: number;
   dailyGoalMinutes: number; stats: StatView[]; freePoints: number; current: ChapterRef | null; currentLevel: ChapterRef[];
   currentRegionTitle: string | null; dailyQuest: DailyQuestView | null; weakPoints: WeakPointView[]; activity: ActivityDay[];
+  /** Naziv izabrane titule iz inventara. */
+  activeTitle: string | null;
 }
 export type BossState = "Locked" | "Ready" | "Cleared";
 export interface LevelView { name: string; chapters: ChapterRef[] }
@@ -81,6 +83,15 @@ export interface SimulationReport {
   id: number; startedAt: string; finishedAt: string; minutes: number; overall: number;
   areas: SimulationArea[]; board: CardRating | null; story: CardRating | null;
 }
+
+// ---------- Inventar (Contracts.cs: InventoryView) ----------
+export type ItemKind = "title" | "badge" | "item";
+export type Rarity = "common" | "rare" | "epic" | "legendary";
+export interface InventoryItem {
+  key: string; kind: ItemKind; name: string; rarity: Rarity; description: string; howToGet: string;
+  owned: boolean; count: number; active: boolean; action: "equip" | "unequip" | "use" | null;
+}
+export interface InventoryView { items: InventoryItem[]; activeTitle: string | null; nextPointValue: number }
 
 /** Prijavljeni korisnik (MeView); isAdmin dozvoljava upload paketa. */
 export interface Me { email: string; isAdmin: boolean }
@@ -146,6 +157,10 @@ export const api = {
   finishSimulation: (id: number, cards: CardRating[], board: CardRating | null, story: CardRating | null) =>
     request<SimulationReport>(`/simulations/${id}/finish`, json("POST", { cards, board, story })),
   simulations: () => request<SimulationReport[]>("/simulations"),
+  inventory: () => request<InventoryView>("/inventory"),
+  equipTitle: (key: string | null) => request<void>("/inventory/title", json("PUT", { key })),
+  useFocusStone: () => request<void>("/inventory/focus-stone", { method: "POST" }),
+  postponePenalty: () => request<PenaltySkipResult>("/penalty/postpone", { method: "POST" }),
   stories: () => request<StarStory[]>("/stories"),
   createStory: (s: StarStoryInput) => request<StarStory>("/stories", json("POST", s)),
   updateStory: (id: number, s: StarStoryInput) => request<StarStory>(`/stories/${id}`, json("PUT", s)),

@@ -156,6 +156,25 @@ public class StatPoint : IUserOwned
     public string UserId { get; set; } = "";
     public required string PackId { get; set; }
     public required string StatKey { get; set; }
+    /// <summary>Koliko poen podiže statistiku u poenima (1, ili 2 posle kamena fokusa); fond troši uvek jedan.</summary>
+    public int Amount { get; set; } = 1;
+    public DateTimeOffset CreatedAt { get; set; }
+}
+
+/// <summary>
+/// Upotreba predmeta iz inventara (događaj): žeton odlaganja ili kamen fokusa (faza 3, stavka 11).
+/// Koliko predmeta korisnik ima računa se iz ovih redova i iz događaja kojima se predmeti dobijaju (InventoryRules).
+/// </summary>
+public class ItemUse : IUserOwned
+{
+    public const string PostponeToken = "PostponeToken";
+    public const string FocusStone = "FocusStone";
+
+    public long Id { get; set; }
+    public string UserId { get; set; } = "";
+    public required string PackId { get; set; }
+    public required string Item { get; set; }
+    public DateOnly Day { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
 }
 
@@ -224,7 +243,9 @@ public class UserSettings : IUserOwned
     public bool ReduceMotion { get; set; }
     public int DailyGoalMinutes { get; set; } = 60;
     public bool PenaltyEnabled { get; set; } = true;
-    public bool ScanLines { get; set; } = true;  // dekor pozadine (Sistem 2.0); neki ih ne vole, pa se gase
+    public bool ScanLines { get; set; } = true;
+    /// <summary>Izabrana titula iz inventara (ključ, npr. "streak7" ili "region:II"); prikazuje se ispod imena u prozoru STATUS.</summary>
+    public string? ActiveTitle { get; set; }  // dekor pozadine (Sistem 2.0); neki ih ne vole, pa se gase
 }
 
 /// <summary>Ko je prijavljen u ovom zahtevu; null van zahteva (pokretanje, keš paketa).</summary>
@@ -253,6 +274,7 @@ public class HunterDb(DbContextOptions<HunterDb> options, ICurrentUser currentUs
     public DbSet<CardRatingEntry> CardRatings => Set<CardRatingEntry>();
     public DbSet<StarStory> StarStories => Set<StarStory>();
     public DbSet<Simulation> Simulations => Set<Simulation>();
+    public DbSet<ItemUse> ItemUses => Set<ItemUse>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -289,6 +311,8 @@ public class HunterDb(DbContextOptions<HunterDb> options, ICurrentUser currentUs
         b.Entity<PenaltySkip>(e => e.HasIndex(x => new { x.UserId, x.PackId, x.Day }).IsUnique());
         b.Entity<UserSettings>().HasKey(x => x.UserId);
         b.Entity<Simulation>(e => e.HasIndex(x => new { x.UserId, x.FinishedAt }));
+        b.Entity<ItemUse>(e => e.HasIndex(x => new { x.UserId, x.Item }));
+        b.Entity<StatPoint>().Property(x => x.Amount).HasDefaultValue(1);
         b.Entity<StarStory>(e =>
         {
             e.Property(x => x.Title).HasMaxLength(StarStory.TitleMax);
@@ -314,6 +338,7 @@ public class HunterDb(DbContextOptions<HunterDb> options, ICurrentUser currentUs
         b.Entity<CardRatingEntry>().HasQueryFilter(x => x.UserId == CurrentUserId);
         b.Entity<StarStory>().HasQueryFilter(x => x.UserId == CurrentUserId);
         b.Entity<Simulation>().HasQueryFilter(x => x.UserId == CurrentUserId);
+        b.Entity<ItemUse>().HasQueryFilter(x => x.UserId == CurrentUserId);
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)

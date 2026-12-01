@@ -12,8 +12,11 @@ public static class PenaltyRules
     public const int ReviewMinutes = 20;
 
     /// <param name="past">The pack's daily quests before today (order does not matter).</param>
-    public static bool IsDue(DateOnly today, IEnumerable<PastQuest> past)
+    /// <param name="postponedOn">Days on which a postponement token was used: that penalty moves to the next day.</param>
+    public static bool IsDue(DateOnly today, IEnumerable<PastQuest> past, IEnumerable<DateOnly>? postponedOn = null)
     {
+        if (postponedOn?.Contains(today.AddDays(-1)) == true) return true;
+
         var earlier = past.Where(q => q.Day < today).ToList();
         var yesterday = earlier.FirstOrDefault(q => q.Day == today.AddDays(-1));
         if (yesterday is not null) return !yesterday.Completed;

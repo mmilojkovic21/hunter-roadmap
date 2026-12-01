@@ -93,7 +93,8 @@ public sealed class ProgressService(HunterDb db, PackCatalog catalog, ArenaServi
             Summary(ctx.Entity, ctx.Loaded, true), level, RankRules.FromCompletion(pct), next?.Next, next?.AtPct ?? 100,
             pct, doneCount, refs.Count, await StreakAsync(byDay, today, ct), byDay.GetValueOrDefault(today),
             settings.DailyGoalMinutes, stats, await FreePointsAsync(level, ct), current.Ref, currentLevel, current.Place?.Region.Title,
-            quest is null ? null : await QuestViewAsync(ctx, quest, ct), weak, activity);
+            quest is null ? null : await QuestViewAsync(ctx, quest, ct), weak, activity,
+            settings.ActiveTitle is { } title ? InventoryCatalog.TitleName(title, ctx.Loaded.Pack.Regions) : null);
     }
 
     // ---------- statistike i slobodni poeni ----------
@@ -101,8 +102,8 @@ public sealed class ProgressService(HunterDb db, PackCatalog catalog, ArenaServi
     private async Task<List<StatView>> StatsAsync(Ctx ctx, CancellationToken ct)
     {
         var points = await db.StatPoints.AsNoTracking().Where(p => p.PackId == ctx.Entity.Id)
-            .GroupBy(p => p.StatKey).Select(g => new { g.Key, Count = g.Count() })
-            .ToDictionaryAsync(x => x.Key, x => x.Count, ct);
+            .GroupBy(p => p.StatKey).Select(g => new { g.Key, Sum = g.Sum(p => p.Amount) })   // poen sa kamenom fokusa vredi 2
+            .ToDictionaryAsync(x => x.Key, x => x.Sum, ct);
         return ctx.Loaded.Pack.Stats.Select(s =>
         {
             var mine = ctx.Places.Values.Where(p => p.Region.Stat == s.Key).ToList();
@@ -135,7 +136,11 @@ public sealed class ProgressService(HunterDb db, PackCatalog catalog, ArenaServi
         var free = await FreePointsAsync(LevelRules.FromTotalXp(await TotalXpAsync(ct)), ct);
         if (free == 0) return (null, "Nema slobodnih poena.");
 
-        db.StatPoints.Add(new StatPoint { PackId = ctx.Entity.Id, StatKey = statKey, CreatedAt = clock.GetUtcNow() });
+        // Aktiviran kamen fokusa (inventar) koji još nije potrošen: ovaj poen vredi 2.
+        var stonesUsed = await db.ItemUses.CountAsync(u => u.Item == ItemUse.FocusStone, ct);
+        var doublePoints = await db.StatPoints.CountAsync(p => p.Amount == 2, ct);
+        var amount = InventoryRules.NextPointValue(stonesUsed, doublePoints);
+        db.StatPoints.Add(new StatPoint { PackId = ctx.Entity.Id, StatKey = statKey, Amount = amount, CreatedAt = clock.GetUtcNow() });
         await db.SaveChangesAsync(ct);
         var stat = (await StatsAsync(ctx, ct)).Single(s => s.Key == statKey);
         return (new AllocatePointResult(free - 1, stat), null);
@@ -188,6 +193,51 @@ public sealed class ProgressService(HunterDb db, PackCatalog catalog, ArenaServi
         return StreakRules.Current(byDay.Keys, today, brokenOn);
     }
 
+    /// <summary>Činjenice za inventar: dani sa XP-om, prekidi niza (preskočene kazne) i upotrebljeni predmeti.</summary>
+    public sealed record InventoryFacts(IReadOnlyCollection<DateOnly> ActiveDays, IReadOnlyCollection<DateOnly> Breaks,
+        IReadOnlyCollection<DateOnly> TokenUses, int StonesUsed);
+
+    public async Task<InventoryFacts> InventoryFactsAsync(CancellationToken ct)
+    {
+        var activeDays = (await XpByDayAsync(clock.GetUtcNow(), ct)).Keys.ToList();
+        var breaks = await db.PenaltySkips.AsNoTracking().Select(x => x.Day).ToListAsync(ct);
+        var uses = await db.ItemUses.AsNoTracking().Select(u => new { u.Item, u.Day }).ToListAsync(ct);
+        return new InventoryFacts(activeDays, breaks, uses.Where(u => u.Item == ItemUse.PostponeToken).Select(u => u.Day).ToList(),
+            uses.Count(u => u.Item == ItemUse.FocusStone));
+    }
+
+    /// <summary>Žetoni odlaganja koje korisnik sada ima (InventoryRules.TokensHeld).</summary>
+    public async Task<int> TokensHeldAsync(CancellationToken ct)
+    {
+        var f = await InventoryFactsAsync(ct);
+        return InventoryRules.TokensHeld(InventoryRules.TokenDays(f.ActiveDays, f.Breaks), f.TokenUses);
+    }
+
+    /// <summary>
+    /// Žeton odlaganja (inventar): uklanja današnje nezavršeno ponavljanje kao preskakanje, ali bez prekida niza;
+    /// kazna se seli na sutra (PenaltyRules.IsDue sa postponedOn).
+    /// </summary>
+    public async Task<(PenaltySkipResult? Result, string? Error)> PostponePenaltyAsync(CancellationToken ct)
+    {
+        var ctx = await LoadAsync(ct);
+        if (ctx is null) return (null, "Nema aktivnog paketa.");
+        if (await TokensHeldAsync(ct) == 0) return (null, "Nemaš žeton odlaganja.");
+        var quest = await TodayQuestAsync(ctx, ct);
+        if (quest is null) return (null, "Danas nema kaznenog zadatka.");
+        var reviewed = await ReviewedAsync(ctx, quest, ct);
+        var open = quest.Tasks.Where(t => t.IsReview && !IsDone(ctx, t, reviewed)).ToList();
+        if (open.Count == 0) return (null, "Danas nema kaznenog zadatka.");
+
+        var now = clock.GetUtcNow();
+        var today = LocalDay(now);
+        var streak = await StreakAsync(await XpByDayAsync(now, ct), today, ct);
+        foreach (var t in open) quest.Tasks.Remove(t);
+        db.ItemUses.Add(new ItemUse { PackId = ctx.Entity.Id, Item = ItemUse.PostponeToken, Day = today, CreatedAt = now });
+        var questCompleted = quest.Tasks.Count > 0 && await MarkQuestIfDoneAsync(ctx, quest, now, ct);
+        await db.SaveChangesAsync(ct);
+        return (new PenaltySkipResult(streak, questCompleted), null);
+    }
+
     /// <summary>
     /// Preskače današnji kazneni zadatak: nezavršeni zadaci ponavljanja se uklanjaju iz današnjeg dnevnog zadatka,
     /// a upisuje se događaj koji odmah prekida niz. Druge kazne nema; ako je ostatak zadatka već urađen, zadatak se završava.
@@ -234,7 +284,9 @@ public sealed class ProgressService(HunterDb db, PackCatalog catalog, ArenaServi
             .Where(q => q.PackId == ctx.Entity.Id && q.Day < today)
             .OrderByDescending(q => q.Day).Take(1)
             .Select(q => new PastQuest(q.Day, q.CompletedAt != null)).ToListAsync(ct);
-        if (!PenaltyRules.IsDue(today, past)) return [];
+        var postponed = await db.ItemUses.AsNoTracking()
+            .Where(u => u.PackId == ctx.Entity.Id && u.Item == ItemUse.PostponeToken).Select(u => u.Day).ToListAsync(ct);
+        if (!PenaltyRules.IsDue(today, past, postponed)) return [];
 
         var attempts = await db.TestAttempts.AsNoTracking()
             .Where(a => a.PackId == ctx.Entity.Id)

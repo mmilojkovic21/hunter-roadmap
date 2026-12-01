@@ -291,7 +291,12 @@ Dogovorene odluke: Sistem 2.0 izgled prvi (stranice Prijava/Registracija i arena
    `**Zadatak:**`, `**Rešenje:**`, `**Zašto:**`, parser u `build_content.py`); 6 SQL rešenja pokrenuto na Postgres 19, 6 algoritama
    na .NET 10 sa ivicama; prikaz u poglavlju ispod vežbe; paket 1.2.21.)
     10–15 SQL i algoritamskih zadataka sa rešenjem i objašnjenjem, u `vodic-*.md` formatu sa istom proverom.
-11. **Inventar** (kanvas „14 · Inventar i nagrade”). Stranica „INVENTAR” u meniju: mreža slotova, filteri SVE / TITULE / BEDŽEVI / PREDMETI,
+11. ✅ **Inventar** (`InventoryRules` (nizovi sa prekidom na preskočenoj kazni, žeton na 7., 14.… dan niza, najviše 2, kamen po
+    pobeđenom bossu, `NextPointValue`), `PenaltyRules.IsDue(..., postponedOn)`; `ItemUse` događaj, `StatPoint.Amount`, `UserSettings.ActiveTitle`
+    (migracija `AddInventory`); nazivi u `Services/InventoryCatalog.cs`, `InventoryService` čita regione iz `GetMapAsync`; `/api/inventory`,
+    `PUT /api/inventory/title`, `POST /api/inventory/focus-stone`, `POST /api/penalty/postpone`; titula regiona = „Vitez · {region}”;
+    `pages/InventoryPage.tsx`, dugme žetona u `PenaltyDialog`, titula u prozoru STATUS. Testovi: Core 5, API 5, E2E `inventar.e2e.ts` + kraj `tok-igre`.)
+    (kanvas „14 · Inventar i nagrade”). Stranica „INVENTAR” u meniju: mreža slotova, filteri SVE / TITULE / BEDŽEVI / PREDMETI,
     desno prozor „PREDMET” (ime, retkost, opis, kako se dobija, akcija). Retkost: obično / retko / epsko / legendarno (siva, plava, ljubičasta, zlatna).
     - **Predmeti se računaju iz događaja** (kao XP), pravila u Core-u (`InventoryRules`) sa testovima; troši se upisom događaja `ItemUses`.
     - Titule: niz od 7 dana → „Onaj koji ne odustaje”, prvi očišćen region → „Prvi gate”, Boss test regiona → titula regiona

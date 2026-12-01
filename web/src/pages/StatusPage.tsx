@@ -104,6 +104,7 @@ function StatusWindow({ s }: { s: StatusView }) {
             </div>
             <dl className="status-data">
               <dt className="win-label">Ime</dt><dd>Hunter</dd>
+              {s.activeTitle && (<><dt className="win-label">Titula</dt><dd className="status-title">{s.activeTitle}</dd></>)}
               <dt className="win-label">Klasa</dt><dd>{s.pack.title}</dd>
               <dt className="win-label">Rang</dt>
               <dd>

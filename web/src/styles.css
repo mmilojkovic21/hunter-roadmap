@@ -545,3 +545,25 @@ h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: 0.02em; }
 .sim-history td { padding: 10px; border-bottom: 1px dashed rgba(var(--accent-rgb), 0.14); color: #dce3f2; }
 .sim-overall { font-family: var(--display); font-weight: 700; font-size: 18px; color: var(--bright); }
 @media (max-width: 700px) { .sim-history th:nth-child(4), .sim-history td:nth-child(4) { display: none; } }
+
+/* ---------- Inventar (faza 3) ---------- */
+.inventory { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 900px) { .inventory { grid-template-columns: 1fr; } }
+.rarity-common { --rarity: #9aa3b2; }
+.rarity-rare { --rarity: #4da3ff; }
+.rarity-epic { --rarity: #a78bfa; }
+.rarity-legendary { --rarity: #ffd27f; }
+.inv-grid { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 10px; }
+.inv-slot { position: relative; width: 100%; aspect-ratio: 1; min-height: 64px; display: grid; place-items: center; border: 1px solid var(--rarity); background: rgba(var(--glass-rgb), 0.55); box-shadow: inset 0 0 14px color-mix(in srgb, var(--rarity) 25%, transparent); cursor: pointer; }
+.inv-slot.locked { border-style: dashed; opacity: 0.6; box-shadow: none; }
+.inv-slot[aria-pressed="true"] { outline: 2px solid var(--bright); outline-offset: 2px; }
+.inv-slot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.inv-glyph { font-family: var(--display); font-size: 28px; font-weight: 700; color: var(--rarity); }
+.inv-count { position: absolute; right: 6px; bottom: 4px; font-family: var(--mono); font-size: 12px; color: var(--bright); }
+.inv-active { position: absolute; left: 6px; top: 4px; color: var(--accent); }
+.inv-info { display: flex; flex-direction: column; gap: 10px; }
+.inv-info p { margin: 0; line-height: 1.55; }
+.inv-rarity { font-family: var(--mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--rarity); }
+.inv-name { margin: 0; font-family: var(--display); font-size: 26px; color: var(--bright); }
+.inv-note { margin: 12px 0 0; font-family: var(--mono); font-size: 12px; color: var(--label); }
+.status-title { color: #ffd27f; font-family: var(--display); font-weight: 700; letter-spacing: 0.04em; }

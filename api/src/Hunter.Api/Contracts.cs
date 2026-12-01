@@ -49,7 +49,8 @@ public sealed record StatusView(
     string? CurrentRegionTitle,
     DailyQuestView? DailyQuest,
     IReadOnlyList<WeakPointView> WeakPoints,
-    IReadOnlyList<ActivityDay> Activity);
+    IReadOnlyList<ActivityDay> Activity,
+    string? ActiveTitle);   // naziv izabrane titule iz inventara (ispod imena u prozoru STATUS)
 
 public sealed record LevelView(string Name, IReadOnlyList<ChapterRef> Chapters);
 
@@ -143,3 +144,17 @@ public sealed record SimulationAreaView(string Key, string Name, int Cards, int 
 /// <summary>Izveštaj završene simulacije; čuva se, pa se napredak vidi kroz vreme.</summary>
 public sealed record SimulationReport(long Id, DateTimeOffset StartedAt, DateTimeOffset FinishedAt, int Minutes, int Overall,
     IReadOnlyList<SimulationAreaView> Areas, CardRating? Board, CardRating? Story);
+
+// ---------- Inventar (faza 3, stavka 11) ----------
+
+/// <param name="Kind">"title", "badge" ili "item".</param>
+/// <param name="Rarity">"common", "rare", "epic" ili "legendary" (siva, plava, ljubičasta, zlatna).</param>
+/// <param name="Count">Za predmete: koliko ih ima; za titule i bedževe 1 ili 0.</param>
+/// <param name="Action">Šta se može uraditi: "equip", "unequip", "use" ili null.</param>
+public sealed record InventoryItemView(string Key, string Kind, string Name, string Rarity, string Description, string HowToGet,
+    bool Owned, int Count, bool Active, string? Action);
+
+/// <param name="NextPointValue">Koliko vredi sledeći dodeljen slobodni poen (2 posle kamena fokusa).</param>
+public sealed record InventoryView(IReadOnlyList<InventoryItemView> Items, string? ActiveTitle, int NextPointValue);
+
+public sealed record EquipTitleRequest(string? Key);
