@@ -11,6 +11,9 @@ const MESSAGES: Record<string, string> = {
   InvalidEmail: "Email nije ispravan.",
   InvalidUserName: "Email nije ispravan.",
   PasswordTooShort: "Lozinka mora imati bar 8 znakova.",
+  // Javna instanca (faza 4, AuthGuards u API-ju)
+  RegistrationClosed: "Registracija novih naloga je trenutno zatvorena.",
+  TooManyRequests: "Previše pokušaja sa ove adrese. Sačekaj malo pa pokušaj ponovo.",
 };
 
 export function authErrorMessage(status: number, codes: string[]): string {
@@ -19,5 +22,6 @@ export function authErrorMessage(status: number, codes: string[]): string {
     if (MESSAGES[code]) return MESSAGES[code];
   }
   if (status === 401) return MESSAGES.Failed;
+  if (status === 429) return MESSAGES.TooManyRequests;
   return "Sistem nije odgovorio. Pokušaj ponovo.";
 }

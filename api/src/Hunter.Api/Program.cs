@@ -81,6 +81,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
     o.KnownIPNetworks.Clear();
     o.KnownProxies.Clear();
 });
+builder.Services.AddAuthRateLimit(builder.Configuration);   // prijava i registracija po IP-u, samo iza proksija
 // Ključevi kojima je kolačić šifrovan: u kontejneru moraju u volumen, inače svaki rebuild odjavi sve korisnike.
 if (builder.Configuration["Hunter:KeysPath"] is { Length: > 0 } keysPath)
     builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keysPath)).SetApplicationName("hunter-roadmap");
@@ -101,6 +102,7 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 // Izgrađeni React u produkciji (jedan kontejner, faza 4); lokalno wwwroot ne postoji.
 app.UseStaticFiles(SpaFiles.Assets);
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();

@@ -413,7 +413,14 @@ Odluke (14. 12. 2026): domen `hunter.miljanmilojkovic.com`; registracija otvoren
    - `UseForwardedHeaders()` pre autentifikacije: tada `SecurePolicy.SameAsRequest` daje `Secure` kolačić, a ograničenje
      po IP-u (stavka 3) vidi pravog klijenta (host Nginx šalje `X-Forwarded-For` i `X-Forwarded-Proto`, to već radi skripta `app`).
    - Integracioni test: zahtev sa `X-Forwarded-Proto: https` → kolačić prijave ima `secure`.
-3. **Javna instanca: nalozi i zloupotreba.**
+3. ✅ **Javna instanca: nalozi i zloupotreba.** (Urađeno 14. 12. 2026: `AccountService.IsConfiguredAdmin` i `EnsureOwnerAsync`
+   (podešeni vlasnik dobija ulogu i kad Admin već postoji, a stare podatke preuzima samo prvi Admin); `AuthGuards.cs`:
+   `GlobalLimiter` po IP-u samo za POST `/api/auth/login` (10/min) i `/register` (20/h), `RateLimiting:*`, 429 sa `detail`
+   `TooManyRequests` i `Retry-After`, **samo uz `ForwardedHeaders:Enabled`** (bez proksija svi imaju adresu nginx-a, pa bi jedan
+   korisnik ili E2E zaključao sve); `WithRegistrationGate` (filter na grupi `/api/auth` hvata `RegisterRequest`): zatvorena
+   registracija vraća ValidationProblem `RegistrationClosed`, ali **Admin mejl prolazi** (nema potvrde mejlom, pa prvi deploy ide
+   zatvoren). Lockout je Identity-jev (5 promašaja). Poruke u `lib/authErrors.ts`. Compose: `HUNTER_ADMIN_EMAIL` obavezan,
+   `HUNTER_REGISTRATION_OPEN` podrazumevano `false`. Testovi: `PublicInstanceTests.cs` (5).)
    - Admin više nije „prvi nalog”: na javnom serveru to bi bio bilo ko ko se prvi registruje. Podešavanje `Hunter:AdminEmail`;
      kad je zadato, Admin postaje samo taj nalog (`AccountService.EnsureOwnerAsync`); bez njega ostaje dosadašnje ponašanje (lokalno).
    - Rate limiting (ugrađeni `AddRateLimiter`, bez paketa) po IP-u na registraciju i prijavu; Identity lockout posle više
@@ -424,7 +431,8 @@ Odluke (14. 12. 2026): domen `hunter.miljanmilojkovic.com`; registracija otvoren
    Najnovije akcije (checkout v7, setup-dotnet v6, setup-node v7, pogl. 38), keš npm-a, `permissions: contents: read`,
    provera actionlint-om. Za PR isti testovi bez deploy-a.
 5. **Prvi deploy** (ručno na serveru, uz potvrdu): DNS A zapis → `app nova hunter <repo> <domen>` (jedan servis koji se gradi,
-   pa skripta ne pita) → u `.env` `Hunter__AdminEmail` → registracija Admin naloga → provera: HTTPS i preusmerenje sa HTTP-a,
+   pa skripta ne pita) → u `.env` `HUNTER_ADMIN_EMAIL` (registracija ostaje `false`) → registracija Admin naloga →
+   `app env hunter`: `HUNTER_REGISTRATION_OPEN=true` → provera: HTTPS i preusmerenje sa HTTP-a,
    `Secure` kolačić, prijava i odjava, upload paketa (antiforgery), `/api/health`, uvezen paket, `app lista`.
 6. **CD** (kao Zalihe, `docs/DEPLOY.md` odeljak 15 u Zalihama): posao `deploy` posle `test`, samo kad postoji promenljiva
    `DEPLOY_HOST`. SSH ključ sa `restrict,command="/usr/local/bin/hunter-ci"`, a `hunter-ci` poziva samo `app deploy hunter`.

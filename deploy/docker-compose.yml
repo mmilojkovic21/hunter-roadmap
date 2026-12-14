@@ -24,6 +24,10 @@ services:
       Hunter__KeysPath: /data/keys
       # Ispred je Nginx sa servera (HTTPS); port nije dostupan spolja, pa se veruje njegovim X-Forwarded-* zaglavljima.
       ForwardedHeaders__Enabled: "true"
+      # Obavezno: bez njega bi Admin postao bilo ko ko se prvi registruje.
+      Hunter__AdminEmail: ${HUNTER_ADMIN_EMAIL:?Upiši HUNTER_ADMIN_EMAIL u deploy/.env}
+      # Zatvoreno dok se vlasnik ne registruje (nema potvrde mejlom); Admin mejl prolazi i kad je zatvoreno.
+      Hunter__RegistrationOpen: ${HUNTER_REGISTRATION_OPEN:-false}
     volumes:
       - keys:/data/keys       # bez volumena svaki deploy odjavi sve korisnike
     expose:

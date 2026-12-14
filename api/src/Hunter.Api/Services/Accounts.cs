@@ -51,26 +51,45 @@ public static class SettingsStore
 }
 
 /// <summary>
-/// Vlasnik aplikacije: prvi nalog postaje Admin i preuzima napredak iz vremena pre naloga
-/// (redovi kojima je migracija AddAccounts dala prazan UserId).
+/// Vlasnik aplikacije postaje Admin i preuzima napredak iz vremena pre naloga (redovi kojima je migracija
+/// AddAccounts dala prazan UserId). Na javnoj instanci (faza 4) vlasnik je nalog sa mejlom iz Hunter:AdminEmail;
+/// bez tog podešavanja (lokalno) to je prvi nalog koji se prijavi.
 /// </summary>
-public sealed class AccountService(HunterDb db, UserManager<IdentityUser> users, RoleManager<IdentityRole> roles)
+public sealed class AccountService(HunterDb db, UserManager<IdentityUser> users, RoleManager<IdentityRole> roles, IConfiguration config)
 {
     public const string AdminRole = "Admin";
 
-    /// <summary>Ako Admin još ne postoji, ovaj korisnik to postaje i preuzima stare podatke. Vraća true kad se to desilo.</summary>
+    /// <summary>Da li je ovo Admin mejl iz podešavanja (bez obzira na velika i mala slova, kao Identity).</summary>
+    public static bool IsConfiguredAdmin(string? email, IConfiguration config) =>
+        config["Hunter:AdminEmail"] is { Length: > 0 } admin && email is not null
+        && string.Equals(email.Trim(), admin.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Ako je ovaj korisnik vlasnik a još nije Admin, postaje to; ako Admina do tada nije bilo, preuzima i stare podatke.
+    /// Vraća true kad je uloga dodeljena (pa treba osvežiti kolačić).
+    /// </summary>
     public async Task<bool> EnsureOwnerAsync(IdentityUser user, CancellationToken ct)
     {
         if (await users.IsInRoleAsync(user, AdminRole)) return false;
+        var configured = config["Hunter:AdminEmail"] is { Length: > 0 };
+        // Javna instanca: bez ovoga bi Admin postao bilo ko ko se prvi registruje.
+        if (configured && !IsConfiguredAdmin(user.Email, config)) return false;
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         // Dve prve prijave u isto vreme: zaključavanje do kraja transakcije pušta jednu po jednu, pa Admin bude samo jedan.
         await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(4242)", ct);
-        if ((await users.GetUsersInRoleAsync(AdminRole)).Count > 0) return false;
+        var hadAdmin = (await users.GetUsersInRoleAsync(AdminRole)).Count > 0;
+        if (hadAdmin && !configured) return false;
 
         if (!await roles.RoleExistsAsync(AdminRole))
             await roles.CreateAsync(new IdentityRole(AdminRole));
         await users.AddToRoleAsync(user, AdminRole);
+        if (hadAdmin)
+        {
+            // Stari podaci već pripadaju ranijem Adminu; podešeni vlasnik dobija samo ulogu.
+            await tx.CommitAsync(ct);
+            return true;
+        }
 
         // Prazan UserId znači „pre naloga” (podrazumevana vrednost iz migracije AddAccounts). Imena tabela su u kodu,
         // a id je parametar (ExecuteSqlAsync od interpolacije pravi @p0).

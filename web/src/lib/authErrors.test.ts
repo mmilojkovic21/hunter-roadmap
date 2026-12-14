@@ -14,6 +14,12 @@ describe("authErrorMessage", () => {
     expect(authErrorMessage(401, ["LockedOut"])).toContain("zaključan");
   });
 
+  it("zatvorena registracija i previše pokušaja imaju svoje poruke", () => {
+    expect(authErrorMessage(400, ["RegistrationClosed"])).toContain("zatvorena");
+    expect(authErrorMessage(429, ["TooManyRequests"])).toContain("Previše pokušaja");
+    expect(authErrorMessage(429, [])).toContain("Previše pokušaja");
+  });
+
   it("401 bez koda je pogrešna lozinka, a nepoznata greška opšta poruka", () => {
     expect(authErrorMessage(401, [])).toBe("Pogrešan email ili lozinka.");
     expect(authErrorMessage(500, ["Nešto"])).toBe("Sistem nije odgovorio. Pokušaj ponovo.");

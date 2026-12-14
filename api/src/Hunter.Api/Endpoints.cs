@@ -19,11 +19,15 @@ public static class Endpoints
         // Identity's endpoints (register, login, refresh, manage); login with ?useCookies=true sets the
         // HttpOnly auth cookie. Frontend and API share one origin behind nginx, so a cookie beats a JWT in
         // localStorage, which any XSS could read (guide, ch. 15).
-        var auth = app.MapGroup("/api/auth");
+        // Registration can be closed (Hunter:RegistrationOpen) except for the configured Admin email; sign-in and
+        // registration are rate-limited per client IP behind the proxy (AuthGuards). Identity locks an account
+        // after 5 wrong passwords.
+        var auth = app.MapGroup("/api/auth").WithRegistrationGate();
         auth.MapIdentityApi<IdentityUser>();
 
-        // Who is signed in. The first account ever becomes Admin and takes over the progress made before
-        // accounts existed; the cookie is then reissued so it carries the new role.
+        // Who is signed in. The owner becomes Admin: the account with Hunter:AdminEmail on a public instance,
+        // otherwise the first account ever, which also takes over the progress made before accounts existed.
+        // The cookie is then reissued so it carries the new role.
         auth.MapGet("/me", async Task<Results<Ok<MeView>, UnauthorizedHttpResult>> (
             HttpContext http, UserManager<IdentityUser> users, SignInManager<IdentityUser> signIn, AccountService accounts, CancellationToken ct) =>
         {
