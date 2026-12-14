@@ -60,7 +60,7 @@ These are the decisions I would walk through in an interview:
 | Frontend unit | Vitest (27 tests) | answer shuffling, count-up animation, boot timing, inline code in questions, sign-in error messages, password rank, system toasts |
 | End-to-end | Playwright in real Chrome (25 tests) | full flows: sign-up and sign-out, sign-in animations (password rank, player awakening, error shake), interview arena from the keyboard, STAR stories, timed interview simulation, steps and +XP, level up, test gate, daily quest, penalty dialog, boss and region clear, reduced motion |
 
-E2E tests run against a separate Compose project (`hunter-e2e`, port 8099, its own database), so they never touch your local progress.
+E2E tests run against a separate Compose project (`hunter-e2e`, port 8099, its own database), so they never touch your local progress. They use Playwright's Chromium, downloaded once with `cd web && npx playwright install chromium`.
 
 ## Getting started
 

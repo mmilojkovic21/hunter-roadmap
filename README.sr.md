@@ -91,7 +91,7 @@ cd web && npm run build && npm test
 tools/e2e.sh                # E2E nad svežom instancom na :8099
 ```
 
-`tools/e2e.sh` podiže poseban compose projekat (`hunter-e2e`, port 8099, sopstvena baza), pa glavna aplikacija na 8088 i njen napredak ostaju netaknuti. Koristi instalirani Chrome (`channel: "chrome"`). Praćenje uživo:
+`tools/e2e.sh` podiže poseban compose projekat (`hunter-e2e`, port 8099, sopstvena baza), pa glavna aplikacija na 8088 i njen napredak ostaju netaknuti. Koristi Playwright-ov Chromium, koji se jednom preuzme sa `cd web && npx playwright install chromium`. Praćenje uživo:
 
 ```bash
 SLOWMO=1000 tools/e2e.sh --headed  # vidljiv Chrome, svaka radnja usporena 1 s
