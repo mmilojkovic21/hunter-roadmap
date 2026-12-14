@@ -44,24 +44,15 @@ button { font: inherit; }
 h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: 0.02em; }
 
 /* ---------- raspored ---------- */
-/* Meni i sadržaj su iznad scene (z-index 1); scan linije su iznad svega, ali ne primaju klikove. */
-.app { position: relative; min-height: 100vh; display: flex; flex-wrap: wrap; }
-.side { position: relative; z-index: 1; flex: 1 1 220px; padding: 28px 18px; background: rgba(var(--glass-rgb), 0.75); border-right: 1px solid rgba(var(--accent-rgb), 0.18); display: flex; flex-direction: column; gap: 26px; }
-.main { position: relative; z-index: 1; flex: 999 1 560px; min-width: 0; padding: 36px 40px 64px; display: flex; flex-direction: column; gap: 24px; }
-@media (max-width: 700px) { .main { padding: 24px 16px 48px; } }
+/* Meni pluta (gornja traka, dok, sistemski prozor; components/Menu.tsx), pa sadržaj ima celu širinu.
+   Scan linije su iznad svega, ali ne primaju klikove. Donji razmak u .main ostavlja mesta doku. */
+.app { position: relative; min-height: 100vh; }
+.main { position: relative; z-index: 1; max-width: 1320px; margin: 0 auto; padding: 12px 40px 132px; display: flex; flex-direction: column; gap: 24px; view-transition-name: pg; }
+@media (max-width: 700px) { .main { padding: 8px 16px 120px; touch-action: pan-y pinch-zoom; } }
 /* <main> dobija fokus programski (boot, tabIndex -1), ne Tab-om; obris bi bio samo plava linija preko celog ekrana. */
 .main:focus { outline: none; }
-.brand { display: flex; align-items: center; gap: 12px; }
 .brand-mark { width: 40px; height: 40px; border: 1.5px solid var(--accent); display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 20px; color: var(--accent); box-shadow: var(--glow-sm), inset 0 0 10px rgba(var(--accent-rgb), 0.25); }
 .brand-name { font-family: var(--display); font-weight: 700; font-size: 19px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bright); }
-.brand-sub { font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-/* Meni: velika slova (samo CSS, pa ime linka za čitače ekrana i testove ostaje „Mapa veština”), ▸ i svetleći okvir za aktivnu stavku. */
-.nav { display: flex; flex-direction: column; gap: 4px; font-family: var(--display); font-size: 16px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
-.nav a { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border: 1px solid transparent; color: var(--muted); text-decoration: none; }
-.nav a:hover { color: var(--bright); border-color: rgba(var(--accent-rgb), 0.25); }
-.nav-mark { color: transparent; }
-.nav a.active { color: var(--bright); border-color: rgba(var(--accent-rgb), 0.5); background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.22), transparent); box-shadow: inset 0 0 14px rgba(var(--accent-rgb), 0.15); }
-.nav a.active .nav-mark { color: var(--accent); }
 
 /* ---------- scena (pozadina) ----------
    Mreža koja sporo klizi, vinjeta i scan linije. Retko treperenje je samo na mreži, ne na sadržaju (čitljivost).
@@ -434,6 +425,7 @@ h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: 0.02em; }
 .flame { --o: #ff7a2f; --m: #ffb547; --c: #fff1b8; --s: 1; position: relative; display: inline-grid; place-items: center; width: 22px; height: 24px; vertical-align: -5px; }
 .flame[data-tier="t7"] { --s: 1.12; }
 .flame[data-tier="t30"] { --o: #ff5a3c; --m: #ffc34d; --c: #bfe4ff; --s: 1.25; }
+.flame[data-tier="t100"] { --o: #4da3ff; --m: #a78bfa; --c: #e8f4ff; --s: 1.3; }
 .flame[data-tier="idle"] { --o: #4a5a7a; --m: #6c7da0; --c: #9aa8c4; --s: 0.9; }
 .flame[data-tier="off"] { --o: #3a4560; --m: #3a4560; --s: 0.9; }
 .flame svg { position: absolute; bottom: 0; width: 22px; height: 22px; overflow: visible; transform: scale(var(--s)); transform-origin: 50% 100%; }
@@ -589,9 +581,6 @@ h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: 0.02em; }
 .auth-error { margin: 0; padding: 10px 12px; border: 1px solid rgba(255, 107, 129, 0.6); background: rgba(48, 14, 24, 0.45); color: var(--penalty-text); font-family: var(--mono); font-size: 13px; letter-spacing: 0.04em; }
 .auth-switch { margin: 18px 0 0; color: var(--muted-2); font-size: 14px; }
 .auth-switch a { color: var(--label); }
-.nav-user { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid rgba(var(--accent-rgb), 0.16); }
-.nav-email { font-family: var(--mono); font-size: 12px; color: var(--muted-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nav-logout { width: 100%; }
 
 /* ---------- Intervju arena (faza 3) ---------- */
 .arena { display: flex; flex-direction: column; gap: 20px; }
@@ -801,3 +790,149 @@ h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: 0.02em; }
 [data-motion="reduce"] .inv-slot.fx-drop::before, [data-motion="reduce"] .inv-slot.fx-drop::after { display: none !important; }
 [data-motion="reduce"] .auth-shell, [data-motion="reduce"] .arena-answer, [data-motion="reduce"] .toast { animation: fx-fade 150ms ease-out both !important; }
 [data-motion="reduce"] .awaken-rhomb { stroke-dashoffset: 0; }
+
+/* ---------- glavni meni (components/Menu.tsx, artifact „Predlozi menija” · Finalno) ----------
+   Web: gornja traka, stakleni dok na dnu, sistemski prozor (S). Telefon (≤ 700 px): ostrvo, donja traka, list „Više”.
+   Uz aktivnu kaznu crvena vinjeta; strane se ne zaključavaju. */
+@keyframes menu-pen { 50% { box-shadow: 0 0 16px rgba(255, 107, 129, 0.55); } }
+@keyframes menu-pen-vig { 50% { box-shadow: inset 0 0 70px rgba(255, 40, 70, 0.3); } }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-8px) scale(0.98); } }
+@keyframes menu-tile { from { opacity: 0; transform: translateY(10px) scale(0.97); } }
+@keyframes menu-sheet-up { from { transform: translateY(100%); } }
+@keyframes menu-sheet-down { from { transform: translateY(-100%); } }
+
+.topbar { position: relative; z-index: 4; max-width: 1320px; margin: 0 auto; padding: 18px 40px 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.topbar-sp { flex: 1; }
+.brand-mini { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-right: 6px; text-decoration: none; }
+.brand-mini .brand-mark { width: 34px; height: 34px; font-size: 18px; }
+.brand-mini .brand-name { font-size: 16px; white-space: nowrap; }
+.tb-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--accent); border-radius: 22px; background: rgba(var(--accent-rgb), 0.16); color: var(--bright); font-family: var(--display); font-size: 15px; font-weight: 600; letter-spacing: 0.06em; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.tb-pill:hover { background: rgba(var(--accent-rgb), 0.28); color: var(--bright); }
+.tb-pill-text { max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
+.tb-pill kbd { padding: 1px 5px; border: 1px solid rgba(var(--accent-rgb), 0.5); font: 600 11px var(--mono); color: var(--label); background: rgba(var(--accent-rgb), 0.08); }
+.tb-red { border-color: #ff6b81; background: rgba(40, 10, 18, 0.75); color: #ffc2cd; animation: menu-pen 2.4s ease-in-out infinite; }
+.tb-red:hover { background: rgba(60, 14, 26, 0.85); color: #fff; }
+.chip { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 12px; border: 1px solid rgba(var(--accent-rgb), 0.4); border-radius: 18px; background: rgba(var(--glass-rgb), 0.7); font-family: var(--display); font-size: 15px; font-weight: 700; color: var(--bright); }
+.chip-flame { color: #ffb547; }
+
+/* romb ranga u malom (gornja traka, ostrvo, pločica Status); boja po rangu kao veliki romb na statusu */
+.gem { --rc: var(--accent); width: 44px; height: 44px; margin: 6px; flex: none; display: inline-grid; place-items: center; transform: rotate(45deg); border: 2px solid var(--rc); background: rgba(var(--accent-rgb), 0.15); box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.5); }
+.gem > span { transform: rotate(-45deg); font-family: var(--display); font-size: 24px; font-weight: 700; color: var(--bright); }
+.gem-sm { width: 16px; height: 16px; margin: 3px; border-width: 1.5px; box-shadow: none; }
+.gem-sm > span { display: none; }
+.island .gem-sm { width: 26px; height: 26px; }
+.island .gem-sm > span { display: block; font-size: 14px; }
+.gem[data-rank="E"] { --rc: #9aa8c4; } .gem[data-rank="D"] { --rc: #5fe0b7; } .gem[data-rank="C"] { --rc: #4da3ff; }
+.gem[data-rank="B"] { --rc: #a78bfa; } .gem[data-rank="A"] { --rc: #ff9e5e; } .gem[data-rank="S"] { --rc: #ffc34d; }
+[data-glow="off"] .gem { box-shadow: none; }
+
+/* značke: šta na strani čeka */
+.pip { position: absolute; z-index: 2; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font: 700 10.5px/18px var(--mono); text-align: center; color: var(--bg); background: var(--accent); pointer-events: none; }
+.pip-ok { background: var(--ok); }
+.pip-gold { background: #ffc34d; }
+.pip-red { background: #ff6b81; color: #fff; }
+.pip-ghost { background: rgba(var(--glass-rgb), 0.96); color: var(--muted-2); border: 1px solid rgba(var(--accent-rgb), 0.5); line-height: 16px; }
+
+/* stakleni dok: uvećanje na hover i fokus (susedi malo manje), tačka ispod aktivne strane */
+.dock { position: fixed; z-index: 20; left: 50%; bottom: max(18px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; align-items: flex-end; gap: 6px; padding: 9px 12px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 24px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(var(--glass-rgb), 0.6)); backdrop-filter: blur(16px) saturate(150%); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 30px rgba(var(--accent-rgb), 0.12); }
+.dock a { position: relative; width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid rgba(var(--accent-rgb), 0.22); border-radius: 15px; background: rgba(var(--accent-rgb), 0.08); color: var(--muted-2); transform-origin: 50% 100%; transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), margin 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.15s; }
+.dock a:hover, .dock a:focus-visible { transform: scale(1.35) translateY(-4px); margin: 0 9px; color: var(--bright); border-color: var(--accent); }
+.dock a:hover + a, .dock a:has(+ a:hover) { transform: scale(1.14); margin: 0 4px; }
+.dock a.active { color: var(--bright); border-color: var(--accent); background: rgba(var(--accent-rgb), 0.24); box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.4); view-transition-name: act; }
+.dock a.active::after { content: ""; position: absolute; bottom: -8px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.dock-sep { width: 1px; height: 34px; align-self: center; margin: 0 4px; background: rgba(255, 255, 255, 0.14); }
+.dock-tip { position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translateX(-50%) scale(0.74); padding: 4px 10px; border: 1px solid rgba(var(--accent-rgb), 0.5); border-radius: 8px; background: rgba(var(--glass-rgb), 0.98); font-family: var(--display); font-size: 15px; font-weight: 600; letter-spacing: 0.06em; white-space: nowrap; color: var(--bright); opacity: 0; pointer-events: none; transition: opacity 0.12s; }
+.dock a:hover .dock-tip, .dock a:focus-visible .dock-tip { opacity: 1; }
+[data-glow="off"] .dock a.active { box-shadow: none; }
+
+/* sistemski prozor: <dialog> preko svega, bento pločice ulaze jedna za drugom */
+.sysw { width: min(820px, calc(100% - 32px)); max-width: none; max-height: calc(100% - 32px); padding: 0; border: none; background: transparent; color: var(--text); overflow: auto; }
+.sysw[open] { animation: menu-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.sysw::backdrop { background: rgba(2, 4, 10, 0.72); backdrop-filter: blur(6px); }
+.sysw .win-body { position: static; padding: 16px; }   /* ✕ se meri od prozora, pa stoji u naslovnoj traci */
+.sysw-close { position: absolute; z-index: 2; top: 8px; right: 10px; width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid rgba(var(--accent-rgb), 0.35); background: rgba(var(--glass-rgb), 0.8); color: var(--muted-2); cursor: pointer; }
+.sysw-close:hover { color: var(--bright); border-color: var(--accent); }
+.bento { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 108px; gap: 10px; }
+.bt { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 12px 14px; border: 1px solid rgba(var(--accent-rgb), 0.25); background: rgba(var(--glass-rgb), 0.7); color: var(--text); text-decoration: none; overflow: hidden; animation: menu-tile 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i) * 35ms); }
+.bt:hover { color: var(--text); border-color: var(--accent); box-shadow: 0 0 18px rgba(var(--accent-rgb), 0.3); }
+.bt.active { border-color: var(--accent); background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.22), rgba(var(--glass-rgb), 0.7)); }
+.bt .pip { top: 8px; right: 8px; }
+.bt-big { grid-column: span 2; grid-row: span 2; }
+.bt-wide { grid-column: span 2; }
+.bt-h { display: flex; align-items: center; gap: 8px; font-family: var(--display); font-size: 14px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--label); }
+.bt-num, .bt-big-num { font-family: var(--display); font-size: 30px; font-weight: 700; line-height: 1; color: var(--bright); }
+.bt-big-num { font-size: 38px; }
+.bt-title { font-size: 21px; line-height: 1.15; }
+.bt-num.gold { color: #ffc34d; } .bt-num.ok { color: var(--ok); } .bt-big-num.red { color: #ff8fa3; }
+.bt-sub { font-size: 13px; color: var(--muted-2); }
+.bt-row { display: flex; align-items: center; gap: 14px; }
+.bt-xp { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; }
+.bt-xp i { height: 6px; background: rgba(var(--accent-rgb), 0.15); }
+.bt-xp i.on { background: var(--accent); box-shadow: 0 0 6px rgba(var(--accent-rgb), 0.6); }
+@media (max-width: 700px) { .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(96px, auto); } .bt-big { grid-row: span 2; } }
+
+.account { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(var(--accent-rgb), 0.18); }
+.account-avatar { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border: 1px solid rgba(var(--accent-rgb), 0.5); font-family: var(--display); font-weight: 700; color: var(--bright); }
+.account-email { flex: 1; min-width: 0; font-family: var(--mono); font-size: 12.5px; color: var(--muted-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-out { gap: 6px; }
+
+/* atmosfera kazne: crvena vinjeta i tanke linije, ne prima klikove */
+.penalty-vignette { position: fixed; z-index: 2; inset: 0; pointer-events: none; box-shadow: inset 0 0 120px rgba(255, 40, 70, 0.55); background: repeating-linear-gradient(0deg, rgba(255, 60, 90, 0.05) 0 1px, transparent 1px 3px); animation: menu-pen-vig 2.4s ease-in-out infinite; }
+
+/* telefon: ostrvo, donja traka, list „Više” (na webu skriveni) */
+.island-wrap, .tabbar { display: none; }
+.island { display: flex; align-items: center; gap: 8px; min-width: 250px; max-width: 100%; min-height: 46px; padding: 0 14px 0 8px; border: 1px solid rgba(var(--accent-rgb), 0.4); border-radius: 24px; background: rgba(2, 3, 8, 0.96); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), 0 0 16px rgba(var(--accent-rgb), 0.2); color: var(--bright); cursor: pointer; touch-action: none; }
+.island.pen { border-color: #ff6b81; animation: menu-pen 2.4s ease-in-out infinite; }
+.island-title { flex: 1; min-width: 0; text-align: left; font-family: var(--display); font-size: 14px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.island.pen .island-title { color: #ff8fa3; }
+.island-meta { display: flex; align-items: center; gap: 6px; font: 600 12px var(--mono); color: var(--muted-2); }
+.qring { width: 18px; height: 18px; border-radius: 50%; background: conic-gradient(var(--accent) calc(var(--p) * 1%), rgba(var(--accent-rgb), 0.2) 0); mask: radial-gradient(farthest-side, transparent 58%, #000 62%); }
+.tabbar { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; grid-template-columns: repeat(5, 1fr); padding: 6px 4px max(14px, env(safe-area-inset-bottom, 0px)); background: rgba(var(--glass-rgb), 0.97); border-top: 1px solid rgba(var(--accent-rgb), 0.3); }
+.tabbar a, .tabbar button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 52px; border: 0; background: none; color: var(--muted); font-family: var(--display); font-size: 11.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; cursor: pointer; }
+.tabbar a.active, .tabbar button.active { color: var(--bright); }
+.tabbar a.active::before, .tabbar button.active::before { content: ""; position: absolute; top: -7px; left: 25%; right: 25%; height: 3px; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+.tabbar a.active { view-transition-name: act; }
+.tabbar .pip { top: 2px; right: auto; left: calc(50% + 6px); }
+.sheet { width: 100%; max-width: none; margin: auto 0 0; padding: 0; border: none; border-top: 1px solid var(--accent); background: rgba(var(--glass-rgb), 0.99); color: var(--text); box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.8); }
+.sheet[open] { animation: menu-sheet-up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.sheet::backdrop { background: rgba(0, 0, 0, 0.55); }
+.sheet-in { padding: 10px 14px max(24px, env(safe-area-inset-bottom, 0px)); }
+.sheet-in::before { content: ""; display: block; width: 40px; height: 4px; margin: 0 auto 12px; border-radius: 2px; background: rgba(var(--accent-rgb), 0.5); }
+.sheet-nav { display: flex; flex-direction: column; gap: 2px; }
+.sheet-nav a { position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 12px; border: 1px solid transparent; color: var(--muted-2); font-family: var(--display); font-size: 16px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; }
+.sheet-nav a.active { color: var(--bright); border-color: rgba(var(--accent-rgb), 0.5); background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.22), transparent); }
+.sheet-nav .pip { position: static; margin-left: auto; }
+
+@media (max-width: 700px) {
+  .topbar, .dock { display: none; }
+  .island-wrap { position: relative; z-index: 4; display: flex; justify-content: center; padding: 12px 12px 4px; }
+  .tabbar { display: grid; }
+  /* sistemski prozor se spušta odozgo kao list */
+  .sysw { width: 100%; max-height: 92%; margin: 0 0 auto; }
+  .sysw[open] { animation: menu-sheet-down 0.38s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .toasts { bottom: max(92px, env(safe-area-inset-bottom, 0px)); }
+}
+@media (min-width: 701px) { .toasts { bottom: 96px; } }
+
+/* prelazi strana (View Transitions): strana klizi u smeru kretanja kroz meni, aktivna stavka „preleti”,
+   pločica sistemskog prozora se raširi u stranu (html[data-vt="tile"]: tada ime „pg” nosi pločica, ne sadržaj). */
+[data-vt="tile"] .main { view-transition-name: none; }
+::view-transition-group(pg), ::view-transition-group(act) { animation-duration: 0.38s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes vt-out-l { to { transform: translateX(-25%); opacity: 0; } }
+@keyframes vt-in-r { from { transform: translateX(25%); opacity: 0; } }
+@keyframes vt-out-r { to { transform: translateX(25%); opacity: 0; } }
+@keyframes vt-in-l { from { transform: translateX(-25%); opacity: 0; } }
+html[data-dir="next"]::view-transition-old(pg) { animation: vt-out-l 0.3s ease both; }
+html[data-dir="next"]::view-transition-new(pg) { animation: vt-in-r 0.32s ease both; }
+html[data-dir="prev"]::view-transition-old(pg) { animation: vt-out-r 0.3s ease both; }
+html[data-dir="prev"]::view-transition-new(pg) { animation: vt-in-l 0.32s ease both; }
+
+/* smanjeni pokreti: dok se ne uvećava, prozori i listovi samo kratko izblede, vinjeta kazne stoji */
+@media (prefers-reduced-motion: reduce) {
+  .dock a, .dock a:hover, .dock a:focus-visible, .dock a:hover + a, .dock a:has(+ a:hover) { transform: none; margin: 0; transition: none; }
+  .sysw[open], .sheet[open], .bt { animation: fx-fade 150ms ease-out both; }
+  .penalty-vignette, .tb-red, .island.pen { animation: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+[data-motion="reduce"] .dock a { transform: none !important; margin: 0 !important; }
+[data-motion="reduce"] .sysw[open], [data-motion="reduce"] .sheet[open] { animation: fx-fade 150ms ease-out both !important; }

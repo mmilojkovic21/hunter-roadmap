@@ -1,20 +1,10 @@
-import { Suspense, useEffect } from "react";
-import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { Navigate, Outlet, useLocation, useNavigate } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, isUnauthorized } from "../api";
 import { Loading } from "./common";
 import { Toasts } from "./Toasts";
-
-const NAV = [
-  { to: "/", label: "Status" },
-  { to: "/map", label: "Mapa veština" },
-  { to: "/arena", label: "Intervju arena" },
-  { to: "/simulation", label: "Simulacija" },
-  { to: "/inventory", label: "Inventar" },
-  { to: "/shadows", label: "Vojska senki" },
-  { to: "/library", label: "Biblioteka" },
-  { to: "/settings", label: "Podešavanja" },
-] as const;
+import { Dock, Island, MoreSheet, SystemWindow, TabBar, TopBar, useMenuData, useSwipeNav, useSystemKey } from "./Menu";
 
 export function Layout() {
   const location = useLocation();
@@ -23,6 +13,10 @@ export function Layout() {
   // Ko je prijavljen. Bez prijave nijedan drugi upit nema smisla (API vraća 401), pa čekaju na ovaj.
   const me = useQuery({ queryKey: ["me"], queryFn: api.me });
   const settings = useQuery({ queryKey: ["settings"], queryFn: api.settings, enabled: me.isSuccess });
+  const [sysOpen, setSysOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  useSystemKey(setSysOpen);
+  const swipe = useSwipeNav();
 
   // Tema i sjaj se primenjuju na <html>, pa ih koriste svi ekrani (styles.css).
   useEffect(() => {
@@ -62,36 +56,39 @@ export function Layout() {
         <div className="scene-vignette" />
         <div className="scene-scan" />
       </div>
-      <nav className="side" aria-label="Glavni meni">
-        <div className="brand">
-          <div className="brand-mark">H</div>
-          <div>
-            <div className="brand-name">Hunter Roadmap</div>
-            <div className="brand-sub">Sistem za učenje</div>
-          </div>
-        </div>
-        <div className="nav">
-          {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.to === "/"} className={({ isActive }) => (isActive ? "active" : "")}>
-              {/* ▸ označava aktivnu stavku; čitač ekrana to dobija iz aria-current koji NavLink postavlja. */}
-              <span className="nav-mark" aria-hidden="true">▸</span>
-              {n.label}
-            </NavLink>
-          ))}
-        </div>
-        <div className="nav-user">
-          <span className="nav-email" title={me.data.email}>{me.data.email}</span>
-          <button type="button" className="btn nav-logout" onClick={logout}>Odjava</button>
-        </div>
-      </nav>
-      {/* tabIndex -1: boot ekran posle nestanka prebacuje fokus ovde (programski, ne tabom). */}
-      <main className="main" tabIndex={-1}>
-        {/* Stranice su lazy: dok se deo bundle-a preuzima, meni ostaje, a umesto sadržaja ide Loading. */}
-        <Suspense fallback={<Loading />}>
-          <Outlet />
-        </Suspense>
-      </main>
+      <SignedIn email={me.data.email} sysOpen={sysOpen} setSysOpen={setSysOpen} moreOpen={moreOpen} setMoreOpen={setMoreOpen} onLogout={logout}>
+        {/* tabIndex -1: boot ekran posle nestanka prebacuje fokus ovde (programski, ne tabom). */}
+        <main className="main" tabIndex={-1} {...swipe}>
+          {/* Stranice su lazy: dok se deo bundle-a preuzima, meni ostaje, a umesto sadržaja ide Loading. */}
+          <Suspense fallback={<Loading />}>
+            <Outlet />
+          </Suspense>
+        </main>
+      </SignedIn>
       <Toasts />
     </div>
+  );
+}
+
+/**
+ * Meni prijavljenog korisnika (components/Menu.tsx): upiti za značke kreću tek posle prijave.
+ * Uz aktivnu kaznu ide crvena vinjeta preko ekrana; strane ostaju otvorene.
+ */
+function SignedIn({ email, sysOpen, setSysOpen, moreOpen, setMoreOpen, onLogout, children }: {
+  email: string; sysOpen: boolean; setSysOpen: (open: boolean) => void; moreOpen: boolean; setMoreOpen: (open: boolean) => void;
+  onLogout: () => void; children: ReactNode;
+}) {
+  const data = useMenuData();
+  return (
+    <>
+      {data.counts.penalty && <div className="penalty-vignette" aria-hidden="true" />}
+      <TopBar data={data} sysOpen={sysOpen} onSystem={() => setSysOpen(true)} />
+      <Island data={data} sysOpen={sysOpen} onSystem={() => setSysOpen(!sysOpen)} />
+      {children}
+      <Dock counts={data.counts} />
+      <TabBar counts={data.counts} moreOpen={moreOpen} onMore={() => setMoreOpen(!moreOpen)} />
+      <SystemWindow open={sysOpen} onClose={() => setSysOpen(false)} data={data} email={email} onLogout={onLogout} />
+      <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)} counts={data.counts} email={email} onLogout={onLogout} />
+    </>
   );
 }

@@ -350,6 +350,21 @@ Sve u `styles.css` („Animacije sistema 2”), samo CSS, smanjeni pokreti = fad
   karte), poruka sistema (uglovi, skener, kucanje sa `--n`), kazna (rotaciono svetlo, „cepanje” prozora, ivica koja teče).
   Pazi: `.rank-letter` (ne `.rank span`), jer su komadi i zraci takođe span-ovi u rotiranom rombu.
 
+## Glavni meni (14. 12. 2026, artifact „Predlozi menija”, kartica „Finalno”)
+
+Bočni meni je uklonjen. `components/Menu.tsx` (komponente), `lib/menu.ts` (pravila: strane, značke, smer prelaza,
+prevlačenje; `menu.test.ts`), stil „glavni meni” na kraju `styles.css`, E2E `meni.e2e.ts`.
+- Web: gornja traka (Nastavi ili crvena oznaka kazne, `[ SISTEM ]`, rang · nivo, plamen), stakleni dok sa 8 strana
+  (značke: zadatak X/N ili `!`, kartice na redu, spremne senke, nov predmet), sistemski prozor (`<dialog>`, taster S,
+  bento pločice, nalog i odjava).
+- Telefon (≤ 700 px, isti DOM, CSS): ostrvo na vrhu (dodir ili povlačenje nadole otvara sistemski prozor odozgo),
+  donja traka sa 4 strane + „Više” (list sa ostalim stranama, nalog, odjava), prevlačenje po sadržaju, vibracija 10 ms.
+- Prelazi: React Router `viewTransition`; `html[data-dir]` daje smer, `html[data-vt="tile"]` širi pločicu u stranu
+  (`useDialog` zatvara prozor u layout effect-u, pre snimka nove strane). Plamen od 100 dana je plav (`t100`).
+- **Odluka:** iz makete NE ulaze zaključavanje strana tokom kazne ni nasumične nagrade za dnevni zadatak;
+  kazna se u meniju samo prikazuje (crvena vinjeta, oznaka, značka).
+- Značka novog predmeta samo čita `hunter.items`; zapis pravi stranica Inventar (da njena animacija ostane).
+
 ## Faza 4: CI/CD i deploy (plan 14. 12. 2026, po uzoru na Zalihe)
 
 Cilj: Hunter javno na HTTPS-u, na postojećem VPS-u (netcup, Debian 13 ARM64, 2 vCPU, 3,8 GB RAM) pored Zaliha i portfolija,

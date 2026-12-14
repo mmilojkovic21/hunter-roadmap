@@ -28,7 +28,8 @@ export function runBoot(queryClient: QueryClient) {
     setTimeout(() => {
       overlay.remove();
       // Fokus ide na sadržaj, da tastatura i čitač ekrana krenu od stranice, a ne od praznog body-ja.
-      document.querySelector<HTMLElement>("main")?.focus();
+      // preventScroll: meni (gornja traka, ostrvo) je iznad <main>, pa bi fokus inače skrolovao stranu ispod njega.
+      document.querySelector<HTMLElement>("main")?.focus({ preventScroll: true });
     }, CLOSE_MS[mode]);
   }
 

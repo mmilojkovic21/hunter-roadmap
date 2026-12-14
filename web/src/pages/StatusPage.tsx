@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type DailyQuestTaskView, type StatusView } from "../api";
 import { ErrorBox, Loading, STATUS_LABEL } from "../components/common";
 import { Icon } from "../components/Icon";
+import { isPenaltyActive } from "../lib/menu";
 import { Flame, useCountUp, useNewSince, useRankChanged, useSeenNumbers } from "../components/Fx";
 import { Window } from "../components/Window";
 import { PenaltyDialog } from "../components/PenaltyDialog";
@@ -261,7 +262,7 @@ export function StatusPage() {
   const s = q.data;
   const quest = s.dailyQuest;
   const reviews = quest?.tasks.filter((t) => t.review) ?? [];
-  const penaltyActive = reviews.some((t) => !t.done);
+  const penaltyActive = isPenaltyActive(quest);
   // Upozorenje za sutra: kazna je uključena, a današnji zadatak još nije završen.
   const penaltyWarning = !penaltyActive && settings.data?.penaltyEnabled === true && quest !== null && !quest.completed;
   const weeks = Array.from({ length: 12 }, (_, w) => s.activity.slice(w * 7, w * 7 + 7));

@@ -228,17 +228,17 @@ export function useSeenNumbers<T extends object>(key: string, current: T): T | n
 
 // ---------- plamen niza ----------
 
-/** Snaga plamena po nizu: hladan bez XP-a danas, pa sve jači sa 7 i 30 dana. */
-export function flameTier(streak: number, todayXp: number): "off" | "idle" | "t1" | "t7" | "t30" {
+/** Snaga plamena po nizu: hladan bez XP-a danas, pa sve jači sa 7 i 30 dana; od 100 dana plav. */
+export function flameTier(streak: number, todayXp: number): "off" | "idle" | "t1" | "t7" | "t30" | "t100" {
   if (streak <= 0) return "off";
   if (todayXp <= 0) return "idle";
-  return streak >= 30 ? "t30" : streak >= 7 ? "t7" : "t1";
+  return streak >= 100 ? "t100" : streak >= 30 ? "t30" : streak >= 7 ? "t7" : "t1";
 }
 
 /** Plamen niza: tri sloja sa različitim ritmom, sjaj i žar čiji broj raste sa nizom. Samo dekor. */
 export function Flame({ streak, todayXp }: { streak: number; todayXp: number }) {
   const tier = flameTier(streak, todayXp);
-  const embers = tier === "t30" ? 7 : tier === "t7" ? 5 : tier === "t1" ? 3 : 0;
+  const embers = tier === "t100" ? 9 : tier === "t30" ? 7 : tier === "t7" ? 5 : tier === "t1" ? 3 : 0;
   return (
     <span className="flame" data-tier={tier} aria-hidden="true">
       <i className="flame-glow" />

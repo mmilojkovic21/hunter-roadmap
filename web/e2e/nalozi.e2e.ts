@@ -18,9 +18,12 @@ test.describe("nalozi", () => {
     await page.getByRole("button", { name: "Napravi nalog" }).click();
 
     await expect(page).toHaveURL(/\/map$/);
-    await expect(page.getByRole("navigation", { name: "Glavni meni" })).toContainText(email);
-
-    await page.getByRole("button", { name: "Odjava" }).click();
+    // Nalog i odjava su u sistemskom prozoru (dugme [ SISTEM ] u gornjoj traci, taster S).
+    await expect(page.getByRole("navigation", { name: "Glavni meni" })).toBeVisible();
+    await page.getByRole("button", { name: /SISTEM/ }).click();
+    const sys = page.getByRole("dialog", { name: "Sistemski prozor" });
+    await expect(sys).toContainText(email);
+    await sys.getByRole("button", { name: "Odjava" }).click();
     await expect(page).toHaveURL(/\/login$/);
     await page.goto("/");
     await expect(page).toHaveURL(/\/login$/);

@@ -51,6 +51,10 @@ test.describe("kazneni zadatak", () => {
     await page.reload();
     await expect(page.getByRole("heading", { name: "[ KAZNA ] KAZNENI ZADATAK AKTIVAN" })).toBeVisible();
     await expect(dialog).toBeHidden();   // isti dan: ne otvara se sam ponovo
+    // Meni prikazuje kaznu (crvena oznaka, značka na Statusu), ali strane ostaju otvorene.
+    await expect(page.getByRole("link", { name: "[ ! ] Kazneni zadatak" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Status, aktivan kazneni zadatak" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Intervju arena/ })).not.toHaveAttribute("aria-disabled", "true");
 
     await page.getByRole("button", { name: "Otvori prozor kazne" }).click();
     await dialog.getByRole("button", { name: "Prihvati" }).click();
