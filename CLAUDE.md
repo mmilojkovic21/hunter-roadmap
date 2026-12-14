@@ -454,7 +454,12 @@ Odluke (14. 12. 2026): domen `hunter.miljanmilojkovic.com`; registracija otvoren
    Ključ (`DEPLOY_SSH_KEY`) i `DEPLOY_KNOWN_HOSTS` u GitHub Secrets (ne `StrictHostKeyChecking=no`).
    `concurrency` važi samo unutar jednog repoa, a dva build-a (Hunter i Zalihe) ne staju u memoriju servera: zato `flock`
    na zajedničkom lock fajlu u `hunter-ci` (i, uz potvrdu, u `lagerko-ci`). Posle deploy-a provera `https://<domen>/api/health`.
-7. **Backup baze:** `deploy/backup.sh` i `deploy/restore.sh` po uzoru na Zalihe (noćni `pg_dump` iz kontejnera preko cron-a,
+7. ✅ **Backup baze** (Urađeno 14. 12. 2026: `deploy/backup.sh` i `deploy/restore.sh` kao u Zalihama: `pg_dump` custom format + ključevi
+   kolačića (`keys.tar`), provera `pg_restore --list`, čuvanje `BACKUP_KEEP_DAYS`, kopija na `BACKUP_REMOTE` (na serveru
+   `b2-crypt:hunter`, isti šifrovani B2 remote kao Zalihe), cron u 3:30 (Zalihe u 3:15). Restore traži da se upiše `vrati`.
+   Krug isproban lokalno: backup → novi nalog → restore: ostaje samo stari nalog, stari kolačić važi. Na Windows-u Git Bash
+   menja `/data` u putanju, pa lokalno `MSYS_NO_PATHCONV=1`.)
+   Plan: `deploy/backup.sh` i `deploy/restore.sh` po uzoru na Zalihe (noćni `pg_dump` iz kontejnera preko cron-a,
    čuvanje poslednjih N dana van kontejnera); jednom isprobati vraćanje u lokalnu bazu.
 8. **Bezbednost servera** (van repoa, posebno odobrenje jer utiče i na Zalihe): SSH, automatska bezbednosna ažuriranja,
    firewall na hostu. Šta tačno treba: lokalna memorija Claude-a, ne repo.
