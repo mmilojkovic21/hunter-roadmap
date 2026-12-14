@@ -120,4 +120,9 @@ A new version of a pack replaces its content and keeps your progress, because pr
 - ✅ Phase 1: core app (status, map, chapters, tests, library, settings)
 - ✅ Phase 2: migrations, integration and E2E tests, daily and penalty quests, free points, boss tests, animations, boot screen
 - ✅ Phase 3: new "system window" UI, user accounts (ASP.NET Core Identity, cookie auth, per-user data via global query filters), spaced-repetition interview arena (Leitner boxes 1/3/7/14 days), STAR stories, whiteboard tasks, timed interview simulation, inventory and shadow army
-- ⬜ Phase 4: GitHub Actions CI/CD and deployment to a VPS behind HTTPS
+- ⬜ Phase 4: CI/CD and deployment to a VPS behind HTTPS
+  - production compose (app bound to localhost, host Nginx + Let's Encrypt in front)
+  - forwarded headers through two proxies, so the auth cookie is `Secure` and rate limits see the real client IP
+  - public-instance hardening: configured Admin account, rate-limited sign-up and sign-in, lockout
+  - GitHub Actions: build and tests (unit, integration with Testcontainers, E2E), then deploy over an SSH key limited to one command
+  - nightly database backup with a tested restore
