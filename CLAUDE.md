@@ -447,7 +447,8 @@ Odluke (14. 12. 2026): domen `hunter.miljanmilojkovic.com`; registracija otvoren
    bez prekidanja, pa `curl --retry` na `/api/health`. `deploy/hunter-ci` (u repou i u `/usr/local/bin`): `flock` na
    `/var/lock/server-deploy.lock`, pa `app deploy hunter`. Ključ `hunter-github-actions` (ed25519, bez lozinke) samo u GitHub
    Secrets (`DEPLOY_SSH_KEY`), `DEPLOY_KNOWN_HOSTS` iz `ssh-keyscan` preko domena, proveren prema poznatom ključu servera.
-   Ostaje uz potvrdu: isti `flock` u `lagerko-ci`, inače deploy Zaliha ne čeka Hunter.)
+   Isti `flock` dodat i u Zalihe (`deploy/ci-deploy.sh`, instaliran kao `lagerko-ci`, stara verzija u `lagerko-ci.bak.*`);
+   provereno da čeka zauzet lock.)
    Plan (kao Zalihe, `docs/DEPLOY.md` odeljak 15 u Zalihama): posao `deploy` posle `test`, samo kad postoji promenljiva
    `DEPLOY_HOST`. SSH ključ sa `restrict,command="/usr/local/bin/hunter-ci"`, a `hunter-ci` poziva samo `app deploy hunter`.
    Ključ (`DEPLOY_SSH_KEY`) i `DEPLOY_KNOWN_HOSTS` u GitHub Secrets (ne `StrictHostKeyChecking=no`).
