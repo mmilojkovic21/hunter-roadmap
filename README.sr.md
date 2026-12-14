@@ -153,8 +153,8 @@ tools/build_pack.sh fullstack-dotnet    # content/fullstack-dotnet/src → packs
 - ✅ Faza 2: migracije, integracioni i E2E testovi, dnevni i kazneni zadatak, slobodni poeni, boss test, animacije, boot ekran
 - ✅ Faza 3: novi izgled „Sistem 2.0”, nalozi (ASP.NET Core Identity, kolačić, podaci po korisniku kroz global query filter), Intervju arena sa ponavljanjem (Leitner 1/3/7/14 dana), STAR priče, zadaci na tabli, simulacija intervjua, inventar i vojska senki
 - ⬜ Faza 4: CI/CD i deploy na VPS iza HTTPS-a
-  - produkcijski compose (aplikacija samo na localhost-u, ispred nje host Nginx + Let's Encrypt)
-  - forwarded headers kroz dva proksija, da kolačić prijave bude `Secure`, a ograničenje zahteva vidi pravu IP adresu
+  - jedan kontejner u produkciji: ASP.NET Core servira i API i izgrađeni React, samo na localhost-u, iza Nginx-a sa servera + Let's Encrypt
+  - forwarded headers od tog jednog proksija, da kolačić prijave bude `Secure`, a ograničenje zahteva vidi pravu IP adresu
   - javna instanca: Admin nalog iz podešavanja, ograničenje registracije i prijave, zaključavanje naloga
   - GitHub Actions: build i testovi (jedinični, integracioni sa Testcontainers-om, E2E), pa deploy preko SSH ključa ograničenog na jednu komandu
   - noćni backup baze sa isprobanim vraćanjem

@@ -350,33 +350,44 @@ Sve u `styles.css` („Animacije sistema 2”), samo CSS, smanjeni pokreti = fad
   karte), poruka sistema (uglovi, skener, kucanje sa `--n`), kazna (rotaciono svetlo, „cepanje” prozora, ivica koja teče).
   Pazi: `.rank-letter` (ne `.rank span`), jer su komadi i zraci takođe span-ovi u rotiranom rombu.
 
-## Faza 4: CI/CD i deploy (plan 14. 12. 2026)
+## Faza 4: CI/CD i deploy (plan 14. 12. 2026, po uzoru na Zalihe)
 
 Cilj: Hunter javno na HTTPS-u, na postojećem VPS-u (netcup, Debian 13 ARM64, 2 vCPU, 3,8 GB RAM) pored Zaliha i portfolija,
 uz CI koji pokreće testove i deploy posle zelenog build-a. Raditi redom; posle svake stavke build, testovi i commit.
 **Na serveru se ništa ne menja bez Miljanove potvrde** (deli ga sa Zalihama u produkciji). IP servera, putanje i stanje
 bezbednosti servera ne idu u repo.
 
-Konvencija na serveru (kao za Zalihe): skripta `app` (`nova`/`deploy`/`uvezi`/`lista`/`logovi`/`env`), kod u `/srv/<ime>`
-(git clone, build na serveru), compose iz `deploy/` ako postoji, web servis samo na `127.0.0.1:300x` preko
+Konvencija na serveru (tako su postavljene Zalihe): skripta `app` (`nova`/`deploy`/`uvezi`/`lista`/`logovi`/`env`), kod u
+`/srv/<ime>` (git clone, build na serveru), compose iz `deploy/` ako postoji, web servis samo na `127.0.0.1:300x` preko
 `docker-compose.override.yml` koji pravi skripta, host Nginx + certbot za HTTPS. Portovi 3000–3002 su zauzeti.
+Skripta servis sa portom 80/443 u kontejneru smatra proksijem iz repoa i isključuje ga, a kad se gradi više servisa pita koji je web.
 
-Odluke pre početka (pitati): domen (npr. poddomen `miljanmilojkovic.com`), da li je registracija otvorena za sve, mejl Admin naloga.
+**Odluka: u produkciji jedan kontejner aplikacije, kao u Zalihama.** ASP.NET servira i API i izgrađeni React, pa je jedini
+proksi host Nginx. Lokalni `docker-compose.yml` (web sa nginx-om + api) i `tools/e2e.sh` ostaju kakvi jesu.
 
-1. **Produkcijski compose** `deploy/docker-compose.yml` + `deploy/.env.example`. Root `docker-compose.yml` ostaje za lokalni rad.
-   - `web` sluša na **8080** u kontejneru (nova `listen` vrednost u nginx-u za produkciju): skripta `app` servis sa portom 80/443
-     smatra proksijem iz repoa i isključuje ga. Objavljen kao `127.0.0.1:${HOST_PORT}:8080`.
-   - `POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?…}` bez podrazumevane vrednosti (skripta generiše praznu lozinku iz `.env.example`).
-     Ostaje postgres:17 (nova major verzija traži dump/restore).
-   - `restart: unless-stopped`, healthcheck za api (`/api/health`; aspnet image nema curl), `mem_limit` po servisu
-     (server deli memoriju sa Zalihama), paketi iz `../packs`.
-   - Proba lokalno: `docker compose -f deploy/docker-compose.yml up --build`, pa aplikacija kroz `127.0.0.1:${HOST_PORT}`.
-2. **Forwarded headers iza dva proksija** (vodič, pogl. 37): host Nginx (HTTPS) → nginx u `web` → api.
-   - `web/nginx.conf` sada šalje `X-Forwarded-Proto $scheme`, a to je `http` (host Nginx ga zove preko HTTP-a). Prosleđivati
-     dolaznu vrednost (`map $http_x_forwarded_proto`, `$scheme` kad je nema) i ceo `X-Forwarded-For` lanac.
-   - API: `ForwardedHeadersOptions` sa `XForwardedFor | XForwardedProto`, pouzdana mreža proksija (`KnownIPNetworks`, .NET 10),
-     `UseForwardedHeaders()` pre autentifikacije. Tek tada `SecurePolicy.SameAsRequest` daje `Secure` kolačić, a ograničenje
-     po IP-u (stavka 3) vidi pravog klijenta.
+Odluke pre početka (pitati): domen (npr. poddomen `miljanmilojkovic.com`), da li je registracija otvorena za sve, mejl Admin
+naloga, da li treba i dev instanca kao kod Zaliha (preporuka: ne, zbog memorije servera).
+
+1. **Jedan kontejner za produkciju.**
+   - `deploy/Dockerfile` (kontekst je koren repoa): faza `node:24` gradi `web/` (`npm ci`, `npm run build`), faza SDK-a objavljuje
+     API, runtime `aspnet:10.0` dobija `web/dist` u `wwwroot`. Ključevi u `/data/keys` kao sada. Proveriti `.dockerignore`
+     (bez `node_modules`, `bin`, `obj`) i da se image gradi na ARM64.
+   - API: `UseDefaultFiles` + `UseStaticFiles` (dugo keširanje za `/assets/*`, kao u `web/nginx.conf`) i
+     `MapFallbackToFile("index.html")`, a nepoznat `/api/...` i dalje 404, ne `index.html` (kao u Zalihama, vodič pogl. 30).
+     Kad `wwwroot` ne postoji (lokalni razvoj, testovi), ništa se ne menja.
+   - `deploy/docker-compose.yml`: servisi `app` (port 8080, `expose`) i `db` (postgres:17, svoj volumen; nova major verzija traži
+     dump/restore), volumen za ključeve, paketi iz `../packs` (read-only), `restart: unless-stopped`, healthcheck za `app`
+     preko `/api/health` (aspnet image nema curl), `mem_limit` (server deli memoriju sa Zalihama).
+     `POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?…}` bez podrazumevane vrednosti; `deploy/.env.example` (skripta iz njega pravi
+     `.env` i generiše praznu lozinku baze).
+   - Integracioni test: `/` i nepoznata ruta SPA-a vraćaju `index.html`, nepoznat `/api/x` vraća 404.
+   - Proba lokalno: `docker compose -f deploy/docker-compose.yml up --build`, pa prijava, test i upload paketa u browser-u.
+2. **Forwarded headers** (vodič, pogl. 37), jedan proksi: host Nginx (HTTPS) → `app`.
+   - `ForwardedHeadersOptions` sa `XForwardedFor | XForwardedProto`, `ForwardLimit = 1`; liste pouzdanih proksija se prazne
+     (`KnownProxies`, `KnownIPNetworks`), jer je port aplikacije objavljen samo na `127.0.0.1`, pa do nje stiže samo host Nginx
+     (isto kao u Zalihama). Uključuje se podešavanjem (`ForwardedHeaders__Enabled` u produkcijskom compose-u), ne lokalno.
+   - `UseForwardedHeaders()` pre autentifikacije: tada `SecurePolicy.SameAsRequest` daje `Secure` kolačić, a ograničenje
+     po IP-u (stavka 3) vidi pravog klijenta (host Nginx šalje `X-Forwarded-For` i `X-Forwarded-Proto`, to već radi skripta `app`).
    - Integracioni test: zahtev sa `X-Forwarded-Proto: https` → kolačić prijave ima `secure`.
 3. **Javna instanca: nalozi i zloupotreba.**
    - Admin više nije „prvi nalog”: na javnom serveru to bi bio bilo ko ko se prvi registruje. Podešavanje `Hunter:AdminEmail`;
@@ -384,19 +395,22 @@ Odluke pre početka (pitati): domen (npr. poddomen `miljanmilojkovic.com`), da l
    - Rate limiting (ugrađeni `AddRateLimiter`, bez paketa) po IP-u na registraciju i prijavu; Identity lockout posle više
      neuspelih prijava. `Hunter:RegistrationOpen` (podrazumevano `true`) da se registracija može zatvoriti.
    - Integracioni testovi za sve tri stvari.
-4. **CI** (`.github/workflows/ci.yml`, push i PR): backend `dotnet build` + `dotnet test` (Testcontainers radi na
-   ubuntu runner-u), frontend `npm ci`, `npm run build`, `npm test`; E2E (`tools/e2e.sh`) kao poseban posao. Najnovije akcije
-   (checkout v7, setup-dotnet v6, setup-node v7, pogl. 38), keš NuGet-a i npm-a, provera actionlint-om.
-5. **Prvi deploy** (ručno, uz potvrdu): DNS A zapis → `app nova hunter <repo> <domen>` (za web servis izabrati `web`) →
-   u `.env` lozinka baze i `Hunter__AdminEmail` → registracija Admin naloga → provera: HTTPS i preusmerenje sa HTTP-a,
-   `Secure` kolačić, prijava i odjava, upload paketa (antiforgery), `/api/health`, uvezen paket.
-6. **CD:** posle zelenog CI-ja na `main` deploy preko SSH ključa ograničenog na jednu komandu
-   (`restrict,command=` → skripta koja poziva samo `app deploy hunter`), po uzoru na Zalihe. Ključ i `known_hosts` u
-   GitHub Secrets (ne `StrictHostKeyChecking=no`), `concurrency` da se dva deploy-a ne preklope, posle deploy-a provera
-   `https://<domen>/api/health`.
-7. **Backup baze:** noćni `pg_dump` iz kontejnera (cron, po uzoru na backup Zaliha), čuvanje poslednjih N dana van kontejnera;
-   jednom isprobati vraćanje u lokalnu bazu i zapisati postupak.
+4. **CI** (`.github/workflows/deploy.yml`, kao u Zalihama): na push na `main` (bez `docs/**`) posao `test`: `dotnet test`
+   (Testcontainers radi na ubuntu runner-u), `npm ci`, `npm test`, `npm run build`; E2E (`tools/e2e.sh`) kao poseban posao.
+   Najnovije akcije (checkout v7, setup-dotnet v6, setup-node v7, pogl. 38), keš npm-a, `permissions: contents: read`,
+   provera actionlint-om. Za PR isti testovi bez deploy-a.
+5. **Prvi deploy** (ručno na serveru, uz potvrdu): DNS A zapis → `app nova hunter <repo> <domen>` (jedan servis koji se gradi,
+   pa skripta ne pita) → u `.env` `Hunter__AdminEmail` → registracija Admin naloga → provera: HTTPS i preusmerenje sa HTTP-a,
+   `Secure` kolačić, prijava i odjava, upload paketa (antiforgery), `/api/health`, uvezen paket, `app lista`.
+6. **CD** (kao Zalihe, `docs/DEPLOY.md` odeljak 15 u Zalihama): posao `deploy` posle `test`, samo kad postoji promenljiva
+   `DEPLOY_HOST`. SSH ključ sa `restrict,command="/usr/local/bin/hunter-ci"`, a `hunter-ci` poziva samo `app deploy hunter`.
+   Ključ (`DEPLOY_SSH_KEY`) i `DEPLOY_KNOWN_HOSTS` u GitHub Secrets (ne `StrictHostKeyChecking=no`).
+   `concurrency` važi samo unutar jednog repoa, a dva build-a (Hunter i Zalihe) ne staju u memoriju servera: zato `flock`
+   na zajedničkom lock fajlu u `hunter-ci` (i, uz potvrdu, u `lagerko-ci`). Posle deploy-a provera `https://<domen>/api/health`.
+7. **Backup baze:** `deploy/backup.sh` i `deploy/restore.sh` po uzoru na Zalihe (noćni `pg_dump` iz kontejnera preko cron-a,
+   čuvanje poslednjih N dana van kontejnera); jednom isprobati vraćanje u lokalnu bazu.
 8. **Bezbednost servera** (van repoa, posebno odobrenje jer utiče i na Zalihe): SSH, automatska bezbednosna ažuriranja,
    firewall na hostu. Šta tačno treba: lokalna memorija Claude-a, ne repo.
-9. **Dokumentacija:** README.md i README.sr.md, odeljak o deploy-u (put zahteva host Nginx → web → api → db, zašto dva
-   proksija i forwarded headers, tok CI/CD-a, backup), link na živu aplikaciju; „Poznato stanje” u ovom fajlu.
+9. **Dokumentacija:** `docs/DEPLOY.md` (postavljanje, `.env`, CI/CD, backup i vraćanje), README.md i README.sr.md: odeljak o
+   deploy-u (put zahteva host Nginx → app → db, zašto jedan kontejner u produkciji i dva lokalno, forwarded headers),
+   link na živu aplikaciju; „Poznato stanje” u ovom fajlu.
