@@ -434,7 +434,11 @@ Odluke (14. 12. 2026): domen `hunter.miljanmilojkovic.com`; registracija otvoren
    (Testcontainers radi na ubuntu runner-u), `npm ci`, `npm test`, `npm run build`; E2E (`tools/e2e.sh`) kao poseban posao.
    Najnovije akcije (checkout v7, setup-dotnet v6, setup-node v7, pogl. 38), keš npm-a, `permissions: contents: read`,
    provera actionlint-om. Za PR isti testovi bez deploy-a.
-5. **Prvi deploy** (ručno na serveru, uz potvrdu): DNS A zapis → `app nova hunter <repo> <domen>` (jedan servis koji se gradi,
+5. ✅ **Prvi deploy** (Urađeno 14. 12. 2026 posle zelenog CI-ja: `HUNTER_ADMIN_EMAIL=… app nova hunter mmilojkovic21/hunter-roadmap
+   hunter.miljanmilojkovic.com` (mejl iz okruženja, jer je u novom `.env` prazan, pa upisan i u `.env`); port 3003, sertifikat
+   Let's Encrypt, HTTP → 301, HSTS stiže (forwarded headers rade), paket 1.2.23 uvezen; app ~100 MB, baza ~67 MB.
+   Miljan se registrovao (jedini nalog, Admin), pa `HUNTER_REGISTRATION_OPEN=true` i `docker compose up -d`.)
+   Plan (ručno na serveru, uz potvrdu): DNS A zapis → `app nova hunter <repo> <domen>` (jedan servis koji se gradi,
    pa skripta ne pita) → u `.env` `HUNTER_ADMIN_EMAIL` (registracija ostaje `false`) → registracija Admin naloga →
    `app env hunter`: `HUNTER_REGISTRATION_OPEN=true` → provera: HTTPS i preusmerenje sa HTTP-a,
    `Secure` kolačić, prijava i odjava, upload paketa (antiforgery), `/api/health`, uvezen paket, `app lista`.
