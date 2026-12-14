@@ -403,7 +403,10 @@ Odluke (14. 12. 2026): domen `hunter.miljanmilojkovic.com`; registracija otvoren
      `.env` i generiše praznu lozinku baze).
    - Integracioni test: `/` i nepoznata ruta SPA-a vraćaju `index.html`, nepoznat `/api/x` vraća 404.
    - Proba lokalno: `docker compose -f deploy/docker-compose.yml up --build`, pa prijava, test i upload paketa u browser-u.
-2. **Forwarded headers** (vodič, pogl. 37), jedan proksi: host Nginx (HTTPS) → `app`.
+2. ✅ **Forwarded headers** (vodič, pogl. 37), jedan proksi: host Nginx (HTTPS) → `app`. (Urađeno 14. 12. 2026: `ForwardedHeaders:Enabled`
+   u `Program.cs` kao u Zalihama, uz `ForwardLimit = 1`, HSTS iza proksija i `SameAsRequest` i za antiforgery kolačić (podrazumevano
+   nikad nije `Secure`); `ForwardedHeadersTests.cs` (2; pada kad se middleware isključi). Provereno i u produkcijskom kontejneru
+   preko Docker mreže: sa `X-Forwarded-Proto: https` kolačić ima `secure` i stiže HSTS, bez zaglavlja ne.)
    - `ForwardedHeadersOptions` sa `XForwardedFor | XForwardedProto`, `ForwardLimit = 1`; liste pouzdanih proksija se prazne
      (`KnownProxies`, `KnownIPNetworks`), jer je port aplikacije objavljen samo na `127.0.0.1`, pa do nje stiže samo host Nginx
      (isto kao u Zalihama). Uključuje se podešavanjem (`ForwardedHeaders__Enabled` u produkcijskom compose-u), ne lokalno.

@@ -22,6 +22,8 @@ services:
       ConnectionStrings__Db: Host=db;Database=hunter;Username=hunter;Password=${POSTGRES_PASSWORD:?Upiši POSTGRES_PASSWORD u deploy/.env}
       Hunter__TimeZone: Europe/Belgrade
       Hunter__KeysPath: /data/keys
+      # Ispred je Nginx sa servera (HTTPS); port nije dostupan spolja, pa se veruje njegovim X-Forwarded-* zaglavljima.
+      ForwardedHeaders__Enabled: "true"
     volumes:
       - keys:/data/keys       # bez volumena svaki deploy odjavi sve korisnike
     expose:

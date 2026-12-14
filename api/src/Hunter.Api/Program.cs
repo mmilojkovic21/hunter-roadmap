@@ -3,6 +3,7 @@ using Hunter.Api;
 using Hunter.Api.Data;
 using Hunter.Api.Services;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -64,6 +65,21 @@ builder.Services.AddAntiforgery(o =>
     o.HeaderName = "X-XSRF-TOKEN";
     o.Cookie.Name = "hunter.xsrf";
     o.Cookie.SameSite = SameSiteMode.Strict;
+    o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;  // podrazumevano nikad nije Secure; iza HTTPS-a jeste
+});
+
+// Iza Nginx-a na serveru (faza 4) aplikacija vidi HTTP i adresu proksija. X-Forwarded-Proto i -For joj kažu
+// originalnu šemu i klijenta, pa kolačići dobijaju Secure, a ograničenje po IP-u vidi pravog korisnika (vodič, pogl. 37).
+// Port aplikacije je objavljen samo na 127.0.0.1, pa do nje stiže samo taj proksi: zato se liste pouzdanih
+// proksija prazne (podrazumevano se veruje samo loopback-u, a Nginx dolazi preko Docker mreže).
+// Isključeno podrazumevano: lokalno bi svako mogao da pošalje ta zaglavlja.
+var behindProxy = builder.Configuration.GetValue<bool>("ForwardedHeaders:Enabled");
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.ForwardLimit = 1;          // samo poslednja adresa u X-Forwarded-For (ona koju je dopisao Nginx), ne ono što je klijent poslao
+    o.KnownIPNetworks.Clear();
+    o.KnownProxies.Clear();
 });
 // Ključevi kojima je kolačić šifrovan: u kontejneru moraju u volumen, inače svaki rebuild odjavi sve korisnike.
 if (builder.Configuration["Hunter:KeysPath"] is { Length: > 0 } keysPath)
@@ -75,6 +91,12 @@ builder.Services.AddHealthChecks();
 
 var app = builder.Build();
 
+if (behindProxy)
+{
+    app.UseForwardedHeaders();   // prvi, da svi posle njega vide pravu šemu i IP
+    // Preusmerenje sa HTTP-a na HTTPS radi Nginx; browser se ovim upućuje da ostane na HTTPS-u.
+    app.UseHsts();
+}
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 // Izgrađeni React u produkciji (jedan kontejner, faza 4); lokalno wwwroot ne postoji.
