@@ -426,7 +426,11 @@ Odluke (14. 12. 2026): domen `hunter.miljanmilojkovic.com`; registracija otvoren
    - Rate limiting (ugrađeni `AddRateLimiter`, bez paketa) po IP-u na registraciju i prijavu; Identity lockout posle više
      neuspelih prijava. `Hunter:RegistrationOpen` (podrazumevano `true`) da se registracija može zatvoriti.
    - Integracioni testovi za sve tri stvari.
-4. **CI** (`.github/workflows/deploy.yml`, kao u Zalihama): na push na `main` (bez `docs/**`) posao `test`: `dotnet test`
+4. ✅ **CI** (`.github/workflows/deploy.yml`, kao u Zalihama): (Urađeno 14. 12. 2026: posao `test` (backend, pa frontend) i posao
+   `e2e` paralelno (`npx playwright install --with-deps chromium`, pa `tools/e2e.sh`; trace-ovi kao artifact kad padne);
+   `paths-ignore` za `docs/**` i `*.md` u korenu, `concurrency` prekida samo stare PR run-ove. Akcije provereno najnovije:
+   checkout v7, setup-dotnet v6, setup-node v7, upload-artifact v7. actionlint (Docker image `rhysd/actionlint`) bez grešaka.)
+   Plan: na push na `main` (bez `docs/**`) posao `test`: `dotnet test`
    (Testcontainers radi na ubuntu runner-u), `npm ci`, `npm test`, `npm run build`; E2E (`tools/e2e.sh`) kao poseban posao.
    Najnovije akcije (checkout v7, setup-dotnet v6, setup-node v7, pogl. 38), keš npm-a, `permissions: contents: read`,
    provera actionlint-om. Za PR isti testovi bez deploy-a.

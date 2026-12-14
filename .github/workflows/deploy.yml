@@ -1,0 +1,65 @@
+# Svaki push na main i svaki pull request pokreću testove: backend (Core + integracioni sa Testcontainers-om),
+# frontend (tsc, Vite build, Vitest) i E2E (Playwright nad celom aplikacijom u Docker-u). Deploy na server
+# posle zelenih testova dolazi u stavci 6 faze 4 (vodič, pogl. 38).
+name: Test and deploy
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '*.md']
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Novi push na isti PR prekida stari run; na main-u se run nikad ne prekida (posle njega ide deploy).
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      # Integracioni testovi sami podižu Postgres preko Testcontainers-a (Docker je na runner-u).
+      - working-directory: api
+        run: dotnet test
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - working-directory: web
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - working-directory: web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      # Ista skripta kao lokalno: sveža instanca na 127.0.0.1:8099 (docker compose), pa Playwright.
+      - run: tools/e2e.sh
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-traces
+          path: web/test-results/
+          retention-days: 7
