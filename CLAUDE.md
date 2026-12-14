@@ -442,7 +442,13 @@ Odluke (14. 12. 2026): domen `hunter.miljanmilojkovic.com`; registracija otvoren
    pa skripta ne pita) → u `.env` `HUNTER_ADMIN_EMAIL` (registracija ostaje `false`) → registracija Admin naloga →
    `app env hunter`: `HUNTER_REGISTRATION_OPEN=true` → provera: HTTPS i preusmerenje sa HTTP-a,
    `Secure` kolačić, prijava i odjava, upload paketa (antiforgery), `/api/health`, uvezen paket, `app lista`.
-6. **CD** (kao Zalihe, `docs/DEPLOY.md` odeljak 15 u Zalihama): posao `deploy` posle `test`, samo kad postoji promenljiva
+6. ✅ **CD** (Urađeno 14. 12. 2026: posao `deploy` u `deploy.yml` posle `test` i `e2e`, samo za push na `main` i kad postoji
+   promenljiva `DEPLOY_HOST` (= domen, ne IP: logovi javnog repoa su javni), `environment: production`, `concurrency: server-deploy`
+   bez prekidanja, pa `curl --retry` na `/api/health`. `deploy/hunter-ci` (u repou i u `/usr/local/bin`): `flock` na
+   `/var/lock/server-deploy.lock`, pa `app deploy hunter`. Ključ `hunter-github-actions` (ed25519, bez lozinke) samo u GitHub
+   Secrets (`DEPLOY_SSH_KEY`), `DEPLOY_KNOWN_HOSTS` iz `ssh-keyscan` preko domena, proveren prema poznatom ključu servera.
+   Ostaje uz potvrdu: isti `flock` u `lagerko-ci`, inače deploy Zaliha ne čeka Hunter.)
+   Plan (kao Zalihe, `docs/DEPLOY.md` odeljak 15 u Zalihama): posao `deploy` posle `test`, samo kad postoji promenljiva
    `DEPLOY_HOST`. SSH ključ sa `restrict,command="/usr/local/bin/hunter-ci"`, a `hunter-ci` poziva samo `app deploy hunter`.
    Ključ (`DEPLOY_SSH_KEY`) i `DEPLOY_KNOWN_HOSTS` u GitHub Secrets (ne `StrictHostKeyChecking=no`).
    `concurrency` važi samo unutar jednog repoa, a dva build-a (Hunter i Zalihe) ne staju u memoriju servera: zato `flock`

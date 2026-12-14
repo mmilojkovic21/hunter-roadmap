@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Jedina komanda koju sme da pokrene SSH ključ iz GitHub Actions-a (faza 4, stavka 6).
+# Na serveru: /usr/local/bin/hunter-ci, a u /root/.ssh/authorized_keys:
+#   restrict,command="/usr/local/bin/hunter-ci" ssh-ed25519 AAAA… hunter-github-actions
+# `restrict` gasi prosleđivanje portova, agenta i terminal; `command` znači da ključ, šta god klijent tražio,
+# pokreće samo ovo. Ono što je klijent tražio (SSH_ORIGINAL_COMMAND) se ne koristi.
+set -euo pipefail
+
+# Server deli više aplikacija, a dva build-a odjednom ne staju u memoriju. `concurrency` u GitHub Actions-u
+# važi samo unutar jednog repoa, pa se deploy-i različitih aplikacija čekaju ovde, na zajedničkom lock fajlu.
+exec 9>/var/lock/server-deploy.lock
+if ! flock -n 9; then
+  echo "Drugi deploy je u toku na serveru; čekam (najviše 30 min)…"
+  flock -w 1800 9
+fi
+
+# exec zadržava otvoren fd 9, pa lock traje do kraja deploy-a.
+exec /usr/local/bin/app deploy hunter
