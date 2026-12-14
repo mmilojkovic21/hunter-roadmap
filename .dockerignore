@@ -1,0 +1,20 @@
+# Za build iz korena repoa (deploy/Dockerfile). api/ i web/ imaju svoje za lokalni compose.
+**/bin/
+**/obj/
+**/node_modules/
+**/.vs/
+**/*.user
+web/dist/
+web/e2e/
+web/test-results/
+web/playwright-report/
+api/tests/
+.git/
+.claude/
+.vscode/
+deploy/.env
+.env
+content/
+docs/
+examples/
+tools/

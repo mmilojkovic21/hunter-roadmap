@@ -365,10 +365,16 @@ Skripta servis sa portom 80/443 u kontejneru smatra proksijem iz repoa i isklju�
 **Odluka: u produkciji jedan kontejner aplikacije, kao u Zalihama.** ASP.NET servira i API i izgrađeni React, pa je jedini
 proksi host Nginx. Lokalni `docker-compose.yml` (web sa nginx-om + api) i `tools/e2e.sh` ostaju kakvi jesu.
 
-Odluke pre početka (pitati): domen (npr. poddomen `miljanmilojkovic.com`), da li je registracija otvorena za sve, mejl Admin
-naloga, da li treba i dev instanca kao kod Zaliha (preporuka: ne, zbog memorije servera).
+Odluke (14. 12. 2026): domen `hunter.miljanmilojkovic.com`; registracija otvorena za sve; Admin je Miljanov mejl
+(samo u `.env` na serveru, ne u repo); bez dev instance (memorija servera), pa deploy ide samo sa `main`.
 
-1. **Jedan kontejner za produkciju.**
+1. ✅ **Jedan kontejner za produkciju.** (Urađeno 14. 12. 2026: `deploy/Dockerfile`, `deploy/docker-compose.yml`, `deploy/.env.example`,
+   `.dockerignore` u korenu, `SpaFiles.cs` (keširanje kao u Zalihama), `/api/{**path}` → 404 i `MapFallbackToFile`; `SpaTests.cs` (6),
+   fabrika testova ima privremeni wwwroot. Odstupanja: paketi su **u image-u** (`/app/packs`), ne u volumenu, jer commit koji menja
+   samo sadržaj inače ne bi promenio image i deploy ne bi uvezao novu verziju; compose ima i `ports: 127.0.0.1:${HOST_PORT:-8090}`
+   za lokalnu probu (override skripte ga zamenjuje); `name: ${COMPOSE_PROJECT_NAME:-hunter}`, inače bi se projekat zvao `deploy`.
+   Provereno lokalno: image 364 MB, app ~80 MB i baza ~40 MB memorije, uvezen paket, prijava, keš zaglavlja; analiza skripte `app`
+   pokrenuta nad ovim compose-om: servis `app`, port 8080, ništa se ne isključuje.)
    - `deploy/Dockerfile` (kontekst je koren repoa): faza `node:24` gradi `web/` (`npm ci`, `npm run build`), faza SDK-a objavljuje
      API, runtime `aspnet:10.0` dobija `web/dist` u `wwwroot`. Ključevi u `/data/keys` kao sada. Proveriti `.dockerignore`
      (bez `node_modules`, `bin`, `obj`) i da se image gradi na ARM64.

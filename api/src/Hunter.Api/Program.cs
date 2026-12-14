@@ -77,6 +77,8 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+// Izgrađeni React u produkciji (jedan kontejner, faza 4); lokalno wwwroot ne postoji.
+app.UseStaticFiles(SpaFiles.Assets);
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
@@ -107,6 +109,9 @@ await using (var scope = app.Services.CreateAsyncScope())
 
 app.MapHealthChecks("/api/health");
 app.MapHunterApi();
+// Nepoznata API adresa je 404, ne React stranica; svaka druga adresa bez ekstenzije je ruta React Router-a.
+app.Map("/api/{**path}", () => Results.NotFound()).ExcludeFromDescription();
+app.MapFallbackToFile("index.html", SpaFiles.IndexPage);
 
 app.Run();
 

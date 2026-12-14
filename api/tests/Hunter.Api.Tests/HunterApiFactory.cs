@@ -24,7 +24,13 @@ public sealed class HunterApiFactory : WebApplicationFactory<Program>, IAsyncLif
     /// <summary>Vlasnik: prvi nalog u bazi, pa postaje Admin (AccountService.EnsureOwnerAsync).</summary>
     public const string AdminEmail = "vlasnik@hunter.test";
 
+    /// <summary>Sadržaj lažnog index.html u wwwroot-u, da test prepozna React stranicu.</summary>
+    public const string IndexHtml = "<!doctype html><title>hunter-spa</title>";
+
     private readonly PostgreSqlContainer _db = new PostgreSqlBuilder("postgres:17").Build();
+
+    // Mali wwwroot kao u produkcijskom image-u (deploy/Dockerfile): index.html i jedan fajl u /assets.
+    private readonly DirectoryInfo _webRoot = Directory.CreateTempSubdirectory("hunter-wwwroot-");
 
     public async Task InitializeAsync() => await _db.StartAsync();
 
@@ -32,6 +38,7 @@ public sealed class HunterApiFactory : WebApplicationFactory<Program>, IAsyncLif
     {
         await base.DisposeAsync();
         await _db.DisposeAsync();
+        _webRoot.Delete(recursive: true);
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -40,6 +47,10 @@ public sealed class HunterApiFactory : WebApplicationFactory<Program>, IAsyncLif
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Db", _db.GetConnectionString());
         builder.UseSetting("Hunter:PacksPath", Path.Combine(AppContext.BaseDirectory, "packs"));
+        File.WriteAllText(Path.Combine(_webRoot.FullName, "index.html"), IndexHtml);
+        Directory.CreateDirectory(Path.Combine(_webRoot.FullName, "assets"));
+        File.WriteAllText(Path.Combine(_webRoot.FullName, "assets", "index-abc123.js"), "console.log(1)");
+        builder.UseWebRoot(_webRoot.FullName);
     }
 
     /// <summary>
