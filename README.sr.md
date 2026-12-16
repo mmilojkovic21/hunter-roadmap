@@ -29,7 +29,8 @@ Stack: **ASP.NET Core 10** (minimal API, EF Core, PostgreSQL) · **React 19 + Ty
 - **Vojska senki:** savladano poglavlje (test ≥ 90%, vežba, sve kartice bar jednom na 7+ dana) izvlači se kao senka. Kartice tada idu do 60 dana (vojnik, vitez, elitni vitez, komandant), a snaga je udeo kartica koje nisu pale u poslednjih 60 dana; na 0% se raspušta i poglavlje je opet slaba tačka.
 - **Biblioteka:** upload paketa kao `.zip`, provera pre uvoza sa greškama po polju, izbor aktivnog paketa.
 - **Nalozi:** registracija i prijava HttpOnly kolačićem. Napredak, niz i podešavanja su po korisniku; paketi su zajednički, a učitava ih samo administrator.
-- **Podešavanja:** 4 teme (sistem, monarh, crveni, zlatni), sjaj, scan linije, smanjeni pokreti, dnevni cilj.
+- **Podešavanja:** 4 teme (sistem, monarh, crveni, zlatni), sjaj, scan linije, smanjeni pokreti, dnevni cilj i zvuk po uređaju (zvuk sistema, tihi zvuk interfejsa, jačina).
+- **Zvuk sistema:** level up, kapija, novi rang, boss, poruke sistema i ostali trenuci imaju svoj zvuk, napravljen u pregledaču preko Web Audio API-ja: bez audio fajlova, licenci i dodatne biblioteke. Podrazumevano isključen.
 - **Pristupačnost:** prava dugmad i linkovi, ARIA za tabove, prekidače i dijaloge, vidljiv fokus, dodirne površine 44 px, kontrast ≥ 4,5:1; uz `prefers-reduced-motion` svaka animacija postaje kratak fade.
 
 ## Pokretanje
@@ -82,7 +83,7 @@ U VS Code-u instaliraj predloženo proširenje „TypeScript Native Preview” (
 |---|---|---|
 | jedinični | xUnit (96) | sva pravila igre u `Hunter.Core` |
 | integracioni | `WebApplicationFactory<Program>` + Testcontainers PostgreSQL (63) | Intervju arena i ponavljanje, STAR priče, simulacija intervjua, inventar, vojska senki, nalozi i izolacija po korisniku, upload samo za Admin uz antiforgery, uvoz i aktivacija paketa, odbijen neispravan zip, XP samo jednom, odgovori skriveni pre predaje, test, dnevni i kazneni zadatak, slobodni poeni, boss |
-| frontend | Vitest (27) | mešanje opcija, odbrojavanje, vremena boot ekrana, inline kod u pitanjima, poruke prijave, rang lozinke, poruke sistema |
+| frontend | Vitest (46) | mešanje opcija, odbrojavanje, vremena boot ekrana, inline kod u pitanjima, poruke prijave, rang lozinke, poruke sistema, pravila menija, podešavanje zvuka |
 | E2E | Playwright u pravom Chrome-u (25) | registracija i odjava, animacije prijave (rang lozinke, buđenje igrača, greška), arena sa tastature, STAR priče, simulacija sa tajmerom, koraci i +XP, level up, kapija pred test, dnevni zadatak, kazna, boss i „DUNGEON CLEARED”, smanjeni pokreti |
 
 ```bash

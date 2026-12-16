@@ -31,7 +31,8 @@ The app is **content-agnostic**. Everything you learn comes from a **content pac
 - **Shadow army:** a mastered chapter (test ≥ 90%, exercise done, every card once at 7+ days) is extracted as a shadow. Its cards then climb to 60 days (soldier, knight, elite knight, commander), and its strength is the share of cards that have not failed in the last 60 days; at 0% it dissolves and the chapter is a weak spot again.
 - **Library:** upload a pack as a `.zip`. It is validated before import, and errors are shown per field. You can switch between packs.
 - **Accounts:** registration and sign-in with an HttpOnly cookie. Progress, streak and settings are per user; packs are shared, and only an admin uploads them.
-- **Settings:** 4 themes, glow, scan lines, reduced motion, daily goal.
+- **Settings:** 4 themes, glow, scan lines, reduced motion, daily goal, and sound per device (system sounds and quiet interface sounds, volume).
+- **System sounds:** level up, the dungeon gate, a new rank, the boss, system messages and other moments have their own sound, synthesized in the browser with the Web Audio API: no audio files, no licenses, no extra library. Off by default.
 - **Accessibility:** real buttons and links, ARIA for tabs, switches and dialogs, visible focus, 44 px touch targets, text contrast ≥ 4.5:1. Every animation falls back to a short fade under `prefers-reduced-motion`.
 
 ## Engineering highlights
@@ -57,7 +58,7 @@ These are the decisions I would walk through in an interview:
 |---|---|---|
 | Unit | xUnit (96 tests) | all game rules in `Hunter.Core` |
 | Integration | `WebApplicationFactory<Program>` + Testcontainers PostgreSQL (63 tests) | interview arena and spaced repetition, STAR stories, interview simulation, inventory, shadow army, accounts and per-user isolation, admin-only upload with antiforgery, pack import and activation, rejected invalid zip, XP paid once, answers hidden before submit, test pass/fail, daily and penalty quests, free points, boss |
-| Frontend unit | Vitest (27 tests) | answer shuffling, count-up animation, boot timing, inline code in questions, sign-in error messages, password rank, system toasts |
+| Frontend unit | Vitest (46 tests) | answer shuffling, count-up animation, boot timing, inline code in questions, sign-in error messages, password rank, system toasts, main menu rules, sound settings |
 | End-to-end | Playwright in real Chrome (25 tests) | full flows: sign-up and sign-out, sign-in animations (password rank, player awakening, error shake), interview arena from the keyboard, STAR stories, timed interview simulation, steps and +XP, level up, test gate, daily quest, penalty dialog, boss and region clear, reduced motion |
 
 E2E tests run against a separate Compose project (`hunter-e2e`, port 8099, its own database), so they never touch your local progress. They use Playwright's Chromium, downloaded once with `cd web && npx playwright install chromium`.
