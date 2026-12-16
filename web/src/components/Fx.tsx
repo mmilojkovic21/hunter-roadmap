@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { countUpAt } from "../lib/countUp";
+import { sfx, type SfxName } from "../lib/sfx";
 
 // Animacije sistema (faza 2, stavka 8). Izgled i keyframes su u styles.css („Animacije sistema”).
 // Okidač je uvek podatak sa API-ja (levelUp, firstClear, promenjen rang, novo očišćeno poglavlje),
@@ -14,6 +15,7 @@ const rays = (n: number) => Array.from({ length: n }, (_, i) => <i key={i} style
  * Prikazuje se kad XpResult.levelUp.
  */
 export function LevelUp({ level, percent = 0 }: { level: number; percent?: number }) {
+  useSfx("level");
   return (
     <section className="levelup" role="status">
       <div className="levelup-bar" aria-hidden="true" style={{ "--rest": Math.max(0.02, percent / 100) } as CSSProperties}>
@@ -33,6 +35,7 @@ export function LevelUp({ level, percent = 0 }: { level: number; percent?: numbe
  */
 export function XpFloat({ xp }: { xp: number }) {
   const shown = useCountUp(xp, 0, 80);
+  useSfx("xp");
   return (
     <>
       <i className="fx-xp-ring" aria-hidden="true" />
@@ -56,6 +59,7 @@ const GATE_MS = 1500;
  */
 export function DungeonGate({ label }: { label: string }) {
   const [open, setOpen] = useState(true);
+  useSfx("gate");
   useEffect(() => {
     const t = setTimeout(() => setOpen(false), GATE_MS);
     return () => clearTimeout(t);
@@ -77,6 +81,7 @@ export function DungeonGate({ label }: { label: string }) {
 
 /** DUNGEON CLEARED: zlatni zrak, natpis i nagrade jedna za drugom. Samo kad je BossResultView.firstClear. */
 export function RegionCleared({ title, rewards }: { title: string; rewards: string[] }) {
+  useSfx("cleared");
   return (
     <section className="cleared" role="status">
       <i className="cleared-pillar l" aria-hidden="true" />
@@ -98,6 +103,19 @@ export function RegionCleared({ title, rewards }: { title: string; rewards: stri
       </div>
     </section>
   );
+}
+
+/**
+ * Pusti zvuk događaja jednom, kad `when` prvi put postane tačno (obično pri pojavi animacije).
+ * Ref čuva da StrictMode u razvoju, koji efekat pokrene dvaput, ne pusti zvuk dvaput.
+ */
+export function useSfx(name: SfxName, when = true) {
+  const played = useRef(false);
+  useEffect(() => {
+    if (!when || played.current) return;
+    played.current = true;
+    sfx(name);
+  }, [name, when]);
 }
 
 // ---------- „šta je novo od poslednjeg puta” ----------

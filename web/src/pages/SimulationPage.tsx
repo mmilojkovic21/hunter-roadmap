@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type CardRating, type SimulationReport, type SimulationView } from "../api";
 import { ErrorBox, Loading } from "../components/common";
 import { DungeonGate } from "../components/Fx";
+import { sfx } from "../lib/sfx";
 import { InlineText } from "../components/InlineText";
 import { Markdown } from "../components/Markdown";
 import { Window } from "../components/Window";
@@ -108,6 +109,8 @@ function Run({ sim, onDone }: { sim: SimulationView; onDone: (r: SimulationRepor
   const left = useRemaining(sim.endsAt);
   const total = Math.max(1, Math.round((new Date(sim.endsAt).getTime() - new Date(sim.startedAt).getTime()) / 1000));
   const timeUp = left <= 0;
+  // Poslednji minut: tik svake sekunde, uz crveni prsten.
+  useEffect(() => { if (left > 0 && left <= 60) sfx("timer"); }, [left]);
 
   const finish = useMutation({
     // Neocenjeno (isteklo vreme) se računa kao „Nisam znao”.

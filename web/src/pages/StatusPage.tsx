@@ -5,7 +5,7 @@ import { api, type DailyQuestTaskView, type StatusView } from "../api";
 import { ErrorBox, Loading, STATUS_LABEL } from "../components/common";
 import { Icon } from "../components/Icon";
 import { isPenaltyActive } from "../lib/menu";
-import { Flame, useCountUp, useNewSince, useRankChanged, useSeenNumbers } from "../components/Fx";
+import { Flame, useCountUp, useNewSince, useRankChanged, useSeenNumbers, useSfx } from "../components/Fx";
 import { Window } from "../components/Window";
 import { PenaltyDialog } from "../components/PenaltyDialog";
 import { InlineText } from "../components/InlineText";
@@ -31,6 +31,7 @@ function RankBadge({ packId, rank }: { packId: string; rank: string }) {
   // Prethodni rang (ili null): staro slovo se razbije u četiri komada, romb se okrene i zasvetli bojom ranga.
   const previous = useRankChanged(packId, rank);
   const changed = previous !== null;
+  useSfx("rank", changed);
   return (
     <div className={`rank${changed ? " fx-rank-up" : ""}`} data-rank={rank} role="img" aria-label={`Rang ${rank}`}>
       {changed && (
@@ -198,6 +199,7 @@ function QuestWindow({ packId, quest, penaltyWarning }: { packId: string; quest:
   // Zadaci završeni od poslednjeg pogleda na status: žig ✓ i segment trake se napuni (jednom, ne pri svakom ulasku).
   const done = quest?.tasks.filter((t) => t.done).map((t) => taskKey(quest.day, t));
   const fresh = useNewSince(quest ? `hunter.quest.${packId}` : undefined, done);
+  useSfx("check", fresh.size > 0);
   return (
     <Window title="Dnevni zadatak">
       {!quest && <span className="muted">Sve je očišćeno. Učitaj novi paket u Biblioteci.</span>}

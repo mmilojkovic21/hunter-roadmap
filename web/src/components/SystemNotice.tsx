@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { useSfx } from "./Fx";
 
 /**
  * Poruka sistema: prozor se otvara od tanke linije, pa ulazi tekst (animacija u styles.css, `.notice`;
@@ -7,6 +8,7 @@ import type { CSSProperties, ReactNode } from "react";
  * Prikazuje se samo kad to kaže odgovor API-ja (npr. XpResult.questCompleted), nikad po pogađanju na klijentu.
  */
 export function SystemNotice({ title, children }: { title: string; children?: ReactNode }) {
+  useSfx("notice");
   return (
     <section className="notice" role="status">
       {/* Uglovi „zaključaju” prozor kad se otvori, skener prođe kroz njega, naslov se kuca (--n = broj znakova). */}

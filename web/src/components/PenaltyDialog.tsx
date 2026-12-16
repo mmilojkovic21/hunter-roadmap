@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type DailyQuestTaskView } from "../api";
 import { ErrorBox } from "./common";
 import { Window } from "./Window";
+import { useSfx } from "./Fx";
 
 /**
  * Kazneni zadatak kao crveni prozor sistema (kanvas „13 · Kazneni zadatak”). Pravi <dialog> sa showModal():
@@ -21,6 +22,7 @@ export function PenaltyDialog({ tasks, onClose }: { tasks: DailyQuestTaskView[];
   const inventory = useQuery({ queryKey: ["inventory"], queryFn: api.inventory });
   const tokens = inventory.data?.items.find((i) => i.key === "token")?.count ?? 0;
   const finished = skip.isSuccess || postpone.isSuccess;
+  useSfx("penalty");
 
   useEffect(() => {
     const d = ref.current;

@@ -5,6 +5,7 @@ import { ErrorBox, Loading } from "../components/common";
 import { useNewSince } from "../components/Fx";
 import { Window } from "../components/Window";
 import { pushToast } from "../lib/toasts";
+import { sfx } from "../lib/sfx";
 
 const FILTERS: { key: ItemKind | null; label: string }[] = [
   { key: null, label: "Sve" },
@@ -51,7 +52,9 @@ export function InventoryPage() {
   const fresh = useNewSince(owned && "hunter.items", owned);
   const freshCount = fresh.size;
   useEffect(() => {
-    if (freshCount > 0) pushToast(freshCount === 1 ? "[ ! ] Nov predmet u inventaru" : `[ ! ] ${freshCount} nova predmeta u inventaru`, "gold");
+    if (freshCount === 0) return;
+    pushToast(freshCount === 1 ? "[ ! ] Nov predmet u inventaru" : `[ ! ] ${freshCount} nova predmeta u inventaru`, "gold", true);
+    sfx("item");;
   }, [freshCount]);
 
   if (inventory.isPending) return <Loading />;

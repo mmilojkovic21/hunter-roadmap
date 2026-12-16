@@ -4,6 +4,7 @@ import { api, type ArenaCard, type CardRating } from "../api";
 import { ErrorBox, Loading } from "../components/common";
 import { InlineText } from "../components/InlineText";
 import { pushToast } from "../lib/toasts";
+import { sfx } from "../lib/sfx";
 import { StarStories } from "../components/StarStories";
 import { Window } from "../components/Window";
 
@@ -37,6 +38,7 @@ export function ArenaPage() {
   }, [arena.data]);
 
   const card: ArenaCard | undefined = arena.data?.queue[index];
+  useEffect(() => { if (revealed) sfx("flip"); }, [revealed]);
 
   const rate = useMutation({
     mutationFn: ({ key, rating }: { key: string; rating: CardRating }) => api.rateCard(key, rating),
