@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { PublicQuestion, QuestionResult } from "../api";
 import { KEYS } from "../lib/quiz";
 import { InlineText } from "./InlineText";
@@ -59,11 +60,13 @@ export function AnswerPips({ total, answers, graded }: {
   graded: QuestionResult[] | undefined;
 }) {
   return (
-    <div className="pips" aria-hidden="true" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}>
+    // Posle predaje skener pređe preko traka i otkriva tačno/netačno jedno po jedno (--i, --n; styles.css).
+    <div className={`pips${graded ? " fx-graded" : ""}`} aria-hidden="true"
+      style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))`, "--n": total } as CSSProperties}>
       {Array.from({ length: total }, (_, i) => {
         const g = graded?.[i];
         const cls = g ? (g.isCorrect ? "ok" : "bad") : answers[i] !== undefined ? "on" : "";
-        return <span key={i} className={cls} />;
+        return <span key={i} className={cls} style={{ "--i": i } as CSSProperties} />;
       })}
     </div>
   );

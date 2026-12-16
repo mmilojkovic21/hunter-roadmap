@@ -1,6 +1,8 @@
+import { useSyncExternalStore } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type Settings, type Theme } from "../api";
 import { ErrorBox, Loading } from "../components/common";
+import { getSoundPrefs, setSoundPrefs, sfx, subscribeSound } from "../lib/sfx";
 
 const THEMES: { key: Theme; name: string; desc: string; accent: string; bg: string; border: string }[] = [
   { key: "sistem", name: "Sistem", desc: "Plavi prozor sistema.", accent: "#4da3ff", bg: "#0b0f1a", border: "#2a4a78" },
@@ -13,6 +15,8 @@ const GOALS = [30, 60, 90, 120];
 export function SettingsPage() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["settings"], queryFn: api.settings });
+  // Zvuk je podešavanje uređaja (lib/sfx.ts, localStorage), ne naloga: zato nije u api.saveSettings.
+  const sound = useSyncExternalStore(subscribeSound, getSoundPrefs);
   const save = useMutation({
     mutationFn: api.saveSettings,
     // Optimistično: tema se menja odmah, pa se potvrdi sa servera.
@@ -80,6 +84,23 @@ export function SettingsPage() {
           <Switch on={s.penaltyEnabled} label="Kazneni zadatak" hint="Ako propustiš dnevni zadatak, sutra prvo ide 20 min ponavljanja."
             onToggle={() => set({ penaltyEnabled: !s.penaltyEnabled })} />
         </div>
+      </section>
+
+      <section className="card" aria-labelledby="sound-h">
+        <h2 id="sound-h" style={{ fontSize: 20 }}>Zvuk</h2>
+        <span className="muted" style={{ fontSize: 13 }}>Važi samo na ovom uređaju. Zvuci se prave u pregledaču, bez preuzimanja fajlova.</span>
+        <div>
+          <Switch on={sound.on} label="Zvuk sistema" hint="Level up, kapija, poruke sistema, rang, boss i ostali trenuci."
+            onToggle={() => { setSoundPrefs({ on: !sound.on }); if (!sound.on) sfx("notice"); }} />
+          <Switch on={sound.ui} label="Zvuk interfejsa" hint="Tihi klik na dugmad, otvaranje menija, prelaz strane i tajmer simulacije."
+            onToggle={() => setSoundPrefs({ ui: !sound.ui })} />
+        </div>
+        <label className="sound-volume">
+          <span className="win-label">Jačina · {Math.round(sound.volume * 100)}%</span>
+          <input type="range" min={0} max={100} step={5} value={Math.round(sound.volume * 100)} disabled={!sound.on}
+            onChange={(e) => setSoundPrefs({ volume: Number(e.target.value) / 100 })} />
+        </label>
+        <div><button type="button" className="btn" disabled={!sound.on} onClick={() => sfx("level")}>Probaj zvuk</button></div>
       </section>
 
       <section className="card" aria-labelledby="goal-h">

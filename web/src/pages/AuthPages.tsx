@@ -5,6 +5,7 @@ import { api, ApiError } from "../api";
 import { pause, replayClass } from "../components/Fx";
 import { Window } from "../components/Window";
 import { authErrorMessage } from "../lib/authErrors";
+import { sfx } from "../lib/sfx";
 import { passwordRank, PASSWORD_RANKS } from "../lib/passwordRank";
 
 /**
@@ -54,6 +55,7 @@ function AuthForm({ mode }: { mode: "login" | "register" }) {
     setChecks([]);
     setError(message);
     setDenied((n) => n + 1);
+    sfx("authNo");
   }
 
   async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
@@ -83,6 +85,7 @@ function AuthForm({ mode }: { mode: "login" | "register" }) {
       return;
     }
     setPhase("granted");
+    sfx("authOk");
     await pause(register ? 1300 : 900);
     setPhase("leaving");
     await pause(450);

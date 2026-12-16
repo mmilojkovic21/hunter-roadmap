@@ -1,61 +1,62 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { countUpAt } from "../lib/countUp";
+import { sfx, type SfxName } from "../lib/sfx";
 
-// Animacije sistema (faza 2, stavka 8). Izgled i keyframes su u styles.css („Animacije sistema”).
+// Animacije sistema (faza 2, stavka 8; oblik iz „Animacije sistema 3”, 16. 12. 2026). Keyframes su u styles.css.
 // Okidač je uvek podatak sa API-ja (levelUp, firstClear, promenjen rang, novo očišćeno poglavlje),
 // a ovde se samo odlučuje da li se animacija prikazuje. Ništa od ovoga ne blokira klikove.
 
-/** Zraci/varnice: niz praznih <i> sa indeksom (--i) za CSS koji ih raspoređuje u krug. */
-const rays = (n: number) => Array.from({ length: n }, (_, i) => <i key={i} style={{ "--i": i } as CSSProperties} />);
-
 /**
- * LEVEL UP: segmentna traka se dopuni, bljesne, pa se isprazni na ostatak XP-a u novom nivou (`percent`);
- * prsten i zraci iz trake, natpis sa razdvojenim bojama koje se spoje, novi broj nivoa se utisne.
- * Prikazuje se kad XpResult.levelUp.
+ * LEVEL UP (Animacije sistema 3, „novo u starom stilu”): svetla linija preseče panel, polovine se razmaknu
+ * i otkriju veliki broj novog nivoa koji se puni svetlom odozdo; iza su zraci, a na dnu ostatak XP-a u novom
+ * nivou (`percent`). Prikazuje se kad XpResult.levelUp.
  */
 export function LevelUp({ level, percent = 0 }: { level: number; percent?: number }) {
+  useSfx("level");
   return (
     <section className="levelup" role="status">
-      <div className="levelup-bar" aria-hidden="true" style={{ "--rest": Math.max(0.02, percent / 100) } as CSSProperties}>
-        <span /><i className="levelup-flash" />
-      </div>
-      <span className="levelup-burst" aria-hidden="true">{rays(12)}</span>
-      <i className="levelup-ring" aria-hidden="true" />
-      <strong className="levelup-title" data-text="LEVEL UP">LEVEL UP</strong>
+      <i className="levelup-rays" aria-hidden="true" />
+      <strong className="levelup-title">LEVEL UP</strong>
+      <span className="levelup-num" aria-hidden="true">{level}</span>
       <span className="levelup-label">Nivo {level - 1} → <b className="levelup-new">{level}</b></span>
+      <span className="levelup-rest" aria-hidden="true" style={{ "--rest": Math.max(0.02, percent / 100) } as CSSProperties}><i /></span>
+      <i className="levelup-half t" aria-hidden="true" />
+      <i className="levelup-half b" aria-hidden="true" />
+      <i className="levelup-cut" aria-hidden="true" />
     </section>
   );
 }
 
 /**
- * „+50 XP” isplovi iznad dugmeta koraka u luku i odbroji se od nule; varnice padaju, dugme pusti talas.
- * `key` roditelja ponovo pokreće animaciju za svaki novi korak.
+ * „+50 XP” udari iza dugmeta kao veliki obris broja, napuni se zlatom dok se odbrojava od nule, pa nestane;
+ * zlatni tragovi odlete naviše. `key` roditelja ponovo pokreće animaciju za svaki novi korak.
  */
 export function XpFloat({ xp }: { xp: number }) {
   const shown = useCountUp(xp, 0, 80);
+  useSfx("xp");
   return (
     <>
-      <i className="fx-xp-ring" aria-hidden="true" />
       <span className="fx-sparks" aria-hidden="true">
-        {Array.from({ length: 8 }, (_, i) => {
-          const a = (i / 8) * Math.PI * 2;
-          return <i key={i} style={{ "--i": i, "--sx": `${Math.round(Math.cos(a) * 34)}px`, "--sy": `${Math.round(Math.sin(a) * 22 + 14)}px` } as CSSProperties} />;
-        })}
+        {Array.from({ length: 7 }, (_, i) => (
+          <i key={i} style={{ "--i": i, "--sx": `${(i - 3) * 22}px` } as CSSProperties} />
+        ))}
       </span>
-      <span className="fx-float" aria-hidden="true">+{shown} XP</span>
+      <span className="fx-float" aria-hidden="true">+{shown}<small> XP</small></span>
     </>
   );
 }
 
-/** Trajanje kapije u ms: kašnjenje 0,2 s + otvaranje 1,1 s (styles.css, .gate-l) + mala rezerva. */
-const GATE_MS = 1500;
+/** Trajanje kapije u ms: pukotina se otvori u sočivo (0,4–0,9 s), pa „uleti” u njega (do 1,55 s) + mala rezerva. */
+const GATE_MS = 1700;
 
 /**
- * Ulazak u dungeon: dve polovine kapije se razmaknu, pa sloj nestane. Samo dekor (aria-hidden, bez klikova).
- * Uklanja se tajmerom, ne događajem animationend: on ne stiže kad je kartica u pozadini ili su animacije isključene.
+ * Ulazak u dungeon: svetla pukotina se otvori u sočivo, linije brzine vuku ka centru, pa pogled „uleti” unutra
+ * i stranica se izoštri. Samo dekor (aria-hidden, bez klikova). Uklanja se tajmerom, ne događajem animationend:
+ * on ne stiže kad je kartica u pozadini ili su animacije isključene.
  */
 export function DungeonGate({ label }: { label: string }) {
   const [open, setOpen] = useState(true);
+  useSfx("gate");
   useEffect(() => {
     const t = setTimeout(() => setOpen(false), GATE_MS);
     return () => clearTimeout(t);
@@ -63,41 +64,54 @@ export function DungeonGate({ label }: { label: string }) {
   if (!open) return null;
   return (
     <div className="gate" aria-hidden="true">
-      <div className="gate-half gate-l" />
-      <div className="gate-half gate-r" />
+      <i className="gate-rush" />
+      <i className="gate-lens" />
       <i className="gate-seam" />
-      <svg className="gate-ring" viewBox="0 0 170 170">
-        <circle className="gate-ring-draw" cx="85" cy="85" r="60" />
-        <circle className="gate-runes" cx="85" cy="85" r="70" />
-      </svg>
       <span className="gate-label">{label}</span>
     </div>
   );
 }
 
-/** DUNGEON CLEARED: zlatni zrak, natpis i nagrade jedna za drugom. Samo kad je BossResultView.firstClear. */
-export function RegionCleared({ title, rewards }: { title: string; rewards: string[] }) {
+/**
+ * DUNGEON CLEARED: zlatni pečat sa slovom regiona udari u panel uz udarni talas, pa se nagrade „podele” kao karte.
+ * Samo kad je BossResultView.firstClear. `mark` je oznaka regiona (slovo u pečatu).
+ */
+export function RegionCleared({ title, mark, rewards }: { title: string; mark: string; rewards: string[] }) {
+  useSfx("cleared");
+  const path = useId();
   return (
     <section className="cleared" role="status">
-      <i className="cleared-pillar l" aria-hidden="true" />
-      <i className="cleared-pillar r" aria-hidden="true" />
-      <span className="cleared-dust" aria-hidden="true">
-        {Array.from({ length: 14 }, (_, i) => (
-          <i key={i} style={{ "--x": `${(i * 37 + 11) % 92 + 4}%`, "--dx": `${((i * 23) % 30) - 15}px`, "--d": `${0.3 + ((i * 7) % 10) / 14}s` } as CSSProperties} />
-        ))}
+      <span className="sr-only">DUNGEON CLEARED</span>
+      <span className="cleared-seal" aria-hidden="true">
+        <svg viewBox="0 0 130 130">
+          <defs><path id={path} d="M65,65 m-50,0 a50,50 0 1,1 100,0 a50,50 0 1,1 -100,0" /></defs>
+          <circle className="cleared-ring" cx="65" cy="65" r="62" />
+          <circle className="cleared-ring in" cx="65" cy="65" r="38" />
+          <text className="cleared-around"><textPath href={`#${path}`}>DUNGEON CLEARED · DUNGEON CLEARED ·</textPath></text>
+          <text className="cleared-mark" x="65" y="84" textAnchor="middle">{mark}</text>
+        </svg>
       </span>
-      {/* Slovo po slovo (CSS kašnjenje po --i); ceo natpis ostaje jedan tekst za čitač ekrana. */}
-      <strong className="cleared-title">
-        <span className="sr-only">DUNGEON CLEARED</span>
-        {[..."DUNGEON CLEARED"].map((c, i) => <span key={i} aria-hidden="true" style={{ "--i": i } as CSSProperties}>{c}</span>)}
-      </strong>
-      <i className="cleared-line" aria-hidden="true" />
+      <i className="cleared-shock" aria-hidden="true" />
       <span className="cleared-sub">{title} je očišćen. Boss je poražen.</span>
-      <div className="row" style={{ justifyContent: "center", gap: 8 }}>
-        {rewards.map((r) => <span key={r} className="cleared-chip">{r}</span>)}
+      <div className="row cleared-deal">
+        {rewards.map((r, i) => <span key={r} className="cleared-chip" style={{ "--r": `${(i - (rewards.length - 1) / 2) * 6}deg`, "--i": i } as CSSProperties}>{r}</span>)}
       </div>
     </section>
   );
+}
+
+/**
+ * Pusti zvuk događaja kad `when` postane tačno (obično pri pojavi animacije), pa opet tek kad bude netačno
+ * i ponovo tačno (npr. novi pokušaj testa). Ref čuva da StrictMode u razvoju ne pusti zvuk dvaput.
+ */
+export function useSfx(name: SfxName, when = true) {
+  const played = useRef(false);
+  useEffect(() => {
+    if (!when) { played.current = false; return; }
+    if (played.current) return;
+    played.current = true;
+    sfx(name);
+  }, [name, when]);
 }
 
 // ---------- „šta je novo od poslednjeg puta” ----------

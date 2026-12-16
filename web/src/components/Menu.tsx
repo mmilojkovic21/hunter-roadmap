@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { api, type StatusView } from "../api";
 import { Flame, motionReduced } from "./Fx";
+import { sfx } from "../lib/sfx";
 import { Icon } from "./Icon";
 import { Window } from "./Window";
 import {
@@ -219,8 +220,8 @@ function useDialog(open: boolean) {
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
+    if (open && !d.open) { d.showModal(); sfx("menuOpen"); }
+    if (!open && d.open) { d.close(); sfx("menuClose"); }
   }, [open]);
   useLayoutEffect(() => {
     if (ref.current?.open) ref.current.close();

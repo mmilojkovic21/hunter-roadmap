@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { api, ApiError, isUnauthorized } from "./api";
+import { sfx } from "./lib/sfx";
 import { CLOSE_MS, closeIn, GRANT_AT, okDelay, type BootMode } from "./lib/bootTiming";
 
 /**
@@ -75,8 +76,11 @@ export function runBoot(queryClient: QueryClient) {
     }
     if (finished) return;
     if (mode === "full") {
-      overlay.querySelector<HTMLElement>(".boot-grant")!.style.setProperty("--grant-delay", `${Math.max(0, GRANT_AT - elapsed())}ms`);
+      const grantIn = Math.max(0, GRANT_AT - elapsed());
+      overlay.querySelector<HTMLElement>(".boot-grant")!.style.setProperty("--grant-delay", `${grantIn}ms`);
       overlay.classList.add("granted");
+      // Pregledač zvuk bez prethodnog klika uglavnom blokira; tada se samo tiho preskoči (lib/sfx.ts).
+      window.setTimeout(() => { if (!finished) sfx("boot"); }, grantIn);
     }
     closeTimer = window.setTimeout(finish, closeIn(mode, elapsed()));
   }

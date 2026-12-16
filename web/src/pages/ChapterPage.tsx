@@ -9,6 +9,7 @@ import { QuestCompletedNotice } from "../components/SystemNotice";
 import { LevelUp, XpFloat } from "../components/Fx";
 import { Window } from "../components/Window";
 import { STEP_LABEL } from "../lib/quiz";
+import { sfx } from "../lib/sfx";
 
 // Poglavlje u Sistemu 2.0 (kanvas „12 · Poglavlje”): gornji prozor sa koracima kao sistemskim karticama,
 // sadržaj koraka u staklenom panelu, desno prozor NAGRADE. Test nije zaključan (odluka iz faze 2), pa je
@@ -131,7 +132,7 @@ export function ChapterPage() {
                   <li key={i}>
                     <label>
                       <input type="checkbox" checked={!!checked[i] || isDone("Exercise")} disabled={isDone("Exercise")}
-                        onChange={(e) => setChecked({ ...checked, [i]: e.target.checked })} />
+                        onChange={(e) => { setChecked({ ...checked, [i]: e.target.checked }); if (e.target.checked) sfx("check"); }} />
                       <span className="prose" style={{ fontSize: 15 }}><Markdown text={s} /></span>
                     </label>
                   </li>

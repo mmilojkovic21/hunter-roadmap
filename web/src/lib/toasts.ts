@@ -3,6 +3,8 @@
  * Mala prodavnica van React-a, da svaka stranica može da pošalje poruku bez konteksta i bez nove biblioteke;
  * komponenta Toasts je čita preko useSyncExternalStore. Poruke nestaju same; najviše 3 odjednom.
  */
+import { sfx } from "./sfx";
+
 export type ToastTone = "info" | "gold" | "bad";
 export interface Toast { id: number; text: string; tone: ToastTone; leaving: boolean }
 
@@ -20,9 +22,11 @@ function set(next: readonly Toast[]) {
   listeners.forEach((l) => l());
 }
 
-export function pushToast(text: string, tone: ToastTone = "info"): number {
+/** `silent`: stranica pušta svoj zvuk za isti događaj (npr. nov predmet), pa poruka ne dodaje još jedan. */
+export function pushToast(text: string, tone: ToastTone = "info", silent = false): number {
   const id = nextId++;
   set([...items, { id, text, tone, leaving: false }].slice(-MAX));
+  if (!silent) sfx(tone === "gold" ? "toastGold" : tone === "bad" ? "toastBad" : "toastInfo");
   setTimeout(() => dismissToast(id), TOAST_MS);
   return id;
 }
