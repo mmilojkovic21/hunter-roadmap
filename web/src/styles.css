@@ -116,7 +116,7 @@ h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: 0.02em; }
 /* Romb ranga: obris u boji teme, unutrašnji okvir (::before), sjaj. Rotacija je na rombu, slovo se vraća za -45°. */
 .rank { position: relative; width: 92px; height: 92px; margin: 16px; flex: none; display: grid; place-items: center; transform: rotate(45deg); border: 2px solid var(--accent); background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.22), rgba(var(--glass-rgb), 0.85)); box-shadow: 0 0 22px rgba(var(--accent-rgb), 0.55), inset 0 0 18px rgba(var(--accent-rgb), 0.3); }
 .rank::before { content: ""; position: absolute; inset: 6px; border: 1px solid rgba(var(--accent-rgb), 0.35); pointer-events: none; }
-.rank-letter, .rank-shards span { transform: rotate(-45deg); font-family: var(--display); font-size: 52px; font-weight: 700; line-height: 1; color: var(--bright); text-shadow: 0 0 16px rgba(var(--accent-rgb), 0.95); }
+.rank-letter { transform: rotate(-45deg); font-family: var(--display); font-size: 52px; font-weight: 700; line-height: 1; color: var(--bright); text-shadow: 0 0 16px rgba(var(--accent-rgb), 0.95); }
 [data-glow="off"] .rank { box-shadow: none; }
 [data-glow="off"] .rank span, [data-glow="off"] .status-level-num { text-shadow: none; }
 .xp-cells { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 3px; height: 12px; }
@@ -240,33 +240,24 @@ h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: 0.02em; }
 .q-feedback.bad { border: 1px solid rgba(255, 107, 129, 0.6); background: rgba(48, 14, 24, 0.45); }
 .q-feedback.bad strong { color: var(--penalty-text); }
 
-/* Poruka sistema (faza 2, stavka 8; vrednosti iz dizajn kanvasa, „7 · Animacije sistema”):
-   prozor se otvori kao tanka linija preko ekrana, pa se razvuče po visini; tekst ulazi posle.
+/* Poruka sistema (faza 2, stavka 8; oblik iz „Animacije sistema 3”, novo u starom stilu): svetla linija se pojavi
+   na sredini, zadrži se trenutak (hit-stop), pa se iz nje rasklopi prozor; svetlo jednom obiđe ivicu, naslov se kuca.
    Sa smanjenim pokretima ostaje samo kratak fade; pravila ispod jača su od opšteg [data-motion="reduce"] *. */
-@keyframes notice-open { 0% { transform: scaleY(0.02) scaleX(0.3); opacity: 0; } 40% { transform: scaleY(0.02) scaleX(1); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
 @keyframes notice-text { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes notice-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes notice-corner { from { opacity: 0; transform: translate(var(--cx), var(--cy)); } to { opacity: 1; transform: none; } }
 @keyframes notice-type { from { width: 0; } }
 @keyframes notice-caret { 50% { border-color: transparent; } }
-@keyframes notice-scan { from { top: -30%; opacity: 1; } to { top: 110%; opacity: 1; } }
-/* Unapređeno: linija → prozor, uglovi „zaključaju” prozor, skener prođe, naslov se kuca sa kursorom (--n znakova). */
-.notice { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 20px 24px; border: 1px solid rgba(var(--accent-rgb), 0.6); background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.1), rgba(var(--glass-rgb), 0.9)); box-shadow: 0 0 30px rgba(var(--accent-rgb), 0.25); transform-origin: center; animation: notice-open 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.notice-corner { position: absolute; width: 14px; height: 14px; border: 2px solid var(--accent); filter: drop-shadow(0 0 4px var(--accent)); pointer-events: none; opacity: 0; animation: notice-corner 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) 0.6s both; }
-.notice-corner.c1 { left: -6px; top: -6px; border-right: 0; border-bottom: 0; --cx: 16px; --cy: 10px; }
-.notice-corner.c2 { right: -6px; top: -6px; border-left: 0; border-bottom: 0; --cx: -16px; --cy: 10px; }
-.notice-corner.c3 { left: -6px; bottom: -6px; border-right: 0; border-top: 0; --cx: 16px; --cy: -10px; }
-.notice-corner.c4 { right: -6px; bottom: -6px; border-left: 0; border-top: 0; --cx: -16px; --cy: -10px; }
-.notice-scan { position: absolute; left: 0; right: 0; height: 30%; pointer-events: none; background: linear-gradient(180deg, transparent, rgba(var(--accent-rgb), 0.22), transparent); top: 110%; opacity: 0; animation: notice-scan 0.6s ease-in 0.65s; }
-.notice-title { width: calc(var(--n, 30) * (1ch + 0.08em)); max-width: 100%; overflow: hidden; white-space: nowrap; border-right: 2px solid transparent; font-family: var(--mono); font-size: 14px; font-weight: 600; letter-spacing: 0.08em; color: var(--accent); animation: notice-type 0.55s steps(var(--n, 30)) 0.75s both, notice-caret 0.5s steps(1) 0.75s 3; }
-.notice-text { font-size: 13px; color: #c7d1e6; animation: notice-text 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) 1.2s both; }
+.notice { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 20px 24px; border: 1px solid rgba(var(--accent-rgb), 0.6); background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.1), rgba(var(--glass-rgb), 0.9)); box-shadow: 0 0 30px rgba(var(--accent-rgb), 0.25); animation: fx3-unfold 0.6s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+.notice-trace { position: absolute; inset: -1px; padding: 2px; pointer-events: none; background: conic-gradient(from var(--fx-ang), transparent 0deg 250deg, rgba(var(--accent-rgb), 0.6) 320deg, #fff 352deg, transparent 360deg); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); opacity: 0; animation: card-trace 1s linear 0.55s both; }
+.notice-title { width: calc(var(--n, 30) * (1ch + 0.08em)); max-width: 100%; overflow: hidden; white-space: nowrap; border-right: 2px solid transparent; font-family: var(--mono); font-size: 14px; font-weight: 600; letter-spacing: 0.08em; color: var(--accent); animation: notice-type 0.55s steps(var(--n, 30)) 0.6s both, notice-caret 0.5s steps(1) 0.6s 3; }
+.notice-text { font-size: 13px; color: #c7d1e6; animation: notice-text 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) 1.05s both; }
 @media (max-width: 420px) { .notice-title { white-space: normal; width: auto; animation: notice-text 0.4s 0.6s both; } }
 @media (prefers-reduced-motion: reduce) {
-  .notice, .notice-title, .notice-text, .notice-corner { animation: notice-fade 150ms ease-out both; }
-  .notice-scan { display: none; }
+  .notice, .notice-title, .notice-text { animation: notice-fade 150ms ease-out both; }
+  .notice-trace { display: none; }
 }
-[data-motion="reduce"] .notice, [data-motion="reduce"] .notice-title, [data-motion="reduce"] .notice-text, [data-motion="reduce"] .notice-corner { animation: notice-fade 150ms ease-out both !important; }
-[data-motion="reduce"] .notice-scan { display: none; }
+[data-motion="reduce"] .notice, [data-motion="reduce"] .notice-title, [data-motion="reduce"] .notice-text { animation: notice-fade 150ms ease-out both !important; }
+[data-motion="reduce"] .notice-trace { display: none; }
 
 /* Dnevni zadatak na statusu (dizajn kanvas, ekran Status) */
 .quest-goal { text-align: center; }
@@ -330,61 +321,62 @@ h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: 0.02em; }
 /* Unapređene animacije (1. 12. 2026, artifact „Unapređene animacije”): isti okidači, bogatiji oblik, i dalje ≤ 1,5 s. */
 @property --fx-ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 
-/* Level up: segmentna traka se dopuni, bljesne i isprazni na ostatak XP-a (--rest), prsten i zraci, natpis sa
-   razdvojenim bojama koje se spoje, novi broj nivoa se utisne. */
-@keyframes lv-fill { 0% { transform: scaleX(0.55); } 40%, 70% { transform: scaleX(1); } 71% { transform: scaleX(0); } 100% { transform: scaleX(var(--rest, 0.02)); } }
-@keyframes lv-flash { 0%, 100% { opacity: 0; } 20% { opacity: 1; } }
-@keyframes lv-ray { 0% { opacity: 0; transform: rotate(calc(var(--i) * 30deg)) translateY(-12px) scaleY(0.2); } 30% { opacity: 1; } 100% { opacity: 0; transform: rotate(calc(var(--i) * 30deg)) translateY(-90px) scaleY(1); } }
-@keyframes lv-ring { from { transform: translate(-50%, -50%) scale(0.3); opacity: 0.9; } to { transform: translate(-50%, -50%) scale(2.6); opacity: 0; } }
-@keyframes lv-split-a { from { transform: translate(-9px, 1px); opacity: 0.9; } to { transform: none; opacity: 0; } }
-@keyframes lv-split-b { from { transform: translate(9px, -1px); opacity: 0.9; } to { transform: none; opacity: 0; } }
+/* Zajedničko za „Animacije sistema 3” (16. 12. 2026, artifact „Sada, stari stil, Sistem 3.0”, izbor „novo u starom
+   stilu”): isti izgled (staklo, Rajdhani, boje teme), nov pokret. Rasklapanje iz linije sa kratkim zastojem (hit-stop). */
+@keyframes fx3-unfold { 0% { clip-path: inset(50% 50% 50% 50%); filter: brightness(3); } 30%, 42% { clip-path: inset(calc(50% - 1px) 0 calc(50% - 1px) 0); filter: brightness(3); } 100% { clip-path: inset(0); filter: none; } }
+@keyframes fx3-out { to { opacity: 0; } }
+@keyframes fx3-fill { to { background-position: 0 100%; } }
+@keyframes fx3-spin { to { transform: rotate(1turn); } }
+
+/* Level up: linija preseče panel, polovine se razmaknu i otkriju veliki broj nivoa koji se puni svetlom odozdo,
+   iza su zraci; natpis LEVEL UP iskoči, a traka na dnu pokaže ostatak XP-a u novom nivou (--rest). */
 @keyframes lv-pop { 0% { opacity: 0; transform: scale(0.5); } 55% { opacity: 1; transform: scale(1.18); } 75% { transform: scale(0.96); } 100% { opacity: 1; transform: none; } }
-.levelup { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 22px 28px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); }
-.levelup-bar { position: relative; width: 100%; max-width: 520px; height: 12px; background: var(--track); border-radius: 2px; overflow: hidden; }
-.levelup-bar::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), var(--panel) calc(10% - 2px) 10%); }
-.levelup-bar span { position: absolute; inset: 0; background: linear-gradient(90deg, var(--accent), #fff); transform-origin: left; transform: scaleX(var(--rest, 0.02)); animation: lv-fill 1.5s cubic-bezier(0.3, 0.7, 0.3, 1) both; }
-.levelup-flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: lv-flash 0.5s 0.55s both; }
-.levelup-burst { position: absolute; left: 50%; top: 34px; width: 0; height: 0; pointer-events: none; }
-.levelup-burst i { position: absolute; left: -1px; top: 0; width: 3px; height: 42px; background: linear-gradient(var(--accent), transparent); transform-origin: top; opacity: 0; animation: lv-ray 0.7s ease-out 0.6s both; }
-.levelup-ring { position: absolute; left: 50%; top: 34px; width: 90px; height: 90px; border-radius: 50%; border: 2px solid var(--accent); opacity: 0; pointer-events: none; animation: lv-ring 0.8s ease-out 0.6s both; }
-.levelup-title { position: relative; font-family: var(--display); font-size: 34px; font-weight: 700; letter-spacing: 0.1em; color: var(--bright); text-shadow: 0 0 22px rgba(var(--accent-rgb), 0.8); animation: lv-pop 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.6s both; }
-.levelup-title::before, .levelup-title::after { content: attr(data-text); position: absolute; inset: 0; opacity: 0; mix-blend-mode: screen; pointer-events: none; }
-.levelup-title::before { color: #ff2a6d; animation: lv-split-a 0.45s 0.65s both; }
-.levelup-title::after { color: #2af6ff; animation: lv-split-b 0.45s 0.65s both; }
-.levelup-label { font-family: var(--mono); font-size: 14px; color: var(--muted-2); }
-.levelup-new { display: inline-block; color: var(--accent); animation: fx-pop 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) 0.95s both; }
+@keyframes lv-cut { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes lv-half-t { to { transform: translateY(-101%); } }
+@keyframes lv-half-b { to { transform: translateY(101%); } }
+@keyframes lv-rest { from { transform: scaleX(0); } }
+.levelup { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 250px; padding: 22px 28px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); }
+.levelup-rays { position: absolute; inset: -50%; pointer-events: none; background: repeating-conic-gradient(rgba(var(--accent-rgb), 0.18) 0 1deg, transparent 1deg 10deg); mask: radial-gradient(circle, transparent 16%, #000 42%); opacity: 0; animation: fx-fade 0.2s 0.45s both, fx3-spin 9s linear 0.45s infinite; }
+.levelup-title { position: relative; padding-left: 0.3em; font-family: var(--display); font-size: 26px; font-weight: 700; letter-spacing: 0.3em; color: var(--bright); text-shadow: 0 0 18px rgba(var(--accent-rgb), 0.9); animation: lv-pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.95s both; }
+.levelup-num { position: relative; font-family: var(--display); font-size: 140px; font-weight: 700; line-height: 0.85; font-variant-numeric: tabular-nums; color: transparent; -webkit-text-stroke: 2px var(--accent); background: linear-gradient(0deg, #fff 0, var(--accent) 50%, transparent 50%) 0 0 / 100% 200% no-repeat; -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0 18px rgba(var(--accent-rgb), 0.7)); animation: fx3-fill 0.7s cubic-bezier(0.3, 0.8, 0.2, 1) 0.75s both; }
+.levelup-label { position: relative; font-family: var(--mono); font-size: 14px; color: var(--muted-2); animation: fx-in 0.3s 1.2s both; }
+.levelup-new { color: var(--accent); }
+.levelup-rest { position: relative; width: min(320px, 80%); height: 4px; margin-top: 8px; background: var(--track); }
+.levelup-rest i { position: absolute; inset: 0; background: var(--accent); box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.7); transform-origin: left; transform: scaleX(var(--rest, 0.02)); animation: lv-rest 0.5s ease-out 1.3s both; }
+.levelup-half { position: absolute; left: 0; right: 0; height: 50%; pointer-events: none; background: var(--panel); border: 0 solid var(--border); }
+.levelup-half.t { top: 0; border-bottom-width: 1px; animation: lv-half-t 0.5s cubic-bezier(0.7, 0, 0.2, 1) 0.4s both; }
+.levelup-half.b { bottom: 0; border-top-width: 1px; animation: lv-half-b 0.5s cubic-bezier(0.7, 0, 0.2, 1) 0.4s both; }
+.levelup-cut { position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; pointer-events: none; background: #fff; box-shadow: 0 0 16px var(--accent), 0 0 34px var(--accent); transform: scaleX(0); animation: lv-cut 0.22s cubic-bezier(0.7, 0, 0.3, 1) 0.1s both, fx3-out 0.2s 0.5s both; }
+@media (max-width: 500px) { .levelup-num { font-size: 104px; } }
 
-/* +XP iznad dugmeta: let u luku uz odbrojavanje (useCountUp), varnice, talas oko dugmeta. */
-@keyframes xp-rise { 0% { opacity: 0; transform: translate(-50%, 8px) scale(0.5); } 18% { opacity: 1; transform: translate(-45%, -14px) scale(1.3); } 35% { transform: translate(-42%, -24px) scale(1); } 100% { opacity: 0; transform: translate(-30%, -86px) scale(0.95); } }
-@keyframes xp-spark { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(var(--sx), var(--sy)) scale(0.3); } }
-@keyframes xp-ring { from { box-shadow: 0 0 0 0 rgba(95, 224, 183, 0.7); } to { box-shadow: 0 0 0 16px rgba(95, 224, 183, 0); } }
-.fx-anchor { position: relative; display: inline-flex; align-items: center; }
-.fx-float { position: absolute; left: 50%; bottom: 100%; pointer-events: none; white-space: nowrap; font-family: var(--mono); font-weight: 700; font-size: 20px; color: #ffe08a; text-shadow: 0 0 12px rgba(255, 195, 77, 0.9); opacity: 0; animation: xp-rise 1.4s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+/* +XP: veliki obris broja udari iza dugmeta i napuni se zlatom dok se odbrojava (useCountUp), pa nestane;
+   zlatni tragovi odlete naviše. .fx-anchor je zaseban sloj (isolation), pa broj ostaje iza dugmeta. */
+@keyframes xp-slam { 0% { opacity: 0; transform: translate(-50%, -62%) scale(1.7); } 18% { opacity: 1; transform: translate(-50%, -62%); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -62%); } }
+@keyframes xp-trail { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(var(--sx), -90px) scale(0.4); } }
+.fx-anchor { position: relative; display: inline-flex; align-items: center; isolation: isolate; }
+.fx-float { position: absolute; z-index: -1; left: 50%; top: 0; pointer-events: none; white-space: nowrap; font-family: var(--display); font-size: 110px; font-weight: 700; line-height: 1; color: transparent; -webkit-text-stroke: 2px rgba(255, 195, 77, 0.85); background: linear-gradient(0deg, #ffc34d 50%, transparent 50%) 0 0 / 100% 200% no-repeat; -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0 14px rgba(255, 195, 77, 0.5)); opacity: 0; animation: xp-slam 1.4s cubic-bezier(0.2, 0.9, 0.3, 1) both, fx3-fill 0.5s 0.3s both; }
+.fx-float small { font-size: 0.32em; -webkit-text-stroke: 0; color: #ffe08a; }
+.fx-anchor > .btn { background: linear-gradient(rgba(var(--accent-rgb), 0.14), rgba(var(--accent-rgb), 0.14)), var(--bg); }
 .fx-sparks { position: absolute; left: 50%; top: 0; width: 0; height: 0; pointer-events: none; }
-.fx-sparks i { position: absolute; width: 4px; height: 4px; border-radius: 2px; background: #ffe08a; box-shadow: 0 0 6px #ffc34d; opacity: 0; animation: xp-spark 0.7s ease-out calc(0.05s + var(--i) * 0.03s) both; }
-.fx-xp-ring { position: absolute; inset: 0; pointer-events: none; animation: xp-ring 0.7s ease-out both; }
+.fx-sparks i { position: absolute; width: 5px; height: 5px; background: #ffe08a; box-shadow: 0 0 8px #ffc34d; opacity: 0; animation: xp-trail 0.6s cubic-bezier(0.6, 0, 0.4, 1) calc(0.6s + var(--i) * 0.05s) both; }
 
-/* Ulazak u dungeon: šav zasvetli i zatreperi, vrata se zatresu pa otvore, prsten se iscrta, stranica se izoštri. */
-@keyframes gate-seam { 0% { transform: scaleY(0); opacity: 1; } 30% { transform: scaleY(1); } 40%, 48% { opacity: 0.4; } 44%, 52% { opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
-@keyframes gate-l { 0%, 30% { transform: none; } 33% { transform: translateX(-3px); } 36% { transform: translateX(2px); } 40% { transform: none; } 100% { transform: translateX(-102%); } }
-@keyframes gate-r { 0%, 30% { transform: none; } 33% { transform: translateX(3px); } 36% { transform: translateX(-2px); } 40% { transform: none; } 100% { transform: translateX(102%); } }
-@keyframes gate-draw { from { stroke-dashoffset: 380; } to { stroke-dashoffset: 0; } }
-@keyframes gate-ring { 0% { opacity: 0; transform: rotate(0) scale(0.8); } 20% { opacity: 1; } 70% { opacity: 1; transform: rotate(120deg) scale(1); } 100% { opacity: 0; transform: rotate(160deg) scale(1.6); } }
-@keyframes gate-label { 0% { opacity: 0; letter-spacing: 0.6em; } 25%, 55% { opacity: 1; letter-spacing: 0.18em; } 100% { opacity: 0; letter-spacing: 0.3em; } }
-@keyframes gate-unblur { 0%, 35% { backdrop-filter: blur(5px); } 100% { backdrop-filter: blur(0); } }
+/* Ulazak u dungeon: svetla pukotina se otvori u sočivo, linije brzine vuku ka centru, pa pogled „uleti” unutra
+   i stranica se izoštri (boje postojeće kapije). Sloj ne prima klikove. */
+@keyframes gate-seam { from { height: 0; } to { height: 86%; } }
+@keyframes gate-lens { from { width: 0; } to { width: min(46%, 420px); } }
+@keyframes gate-dive { to { transform: translate(-50%, -50%) scale(5); opacity: 0; } }
+@keyframes gate-rush { from { opacity: 1; } to { transform: scale(0.6) rotate(8deg); opacity: 0; } }
+@keyframes gate-label { 0% { opacity: 0; letter-spacing: 0.4em; } 30%, 75% { opacity: 1; letter-spacing: 0.18em; } 100% { opacity: 0; } }
+@keyframes gate-unblur { 0%, 45% { backdrop-filter: blur(5px); } 100% { backdrop-filter: blur(0); } }
 .gate { position: fixed; inset: 0; z-index: 20; pointer-events: none; display: grid; place-items: center; overflow: hidden; }
-.gate::before { content: ""; position: absolute; inset: 0; animation: gate-unblur 1.4s ease-out both; }
-.gate-half { position: absolute; top: 0; bottom: 0; width: 50%; background: repeating-linear-gradient(180deg, #1a1030 0 14px, #1d1236 14px 15px); }
-.gate-l { left: 0; border-right: 2px solid #d8ccff; box-shadow: inset -10px 0 18px -6px rgba(167, 139, 250, 0.9); animation: gate-l 1.4s cubic-bezier(0.7, 0, 0.25, 1) both; }
-.gate-r { right: 0; border-left: 2px solid #d8ccff; box-shadow: inset 10px 0 18px -6px rgba(167, 139, 250, 0.9); animation: gate-r 1.4s cubic-bezier(0.7, 0, 0.25, 1) both; }
-.gate-seam { position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 18px 6px rgba(167, 139, 250, 0.9); opacity: 0; animation: gate-seam 1.1s ease-out both; }
-.gate-ring { position: absolute; width: 240px; height: 240px; opacity: 0; animation: gate-ring 1.4s ease-out both; }
-.gate-ring circle { fill: none; }
-.gate-ring-draw { stroke: #c9b8ff; stroke-width: 2; stroke-dasharray: 380; animation: gate-draw 0.5s ease-out both; }
-.gate-runes { stroke: #a78bfa; stroke-width: 6; stroke-dasharray: 4 9; }
-.gate-label { position: relative; z-index: 1; font-family: var(--mono); font-size: 14px; font-weight: 700; color: #efe8ff; text-shadow: 0 0 10px #a78bfa; opacity: 0; animation: gate-label 1.2s ease-out both; }
+.gate::before { content: ""; position: absolute; inset: 0; animation: gate-unblur 1.55s ease-out both; }
+.gate-rush { position: absolute; inset: -60%; background: repeating-conic-gradient(rgba(167, 139, 250, 0.32) 0 0.6deg, transparent 0.6deg 7deg); mask: radial-gradient(circle, transparent 12%, #000 45%); opacity: 0; animation: gate-rush 0.7s linear 0.4s both; }
+.gate-lens { position: absolute; left: 50%; top: 50%; width: 0; height: 86%; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(ellipse, #fff 0, #d8ccff 18%, #4a3590 45%, transparent 72%); box-shadow: 0 0 40px rgba(167, 139, 250, 0.8); animation: gate-lens 0.5s cubic-bezier(0.3, 0.8, 0.2, 1) 0.4s both, gate-dive 0.5s cubic-bezier(0.7, 0, 0.8, 0.4) 1.05s both; }
+.gate-seam { position: absolute; left: 50%; top: 50%; width: 3px; height: 0; margin-left: -1.5px; transform: translateY(-50%); background: #fff; box-shadow: 0 0 18px 6px rgba(167, 139, 250, 0.9); animation: gate-seam 0.3s cubic-bezier(0.7, 0, 0.3, 1) both, fx3-out 0.25s 0.75s both; }
+.gate-label { position: absolute; bottom: 16%; z-index: 1; font-family: var(--mono); font-size: 14px; font-weight: 700; color: #efe8ff; text-shadow: 0 0 10px #a78bfa; opacity: 0; animation: gate-label 1.4s ease-out 0.15s both; }
 
-/* Novi rang: staro slovo se razbije, romb se okrene dvaput sa zamućenjem i zasvetli bojom ranga, novo slovo se utisne. */
+/* Novi rang: ivica romba se iscrta, slova se vrte kao na točku od starog do novog ranga (--n koraka)
+   i stanu uz bljesak; romb zasvetli bojom ranga („kovanje”). */
 .rank { --rc: var(--accent); }
 .rank[data-rank="E"] { --rc: #9aa8c4; }
 .rank[data-rank="D"] { --rc: #5fe0b7; }
@@ -392,23 +384,21 @@ h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: 0.02em; }
 .rank[data-rank="B"] { --rc: #a78bfa; }
 .rank[data-rank="A"] { --rc: #ff9e5e; }
 .rank[data-rank="S"] { --rc: #ffc34d; }
-@keyframes rank-spin { 0% { transform: rotate(45deg) scale(1); } 15% { transform: rotate(45deg) scale(1.08); } 60% { transform: rotate(585deg) scale(0.6); filter: blur(1.5px); } 100% { transform: rotate(765deg) scale(1); filter: none; } }
-@keyframes rank-glow { 40%, 75% { border-color: var(--rc); box-shadow: 0 0 34px var(--rc), inset 0 0 18px var(--rc); } }
-@keyframes rank-shard { 0% { opacity: 1; transform: rotate(-45deg); } 100% { opacity: 0; transform: rotate(-45deg) translate(var(--sx), var(--sy)) rotate(var(--sr)); } }
-@keyframes rank-stamp { 0%, 50% { opacity: 0; transform: rotate(-45deg) scale(2.4); } 70% { opacity: 1; transform: rotate(-45deg) scale(0.9); } 100% { opacity: 1; transform: rotate(-45deg); } }
-@keyframes rank-ray { 0% { opacity: 0; transform: rotate(calc(var(--i) * 45deg)) translateY(-40px) scaleY(0.2); } 30% { opacity: 1; } 100% { opacity: 0; transform: rotate(calc(var(--i) * 45deg)) translateY(-100px) scaleY(1); } }
-.rank.fx-rank-up { animation: rank-spin 1.2s cubic-bezier(0.5, 0, 0.3, 1) both, rank-glow 1.4s ease-out both; }
-.rank.fx-rank-up .rank-letter { animation: rank-stamp 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.rank-shards { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
-.rank-shards span { position: absolute; font-family: var(--display); font-size: 52px; font-weight: 700; color: var(--muted-2); opacity: 0; animation: rank-shard 0.55s ease-out 0.1s both; }
-.rank-shards span:nth-child(1) { clip-path: inset(0 50% 50% 0); --sx: -30px; --sy: -28px; --sr: -40deg; }
-.rank-shards span:nth-child(2) { clip-path: inset(0 0 50% 50%); --sx: 30px; --sy: -28px; --sr: 40deg; }
-.rank-shards span:nth-child(3) { clip-path: inset(50% 50% 0 0); --sx: -28px; --sy: 30px; --sr: 30deg; }
-.rank-shards span:nth-child(4) { clip-path: inset(50% 0 0 50%); --sx: 28px; --sy: 30px; --sr: -30deg; }
-.rank-wave { position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--rc); opacity: 0; pointer-events: none; animation: fx-wave 0.9s ease-out 0.85s both; }
-.rank-wave.w2 { animation-delay: 1.05s; }
-.rank-rays { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform: rotate(-45deg); pointer-events: none; }
-.rank-rays i { position: absolute; left: -1px; top: 0; width: 2px; height: 34px; background: linear-gradient(var(--rc), transparent); transform-origin: top; opacity: 0; animation: rank-ray 0.6s ease-out 0.85s both; }
+@keyframes rank-border { 0%, 60% { border-color: transparent; box-shadow: none; } 100% { border-color: var(--rc); } }
+@keyframes rank-glow { 75%, 90% { box-shadow: 0 0 34px var(--rc), inset 0 0 18px var(--rc); } }
+@keyframes rank-draw { to { stroke-dashoffset: 0; } }
+@keyframes rank-reel { to { transform: translateY(calc(var(--n) * -60px)); } }
+@keyframes rank-hit { 0% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes rank-letter { 0%, 99% { opacity: 0; } 100% { opacity: 1; } }
+.rank.fx-rank-up { animation: rank-border 0.8s ease-out both, rank-glow 1.6s ease-out both; }
+.rank-draw { position: absolute; inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); overflow: visible; pointer-events: none; }
+.rank-draw rect { fill: none; stroke: var(--rc); stroke-width: 2.5; stroke-dasharray: 360; stroke-dashoffset: 360; filter: drop-shadow(0 0 6px var(--rc)); animation: rank-draw 0.7s cubic-bezier(0.6, 0, 0.3, 1) both, fx3-out 0.3s 1.1s both; }
+.rank-reel { position: absolute; width: 60px; height: 60px; overflow: hidden; transform: rotate(-45deg); animation: fx3-out 0.01s 1.1s both; }
+.rank-reel-strip { display: block; animation: rank-reel 1s cubic-bezier(0.25, 0.8, 0.3, 1.15) 0.1s both; }
+.rank-reel-strip span { display: block; height: 60px; font-family: var(--display); font-size: 52px; font-weight: 700; line-height: 60px; text-align: center; color: var(--bright); }
+.rank-reel-strip span:last-child { text-shadow: 0 0 16px var(--rc); }
+.rank.fx-rank-up .rank-letter { animation: rank-letter 1.1s both; }
+.rank-hit { position: absolute; inset: -30%; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(255, 255, 255, 0.9), transparent 55%); opacity: 0; animation: rank-hit 0.5s 1.05s both; }
 
 /* Novo očišćeno poglavlje na mapi: svetlo obiđe ivicu jednom, pa kratak beli sjaj i mirna ivica. */
 @keyframes card-trace { from { --fx-ang: 0deg; opacity: 1; } 90% { opacity: 1; } to { --fx-ang: 360deg; opacity: 0; } }
@@ -440,61 +430,55 @@ h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: 0.02em; }
 .flame[data-tier="off"] path { animation: none; }
 .ember { position: absolute; bottom: 6px; left: calc(50% + var(--x)); width: 3px; height: 3px; border-radius: 2px; background: var(--m); box-shadow: 0 0 6px var(--o); opacity: 0; pointer-events: none; animation: flame-ember var(--t) ease-out var(--d) infinite; }
 
-/* Boss gate: trake upozorenja klize sa ivica, crvena vinjeta pulsira 3× (tekst ostaje čitljiv), natpis se izobliči,
-   ime se utisne, HP se puni segment po segment pa dva otkucaja srca. */
+/* Boss gate: trake upozorenja klize sa ivica, crvena vinjeta pulsira 3×, ime bossa se pojavi sa RGB glitch-om,
+   HP se puni od centra ka ivicama, a panel se zatrese na svaki od tri otkucaja. */
 @keyframes boss-band { from { transform: scaleX(0); } to { transform: none; } }
 @keyframes boss-scroll { to { background-position: 40px 0; } }
 @keyframes boss-vig { 0%, 100% { box-shadow: inset 0 0 0 rgba(255, 42, 74, 0); } 15%, 45%, 75% { box-shadow: inset 0 0 70px rgba(255, 42, 74, 0.75); } 30%, 60%, 90% { box-shadow: inset 0 0 20px rgba(255, 42, 74, 0.2); } }
-@keyframes boss-glitch { 0%, 100% { text-shadow: none; transform: none; } 20% { text-shadow: -3px 0 #2af6ff, 3px 0 #ff2a6d; transform: translateX(2px); } 40% { text-shadow: 3px 0 #2af6ff, -3px 0 #ff2a6d; transform: translateX(-2px); } }
-@keyframes boss-stamp { 0% { opacity: 0; transform: scale(1.8); } 60% { opacity: 1; transform: scale(0.96); } 100% { opacity: 1; transform: none; } }
-@keyframes boss-beat { 0%, 100% { transform: scaleY(1); } 20% { transform: scaleY(1.7); } 40% { transform: scaleY(1); } 60% { transform: scaleY(1.45); } }
-.boss-gate { position: relative; overflow: hidden; animation: fx-quake 0.6s linear 0.3s both; }
-.boss-alarm { position: absolute; inset: 0; opacity: 1; pointer-events: none; animation: boss-vig 1.2s linear both; }
+@keyframes boss-glitch-in { 0% { opacity: 0; clip-path: inset(40% 0 40% 0); } 33% { opacity: 1; clip-path: inset(0 0 70% 0); transform: translateX(-6px); } 66% { clip-path: inset(60% 0 0 0); transform: translateX(6px); } 100% { opacity: 1; clip-path: inset(0); transform: none; } }
+@keyframes boss-hp { from { transform: scaleX(0); } to { transform: none; } }
+.boss-gate { position: relative; overflow: hidden; animation: fx-quake 0.3s linear 0.9s, fx-quake 0.3s linear 1.3s, fx-quake 0.3s linear 1.7s; }
+.boss-alarm { position: absolute; inset: 0; opacity: 1; pointer-events: none; animation: boss-vig 1.2s linear 0.8s both; }
 .boss-band { position: absolute; left: 0; right: 0; height: 10px; pointer-events: none; background: repeating-linear-gradient(45deg, #ff2a4a 0 10px, #1a0d12 10px 20px); transform-origin: left; animation: boss-band 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both, boss-scroll 0.5s linear infinite; }
 .boss-band.t { top: 0; }
 .boss-band.b { bottom: 0; transform-origin: right; }
-.boss-gate .boss-warn { position: relative; animation: fx-in 0.25s ease both, boss-glitch 0.5s 0.25s 2; }
-.boss-gate .boss-name { position: relative; animation: boss-stamp 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s both; }
+.boss-gate .boss-warn { position: relative; animation: fx-in 0.25s ease both; }
+.boss-gate .boss-name { position: relative; font-size: 32px; text-shadow: -3px 0 #ff2a6d, 3px 0 #2af6ff; animation: boss-glitch-in 0.5s steps(3) 0.3s both; }
 .boss-gate .boss-hp { position: relative; }
 .boss-gate .boss-hp::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), #1a0d12 calc(10% - 2px) 10%); }
-.boss-gate .boss-hp span { background: linear-gradient(90deg, #ff2a4a, #ff8fa3); animation: fx-hp 0.6s steps(10) 0.6s both, boss-beat 0.5s ease-in-out 1.2s both; }
-.boss-gate .boss-meta { position: relative; animation: fx-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) 1.2s both; }
+.boss-gate .boss-hp span { background: linear-gradient(90deg, #ff2a4a, #ff8fa3, #ff2a4a); animation: boss-hp 0.6s cubic-bezier(0.3, 0.8, 0.2, 1) 0.8s both; }
+.boss-gate .boss-meta { position: relative; animation: fx-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) 1.3s both; }
 
-/* Region očišćen: stubovi svetla, zlatna prašina, natpis slovo po slovo sa odsjajem, linija, nagrade se okreću kao karte. */
-@keyframes clr-pillar { 0% { transform: scaleY(0); opacity: 0; } 30% { opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
-@keyframes clr-dust { 0% { opacity: 0; transform: translateY(-10px); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), 180px); } }
-@keyframes clr-letter { from { opacity: 0; transform: translateY(-18px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
-@keyframes clr-shine { from { background-position: -150% 0; } to { background-position: 250% 0; } }
-@keyframes clr-line { from { transform: scaleX(0); } to { transform: none; } }
-@keyframes clr-flip { from { opacity: 0; transform: perspective(300px) rotateX(90deg); } to { opacity: 1; transform: none; } }
+/* Region očišćen: zlatni pečat sa slovom regiona udari u panel, udarni talas, pa se nagrade „podele” kao karte. */
+@keyframes clr-seal { from { opacity: 0; transform: scale(2.6) rotate(-30deg); } to { opacity: 1; transform: rotate(-8deg); } }
+@keyframes clr-shock { from { opacity: 1; transform: scale(0.6); } to { opacity: 0; transform: scale(2.4); } }
+@keyframes clr-deal { from { opacity: 0; transform: translateY(-80px) rotate(var(--r)) scale(0.6); } to { opacity: 1; transform: rotate(var(--r)); } }
 .cleared { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 28px; text-align: center; border: 1px solid #6b5420; border-radius: 6px; background: #17130b; }
-.cleared-pillar { position: absolute; top: 0; bottom: 0; width: 48px; pointer-events: none; background: linear-gradient(0deg, rgba(255, 195, 77, 0.55), transparent); transform-origin: bottom; opacity: 0; filter: blur(3px); animation: clr-pillar 1.1s ease-out both; }
-.cleared-pillar.l { left: 12%; }
-.cleared-pillar.r { right: 12%; animation-delay: 0.12s; }
-.cleared-dust { position: absolute; inset: 0; pointer-events: none; }
-.cleared-dust i { position: absolute; top: 0; left: var(--x); width: 3px; height: 3px; border-radius: 2px; background: #ffe08a; box-shadow: 0 0 6px #ffc34d; opacity: 0; animation: clr-dust 1.4s ease-in var(--d) both; }
-.cleared-title { position: relative; font-family: var(--display); font-size: 30px; font-weight: 700; letter-spacing: 0.1em; color: #ffc34d; background: linear-gradient(100deg, #ffc34d 40%, #fff8de 50%, #ffc34d 60%) no-repeat; background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0 12px rgba(255, 195, 77, 0.55)); animation: clr-shine 0.8s ease-in-out 1s both; }
-.cleared-title > span[aria-hidden] { display: inline-block; white-space: pre; color: transparent; animation: clr-letter 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.15s + var(--i) * 0.04s) both; }
-.cleared-line { width: min(70%, 360px); height: 2px; background: linear-gradient(90deg, transparent, #ffc34d, transparent); animation: clr-line 0.5s ease-out 0.8s both; }
-.cleared-sub { position: relative; font-size: 13px; color: #e7d9b5; animation: fx-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) 0.85s both; }
-.cleared-chip { position: relative; display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid #6b5420; background: #2a2312; color: #ffdda0; font-size: 13px; font-weight: 600; animation: clr-flip 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) 1s both; }
-.cleared-chip:nth-child(2) { animation-delay: 1.12s; }
-.cleared-chip:nth-child(3) { animation-delay: 1.24s; }
+.cleared-seal { width: 130px; height: 130px; animation: clr-seal 0.35s cubic-bezier(0.2, 1.5, 0.4, 1) 0.15s both; }
+.cleared-seal svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 12px rgba(255, 195, 77, 0.55)); }
+.cleared-ring { fill: #17130b; stroke: #ffc34d; stroke-width: 2.5; }
+.cleared-ring.in { fill: none; stroke-width: 1.2; }
+.cleared-around { font-family: var(--display); font-size: 12px; font-weight: 700; letter-spacing: 0.24em; fill: #ffc34d; }
+.cleared-mark { font-family: var(--display); font-size: 56px; font-weight: 700; fill: #ffc34d; }
+.cleared-shock { position: absolute; left: 50%; top: 93px; width: 140px; height: 140px; margin: -70px 0 0 -70px; border: 3px solid #ffc34d; border-radius: 50%; opacity: 0; pointer-events: none; animation: clr-shock 0.7s ease-out 0.45s both; }
+.cleared-sub { position: relative; font-size: 13px; color: #e7d9b5; animation: fx-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) 0.6s both; }
+.cleared-deal { justify-content: center; gap: 8px; }
+.cleared-chip { position: relative; display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid #6b5420; background: #2a2312; color: #ffdda0; font-size: 13px; font-weight: 600; transform-origin: 50% 200%; animation: clr-deal 0.35s cubic-bezier(0.2, 1.3, 0.4, 1) calc(0.8s + var(--i, 0) * 0.12s) both; }
 
 /* Smanjeni pokreti: isto pravilo za podešavanje i za sistem. !important i veća specifičnost jer
    opšte pravilo [data-motion="reduce"] * gasi sve animacije, a ovde kontejneri treba da zadrže fade. */
 @media (prefers-reduced-motion: reduce) {
-  .gate, .fx-float, .fx-sparks, .fx-xp-ring, .rank-wave, .rank-rays, .rank-shards, .boss-alarm, .boss-band, .cleared-pillar, .cleared-dust, .ember, .levelup-burst, .levelup-ring, .levelup-flash, .chapter-card.fx-glow::before { display: none !important; }
-  .levelup *, .levelup-title::before, .levelup-title::after, .cleared *, .boss-gate *, .rank, .rank *, .flame *, .chapter-card.fx-glow, .q-feedback { animation: none !important; }
-  .levelup-bar span { transform: scaleX(var(--rest, 0.02)); }
+  .gate, .fx-float, .fx-sparks, .rank-draw, .rank-reel, .rank-hit, .boss-alarm, .boss-band, .cleared-shock, .ember, .levelup-rays, .levelup-half, .levelup-cut, .chapter-card.fx-glow::before { display: none !important; }
+  .levelup *, .cleared *, .boss-gate *, .rank, .rank *, .flame *, .chapter-card.fx-glow, .q-feedback { animation: none !important; }
+  .levelup-num { background-position: 0 100%; }
   .levelup, .cleared, .boss-gate { animation: fx-fade 150ms ease-out both !important; }
 }
-[data-motion="reduce"] .gate, [data-motion="reduce"] .fx-float, [data-motion="reduce"] .fx-sparks, [data-motion="reduce"] .fx-xp-ring,
-[data-motion="reduce"] .rank-wave, [data-motion="reduce"] .rank-rays, [data-motion="reduce"] .rank-shards,
-[data-motion="reduce"] .boss-alarm, [data-motion="reduce"] .boss-band, [data-motion="reduce"] .cleared-pillar, [data-motion="reduce"] .cleared-dust,
-[data-motion="reduce"] .ember, [data-motion="reduce"] .levelup-burst, [data-motion="reduce"] .levelup-ring, [data-motion="reduce"] .levelup-flash,
+[data-motion="reduce"] .gate, [data-motion="reduce"] .fx-float, [data-motion="reduce"] .fx-sparks,
+[data-motion="reduce"] .rank-draw, [data-motion="reduce"] .rank-reel, [data-motion="reduce"] .rank-hit,
+[data-motion="reduce"] .boss-alarm, [data-motion="reduce"] .boss-band, [data-motion="reduce"] .cleared-shock,
+[data-motion="reduce"] .ember, [data-motion="reduce"] .levelup-rays, [data-motion="reduce"] .levelup-half, [data-motion="reduce"] .levelup-cut,
 [data-motion="reduce"] .chapter-card.fx-glow::before { display: none !important; }
-[data-motion="reduce"] .levelup-title::before, [data-motion="reduce"] .levelup-title::after { animation: none !important; }
+[data-motion="reduce"] .levelup-num { background-position: 0 100%; }
 [data-motion="reduce"] .levelup, [data-motion="reduce"] .cleared, [data-motion="reduce"] .boss-gate { animation: fx-fade 150ms ease-out both !important; }
 
 /* ---------- poglavlje (Sistem 2.0, kanvas „12 · Poglavlje”) ---------- */
@@ -532,17 +516,19 @@ h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: 0.02em; }
 /* ---------- kazneni zadatak (Sistem 2.0, kanvas „13 · Kazneni zadatak”) ----------
    Crveni prozor nezavisno od teme: prozor sistema sa promenjenim promenljivama boje. */
 .win-red { --accent: #ff6b81; --accent-rgb: 255, 107, 129; --glass-rgb: 28, 8, 14; --label: #ffa3b1; }
-/* Unapređeno: rotaciono crveno svetlo iza prozora, prozor se „pocepa” u trake pre nego što se sastavi,
-   isprekidana ivica teče oko prozora, vreme zatreperi kao ekran koji se pali. */
-@keyframes penalty-beacon { 0% { opacity: 0; transform: rotate(0); } 15% { opacity: 1; } 100% { opacity: 0; transform: rotate(540deg); } }
-@keyframes penalty-tear { 0% { opacity: 0; clip-path: inset(48% 0 48% 0); } 25% { opacity: 1; clip-path: inset(48% 0 48% 0); } 35% { clip-path: inset(10% 0 70% 0); transform: translateX(-6px); } 45% { clip-path: inset(60% 0 5% 0); transform: translateX(6px); } 55% { clip-path: inset(30% 0 30% 0); transform: none; } 75%, 100% { opacity: 1; clip-path: inset(-400px); } }
-@keyframes penalty-dash { to { background-position: 28px 0, -28px 100%, 0 -28px, 100% 28px; } }
-@keyframes penalty-flick { 0%, 60% { opacity: 0; } 65% { opacity: 1; } 70% { opacity: 0.2; } 78%, 100% { opacity: 1; } }
-.penalty-dialog { position: fixed; width: min(620px, calc(100% - 32px)); max-width: none; padding: 0; border: none; background: transparent; color: var(--text); overflow: visible; animation: penalty-tear 0.9s steps(1, end) 0.25s both; }
-.penalty-beacon { position: absolute; z-index: -1; left: 50%; top: 50%; width: 760px; height: 760px; margin: -380px; border-radius: 50%; pointer-events: none; background: conic-gradient(from 0deg, transparent 0 300deg, rgba(255, 42, 74, 0.45) 345deg, transparent 360deg); opacity: 0; animation: penalty-beacon 1.4s linear both; }
-.penalty-dash { position: absolute; z-index: 2; inset: 0; pointer-events: none; background-image: linear-gradient(90deg, #ff6b81 50%, transparent 50%), linear-gradient(90deg, #ff6b81 50%, transparent 50%), linear-gradient(0deg, #ff6b81 50%, transparent 50%), linear-gradient(0deg, #ff6b81 50%, transparent 50%); background-size: 14px 1px, 14px 1px, 1px 14px, 1px 14px; background-repeat: repeat-x, repeat-x, repeat-y, repeat-y; background-position: 0 0, 0 100%, 0 0, 100% 0; opacity: 0.8; animation: penalty-dash 1s linear 1.1s 2; }
-.penalty-time strong { animation: penalty-flick 1.3s linear both; }
-/* Pozadina dijaloga: tri crvena bljeska (alarm), pa ostaje tamna. */
+/* „Animacije sistema 3” (novo u starom stilu): crvene roletne se spuste odozgo i odozdo preko stranice i zaključaju je
+   iza prozora, pa se prozor rasklopi iz linije; vreme je veliko i pulsira. Dijalog nema transform, pa su roletne
+   (position: fixed) vezane za ekran, a z-index: -1 ih drži iza prozora a iznad ::backdrop-a. */
+@keyframes penalty-shut-t { from { transform: translateY(-100%); } to { transform: none; } }
+@keyframes penalty-shut-b { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes penalty-pulse { 50% { opacity: 0.55; } }
+.penalty-dialog { position: fixed; width: min(620px, calc(100% - 32px)); max-width: none; padding: 0; border: none; background: transparent; color: var(--text); overflow: visible; }
+.penalty-dialog > .win { animation: fx3-unfold 0.6s cubic-bezier(0.2, 0.9, 0.2, 1) 0.45s both; }
+.penalty-shut { position: fixed; z-index: -1; left: 0; right: 0; height: 50vh; pointer-events: none; background: repeating-linear-gradient(0deg, #1a0409 0 6px, #2a0710 6px 8px); border: 0 solid #ff6b81; }
+.penalty-shut.t { top: 0; border-bottom-width: 2px; box-shadow: 0 2px 18px rgba(255, 42, 74, 0.6); animation: penalty-shut-t 0.45s cubic-bezier(0.7, 0, 0.2, 1) 0.1s both; }
+.penalty-shut.b { bottom: 0; border-top-width: 2px; box-shadow: 0 -2px 18px rgba(255, 42, 74, 0.6); animation: penalty-shut-b 0.45s cubic-bezier(0.7, 0, 0.2, 1) 0.1s both; }
+.penalty-time strong { animation: penalty-pulse 1s 1s 3; }
+/* Pozadina dijaloga: tri crvena bljeska (alarm) dok se roletne spuštaju, pa ostaje tamna. */
 @keyframes penalty-alarm { 0%, 100% { background: rgba(4, 2, 6, 0.72); } 15%, 45%, 75% { background: rgba(255, 42, 74, 0.4); } 30%, 60%, 90% { background: rgba(40, 6, 12, 0.7); } }
 .penalty-dialog::backdrop { background: rgba(4, 2, 6, 0.72); animation: penalty-alarm 1.2s linear both; }
 /* Prozor iznad cele stranice: sjaj boje je poseban sloj preko neprozirne podloge. Gradijent sa providnim vrhom
@@ -553,18 +539,18 @@ h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: 0.02em; }
 .penalty-tasks li { display: flex; align-items: center; gap: 14px; min-height: 44px; border-bottom: 1px dashed rgba(255, 107, 129, 0.25); font-size: 15px; color: #fbe4e9; }
 .penalty-prog { font-family: var(--mono); font-size: 14px; font-weight: 700; color: #ffb3c1; }
 .penalty-time { display: flex; flex-direction: column; align-items: center; }
-.penalty-time strong { font-family: var(--display); font-size: 34px; font-weight: 700; color: #fff; text-shadow: 0 0 14px rgba(255, 107, 129, 0.9); }
+.penalty-time strong { font-family: var(--display); font-size: 52px; line-height: 1; font-weight: 700; color: #fff; text-shadow: 0 0 14px rgba(255, 107, 129, 0.9); }
 .penalty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding-top: 4px; }
 .penalty-result { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; font-size: 15px; color: #f3d3da; animation: fx-in 0.4s ease both; }
 .penalty-result strong { font-family: var(--display); font-size: 22px; font-weight: 700; letter-spacing: 0.14em; color: #fff; }
 @media (prefers-reduced-motion: reduce) {
-  .penalty-dialog, .penalty-result { animation: fx-fade 150ms ease-out both; }
+  .penalty-dialog > .win, .penalty-result { animation: fx-fade 150ms ease-out both; }
   .penalty-dialog::backdrop, .penalty-time strong { animation: none; }
-  .penalty-beacon, .penalty-dash { display: none; }
+  .penalty-shut { display: none; }
 }
-[data-motion="reduce"] .penalty-dialog { animation: fx-fade 150ms ease-out both !important; }
+[data-motion="reduce"] .penalty-dialog > .win { animation: fx-fade 150ms ease-out both !important; }
 [data-motion="reduce"] .penalty-dialog::backdrop { animation: none !important; }
-[data-motion="reduce"] .penalty-beacon, [data-motion="reduce"] .penalty-dash { display: none !important; }
+[data-motion="reduce"] .penalty-shut { display: none !important; }
 
 /* ---------- Prijava i Registracija (faza 3) ---------- */
 .auth-page { min-height: 100vh; display: grid; place-items: center; padding: 32px 16px; }
@@ -593,7 +579,11 @@ h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: 0.02em; }
 @media (max-width: 900px) { .arena-grid { grid-template-columns: 1fr; } }
 .arena-question { margin: 10px 0 18px; font-family: var(--display); font-size: 24px; font-weight: 700; line-height: 1.3; color: var(--bright); }
 .arena-question code, .arena-answer code { font-family: var(--mono); font-size: 0.85em; background: rgba(var(--accent-rgb), 0.12); padding: 0.05em 0.35em; border-radius: 4px; }
-.arena-answer { margin-bottom: 18px; padding: 14px 16px; border-left: 3px solid var(--accent); background: rgba(var(--glass-rgb), 0.55); line-height: 1.6; color: #dce3f2; transform-origin: left center; animation: fx-flip-in 0.45s cubic-bezier(0.3, 1.3, 0.5, 1) both; }
+.arena-answer { margin-bottom: 18px; padding: 14px 16px; border-left: 3px solid var(--accent); background: rgba(var(--glass-rgb), 0.55); line-height: 1.6; color: #dce3f2; position: relative; animation: answer-wipe 0.5s linear both; }
+/* Otkrivanje odgovora („Animacije sistema 3”): skener pređe odozgo nadole i za sobom otkriva tekst. */
+@keyframes answer-wipe { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 -2px 0); } }
+@keyframes answer-scan { from { top: 0; opacity: 1; } 95% { opacity: 1; } to { top: 100%; opacity: 0; } }
+.arena-answer::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: #fff; box-shadow: 0 0 14px var(--accent); pointer-events: none; animation: answer-scan 0.5s linear both; }
 .arena-rate { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 @media (max-width: 600px) { .arena-rate { grid-template-columns: 1fr; } }
 .arena-rate .btn { flex-direction: column; gap: 2px; min-height: 64px; padding: 8px 10px; letter-spacing: 0.08em; }
@@ -655,10 +645,10 @@ h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: 0.02em; }
 /* ---------- Inventar (faza 3) ---------- */
 .inventory { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 20px; align-items: start; }
 @media (max-width: 900px) { .inventory { grid-template-columns: 1fr; } }
-.rarity-common { --rarity: #9aa3b2; }
-.rarity-rare { --rarity: #4da3ff; }
-.rarity-epic { --rarity: #a78bfa; }
-.rarity-legendary { --rarity: #ffd27f; }
+.rarity-common, .inv-grid li:has(> .rarity-common) { --rarity: #9aa3b2; }
+.rarity-rare, .inv-grid li:has(> .rarity-rare) { --rarity: #4da3ff; }
+.rarity-epic, .inv-grid li:has(> .rarity-epic) { --rarity: #a78bfa; }
+.rarity-legendary, .inv-grid li:has(> .rarity-legendary) { --rarity: #ffd27f; }
 .inv-grid { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 10px; }
 .inv-slot { position: relative; width: 100%; aspect-ratio: 1; min-height: 64px; display: grid; place-items: center; border: 1px solid var(--rarity); background: rgba(var(--glass-rgb), 0.55); box-shadow: inset 0 0 14px color-mix(in srgb, var(--rarity) 25%, transparent); cursor: pointer; }
 .inv-slot.locked { border-style: dashed; opacity: 0.6; box-shadow: none; }
@@ -693,7 +683,6 @@ h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: 0.02em; }
 /* ---------- Animacije sistema 2 (prijava, registracija, arena, senke, inventar, zadatak, simulacija, poruke) ----------
    Predlog „Animacije sistema” (artifact). Samo CSS, do 1,5 s, slojevi bez klikova; okidači su odgovori API-ja.
    Smanjeni pokreti (podešavanje ILI sistem): dekor nestaje, ostaje kratak fade (dno sekcije). */
-@keyframes fx-flip-in { from { opacity: 0; transform: perspective(900px) rotateY(-80deg); } to { opacity: 1; transform: none; } }
 @keyframes auth-open { 0% { transform: scale(0, 0.006); opacity: 0; } 40% { transform: scale(1, 0.006); opacity: 1; } 100% { transform: none; opacity: 1; } }
 @keyframes auth-close { 0% { transform: none; } 55% { transform: scale(1, 0.006); opacity: 1; } 100% { transform: scale(0, 0.006); opacity: 0; } }
 @keyframes auth-scan { from { top: -12%; } to { top: 104%; } }
@@ -728,21 +717,32 @@ h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: 0.02em; }
 .awaken-wave { fill: none; stroke: var(--accent); stroke-width: 2; transform-origin: 48px 48px; animation: fx-wave 0.9s 0.8s both; }
 .auth-granted.awaken-text { font-family: var(--mono); font-size: 14px; letter-spacing: 0.06em; animation: fx-in 0.35s 1s both; }
 
-/* Vojska senki: dim se diže, silueta sa očima, pa nestane (na kartici nove senke). */
-@keyframes shadow-smoke { 0% { transform: translate(0, 0) scale(0.4); opacity: 0; } 25% { opacity: 0.75; } 100% { transform: translate(var(--dx), -110px) scale(1.4); opacity: 0; } }
-@keyframes shadow-figure { 0% { opacity: 0; transform: translateY(24px) scaleY(0.2); filter: blur(6px); } 55% { opacity: 1; transform: none; filter: none; } 80% { opacity: 1; } 100% { opacity: 0; } }
+/* Vojska senki: na podu se iscrta krug sa znakovima, digne se ljubičasti stub, silueta izroni iz poda uz dva
+   odjeka i posle nestane, pa kartica ostaje čista („Animacije sistema 3”). */
+@keyframes shadow-draw { to { stroke-dashoffset: 0; } }
+@keyframes shadow-col { from { height: 0; } to { height: 130px; } }
+@keyframes shadow-figure { 0% { opacity: 0; transform: translateY(60px); } 30%, 80% { opacity: var(--o, 1); transform: none; } 100% { opacity: 0; } }
 .shadow-card { position: relative; overflow: hidden; }
-.shadow-smoke { position: absolute; inset: 0; pointer-events: none; }
-.shadow-smoke i { position: absolute; bottom: 6px; right: 26px; width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle, rgba(167, 139, 250, 0.6), transparent 70%); animation: shadow-smoke 1.4s var(--d) ease-out both; }
-.shadow-figure { position: absolute; right: 22px; bottom: 6px; width: 34px; height: 54px; background: linear-gradient(180deg, #000, rgba(167, 139, 250, 0.45)); clip-path: polygon(50% 0, 72% 14%, 70% 34%, 100% 48%, 86% 100%, 14% 100%, 0 48%, 30% 34%, 28% 14%); animation: shadow-figure 1.5s 0.3s both; }
+.shadow-smoke { position: absolute; right: 0; bottom: 0; width: 130px; height: 100%; pointer-events: none; perspective: 300px; }
+.shadow-floor { position: absolute; right: 6px; bottom: -34px; width: 118px; height: 118px; transform: rotateX(72deg); transform-origin: 50% 50%; overflow: visible; animation: fx3-out 0.4s 2s both; }
+.shadow-floor circle, .shadow-floor polygon { fill: none; stroke: #a78bfa; stroke-width: 2; stroke-dasharray: 400; stroke-dashoffset: 400; filter: drop-shadow(0 0 5px #a78bfa); animation: shadow-draw 0.8s cubic-bezier(0.6, 0, 0.3, 1) both; }
+.shadow-floor circle:nth-child(2) { animation-delay: 0.1s; }
+.shadow-floor polygon { animation-delay: 0.2s; }
+.shadow-col { position: absolute; right: 47px; bottom: 6px; width: 36px; height: 0; background: linear-gradient(0deg, rgba(167, 139, 250, 0.7), transparent); filter: blur(3px); animation: shadow-col 0.5s cubic-bezier(0.3, 0.8, 0.2, 1) 0.7s both, fx3-out 0.6s 1.7s both; }
+.shadow-figure { position: absolute; right: 48px; bottom: 6px; width: 34px; height: 54px; background: linear-gradient(180deg, #000, rgba(167, 139, 250, 0.55)); clip-path: polygon(50% 0, 72% 14%, 70% 34%, 100% 48%, 86% 100%, 14% 100%, 0 48%, 30% 34%, 28% 14%); opacity: 0; animation: shadow-figure 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.9s both; }
+.shadow-figure.e1 { --o: 0.3; right: 74px; animation-delay: 1s; }
+.shadow-figure.e2 { --o: 0.3; right: 22px; animation-delay: 1.05s; }
 .shadow-figure::after { content: ""; position: absolute; top: 9px; left: 11px; width: 12px; height: 3px; background: radial-gradient(circle, #c4b5fd 35%, transparent 40%) 0 0 / 6px 3px; }
 
-/* Inventar: nov predmet. Zrak odozgo, slot iskoči, odsjaj u boji retkosti. */
-@keyframes inv-ray { 0% { transform: translateX(-50%) scaleY(0); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateX(-50%) scaleY(1); opacity: 0; } }
-@keyframes inv-pop { 0% { transform: scale(0.2); opacity: 0; } 70% { transform: scale(1.12); opacity: 1; } 100% { transform: none; opacity: 1; } }
+/* Inventar: nov predmet („Animacije sistema 3”). Prvo stub svetla u boji retkosti izleti odozdo, pa se slot okrene
+   kao karta i zasija: retkost se vidi pre samog predmeta. */
+@keyframes inv-ray { 0% { transform: translateX(-50%) scaleY(0); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateX(-50%) scaleY(1); opacity: 0; } }
+@keyframes inv-flip { from { opacity: 0; transform: perspective(500px) rotateY(180deg); } to { opacity: 1; transform: none; } }
 @keyframes inv-shine { from { background-position: -120% 0; } to { background-position: 220% 0; } }
-.inv-slot.fx-drop { animation: inv-pop 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) 0.45s both; box-shadow: 0 0 22px color-mix(in srgb, var(--rarity) 60%, transparent), inset 0 0 18px color-mix(in srgb, var(--rarity) 35%, transparent); }
-.inv-slot.fx-drop::before { content: ""; position: absolute; left: 50%; bottom: 50%; width: 44px; height: 160px; transform-origin: bottom; pointer-events: none; background: linear-gradient(0deg, var(--rarity), transparent); filter: blur(2px); animation: inv-ray 0.9s ease-out both; }
+.inv-slot.fx-drop { animation: inv-flip 0.6s cubic-bezier(0.2, 0.9, 0.3, 1) 0.4s both; box-shadow: 0 0 22px color-mix(in srgb, var(--rarity) 60%, transparent), inset 0 0 18px color-mix(in srgb, var(--rarity) 35%, transparent); }
+/* Stub je na roditelju (li), jer je slot providan dok se ne okrene. */
+.inv-grid li:has(> .inv-slot.fx-drop) { position: relative; }
+.inv-grid li:has(> .inv-slot.fx-drop)::before { content: ""; position: absolute; z-index: 1; left: 50%; bottom: 0; width: 28px; height: 180px; transform-origin: bottom; pointer-events: none; background: linear-gradient(0deg, var(--rarity), transparent); box-shadow: 0 0 24px var(--rarity); filter: blur(1px); animation: inv-ray 0.7s ease-out both; }
 .inv-slot.fx-drop::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.4) 50%, transparent 65%) no-repeat; background-size: 60% 100%; animation: inv-shine 0.8s ease-in-out 1s both; }
 
 /* Dnevni zadatak: novo završen zadatak dobije žig, segment trake se napuni. */
@@ -766,28 +766,30 @@ h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: 0.02em; }
 .sim-danger .sim-ring, .sim-over .sim-ring { stroke: #ff6b81; }
 .sim-danger .arena-count-value { animation: sim-pulse 1s ease-in-out infinite; }
 
-/* Poruke sistema u uglu (components/Toasts.tsx): ulaze sa desne strane, ivica se iscrta, nestaju same. */
+/* Poruke sistema u uglu (components/Toasts.tsx): ulete sa desne strane sa malim odskokom, obojeno polje sa znakom
+   nosi značenje, a kroz tekst jednom prođe odsjaj; nestaju same („Animacije sistema 3”). */
 @keyframes toast-in { from { opacity: 0; transform: translateX(110%); } to { opacity: 1; transform: none; } }
 @keyframes toast-out { to { opacity: 0; transform: translateX(40%); } }
-@keyframes toast-edge { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes toast-sweep { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
 .toasts { position: fixed; z-index: 30; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); width: min(420px, calc(100vw - 32px)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
-.toast { position: relative; max-width: 100%; padding: 10px 14px 10px 18px; border: 1px solid rgba(var(--accent-rgb), 0.55); background: rgba(var(--glass-rgb), 0.96); box-shadow: 0 0 24px rgba(var(--accent-rgb), 0.25); font-family: var(--mono); font-size: 13px; letter-spacing: 0.04em; color: var(--bright); animation: toast-in 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
-.toast::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent); transform-origin: top; animation: toast-edge 0.4s 0.2s both; }
-.toast-gold { border-color: rgba(255, 195, 77, 0.6); color: #ffe2a8; }
-.toast-gold::before { background: #ffc34d; }
-.toast-bad { border-color: rgba(255, 107, 129, 0.6); color: #ffd3dc; }
-.toast-bad::before { background: #ff6b81; }
+.toast { --tc: var(--accent); --tc-rgb: var(--accent-rgb); position: relative; display: flex; align-items: stretch; max-width: 100%; overflow: hidden; border: 1px solid rgba(var(--tc-rgb), 0.55); background: rgba(var(--glass-rgb), 0.96); box-shadow: 0 0 24px rgba(var(--tc-rgb), 0.25); color: var(--bright); animation: toast-in 0.45s cubic-bezier(0.2, 1.2, 0.3, 1) both; }
+.toast-ic { flex: none; width: 34px; display: grid; place-items: center; background: var(--tc); color: var(--bg); font-family: var(--display); font-size: 18px; font-weight: 700; }
+.toast-text { position: relative; overflow: hidden; padding: 10px 14px; font-family: var(--mono); font-size: 13px; letter-spacing: 0.04em; }
+.toast-text::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.4) 50%, transparent 70%); transform: translateX(-120%); animation: toast-sweep 0.7s 0.4s both; }
+.toast-gold { --tc: #ffc34d; --tc-rgb: 255, 195, 77; color: #ffe2a8; }
+.toast-bad { --tc: #ff6b81; --tc-rgb: 255, 107, 129; color: #ffd3dc; }
 .toast.out { animation: toast-out 0.35s ease-in both; }
 
 @media (prefers-reduced-motion: reduce) {
-  .auth-beam, .shadow-smoke, .inv-slot.fx-drop::before, .inv-slot.fx-drop::after { display: none !important; }
-  .auth-shell, .auth-shell *, .auth-denied, .auth-denied *, .arena-answer, .inv-slot.fx-drop, .quest-task.fx-tick, .quest-task.fx-tick *, .quest-segs i, .sim-clock *, .toast, .toast::before, .awaken * { animation: none !important; transition: none !important; }
+  .auth-beam, .shadow-smoke, .inv-grid li:has(> .inv-slot.fx-drop)::before, .inv-slot.fx-drop::after, .arena-answer::after, .toast-text::after { display: none !important; }
+  .auth-shell, .auth-shell *, .auth-denied, .auth-denied *, .arena-answer, .inv-slot.fx-drop, .quest-task.fx-tick, .quest-task.fx-tick *, .quest-segs i, .sim-clock *, .toast, .awaken * { animation: none !important; transition: none !important; }
   .auth-shell, .arena-answer, .toast { animation: fx-fade 150ms ease-out both !important; }
   .awaken-rhomb { stroke-dashoffset: 0; }
   .auth-leaving { opacity: 0; }
 }
 [data-motion="reduce"] .auth-beam, [data-motion="reduce"] .shadow-smoke,
-[data-motion="reduce"] .inv-slot.fx-drop::before, [data-motion="reduce"] .inv-slot.fx-drop::after { display: none !important; }
+[data-motion="reduce"] .inv-grid li:has(> .inv-slot.fx-drop)::before, [data-motion="reduce"] .inv-slot.fx-drop::after,
+[data-motion="reduce"] .arena-answer::after, [data-motion="reduce"] .toast-text::after { display: none !important; }
 [data-motion="reduce"] .auth-shell, [data-motion="reduce"] .arena-answer, [data-motion="reduce"] .toast { animation: fx-fade 150ms ease-out both !important; }
 [data-motion="reduce"] .awaken-rhomb { stroke-dashoffset: 0; }
 
@@ -941,3 +943,14 @@ html[data-dir="prev"]::view-transition-new(pg) { animation: vt-in-l 0.32s ease b
 .sound-volume { display: flex; flex-direction: column; gap: 8px; max-width: 420px; }
 .sound-volume input { width: 100%; min-height: 44px; accent-color: var(--accent); }
 .sound-volume input:disabled { opacity: 0.45; }
+
+/* ---------- Animacije sistema 3: veliki prozor (Window glass) ----------
+   Pri otvaranju strane veliki prozor se rasklopi iz svetle linije, pa svetlo jednom obiđe ivicu. Prijava i
+   sistemski prozor već imaju svoje otvaranje, pa se tamo ne ponavlja. Klikovi rade odmah (Playwright čeka). */
+.win-glass { animation: fx3-unfold 0.55s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+.win-trace { position: absolute; z-index: 2; inset: 0; padding: 2px; pointer-events: none; background: conic-gradient(from var(--fx-ang), transparent 0deg 250deg, rgba(var(--accent-rgb), 0.6) 320deg, #fff 352deg, transparent 360deg); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); opacity: 0; animation: card-trace 1s linear 0.45s both; }
+.auth-shell .win-glass, .sysw .win-glass { animation: none; }
+.auth-shell .win-trace, .sysw .win-trace { display: none; }
+@media (prefers-reduced-motion: reduce) { .win-glass { animation: fx-fade 150ms ease-out both; } .win-trace { display: none; } }
+[data-motion="reduce"] .win-glass { animation: fx-fade 150ms ease-out both !important; }
+[data-motion="reduce"] .win-trace { display: none !important; }

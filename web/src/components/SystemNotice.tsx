@@ -2,8 +2,8 @@ import type { CSSProperties, ReactNode } from "react";
 import { useSfx } from "./Fx";
 
 /**
- * Poruka sistema: prozor se otvara od tanke linije, pa ulazi tekst (animacija u styles.css, `.notice`;
- * vrednosti iz dizajn kanvasa, „7 · Animacije sistema”).
+ * Poruka sistema: svetla linija preseče mesto, sve stane na trenutak, pa se iz nje rasklopi prozor i ulazi tekst
+ * (styles.css, `.notice`; „Animacije sistema 3”, novo u starom stilu).
  * Nije modal i ne blokira klikove; čitači ekrana je čuju preko role="status".
  * Prikazuje se samo kad to kaže odgovor API-ja (npr. XpResult.questCompleted), nikad po pogađanju na klijentu.
  */
@@ -11,12 +11,8 @@ export function SystemNotice({ title, children }: { title: string; children?: Re
   useSfx("notice");
   return (
     <section className="notice" role="status">
-      {/* Uglovi „zaključaju” prozor kad se otvori, skener prođe kroz njega, naslov se kuca (--n = broj znakova). */}
-      <i className="notice-corner c1" aria-hidden="true" />
-      <i className="notice-corner c2" aria-hidden="true" />
-      <i className="notice-corner c3" aria-hidden="true" />
-      <i className="notice-corner c4" aria-hidden="true" />
-      <i className="notice-scan" aria-hidden="true" />
+      {/* Svetla linija se raširi u prozor, svetlo jednom obiđe ivicu, pa se naslov kuca (--n = broj znakova). */}
+      <i className="notice-trace" aria-hidden="true" />
       <span className="notice-title" style={{ "--n": title.length } as CSSProperties}>{title}</span>
       {children && <span className="notice-text">{children}</span>}
     </section>

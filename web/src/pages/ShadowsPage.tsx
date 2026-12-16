@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type ShadowRank } from "../api";
@@ -6,13 +6,22 @@ import { ErrorBox, Loading } from "../components/common";
 import { Window } from "../components/Window";
 import { pushToast } from "../lib/toasts";
 
-/** Dim koji se diže i silueta senke sa očima, preko kartice nove senke. Samo dekor, ne prima klikove. */
+/**
+ * Pojava nove senke: na podu se iscrta krug sa znakovima, digne se ljubičasti stub, a silueta izroni iz poda
+ * uz dva bleđa odjeka. Samo dekor, ne prima klikove; posle animacije nestane i kartica ostaje čista.
+ */
 function ShadowSmoke() {
   return (
     <span className="shadow-smoke" aria-hidden="true">
-      {Array.from({ length: 12 }, (_, i) => (
-        <i key={i} style={{ "--d": `${(i * 0.07).toFixed(2)}s`, "--dx": `${((i * 37) % 100) - 50}px` } as CSSProperties} />
-      ))}
+      <svg className="shadow-floor" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="56" />
+        <circle cx="60" cy="60" r="44" />
+        <polygon points="60,16 98,82 22,82" />
+        <polygon points="60,104 22,38 98,38" />
+      </svg>
+      <i className="shadow-col" />
+      <b className="shadow-figure e1" />
+      <b className="shadow-figure e2" />
       <b className="shadow-figure" />
     </span>
   );

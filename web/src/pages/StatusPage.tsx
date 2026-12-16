@@ -26,29 +26,32 @@ function useTimeToMidnight() {
   return [sec / 3600, (sec % 3600) / 60, sec % 60].map((n) => String(Math.floor(n)).padStart(2, "0")).join(":");
 }
 
-/** Romb ranga (zadržan u Sistemu 2.0); okrene se i pusti talas svetla samo kad se rang promeni od poslednjeg prikaza statusa. */
+/** Slova između starog i novog ranga dok se „točak” vrti (samo izgled; pravi rang dolazi sa API-ja). */
+const REEL = ["S", "A", "B", "C", "D", "E"];
+
+/**
+ * Romb ranga (zadržan u Sistemu 2.0). Kad se rang promeni od poslednjeg prikaza statusa: ivica romba se iscrta,
+ * slova se vrte kao na točku od starog do novog ranga i stanu uz bljesak u boji ranga („kovanje”).
+ */
 function RankBadge({ packId, rank }: { packId: string; rank: string }) {
-  // Prethodni rang (ili null): staro slovo se razbije u četiri komada, romb se okrene i zasvetli bojom ranga.
   const previous = useRankChanged(packId, rank);
   const changed = previous !== null;
   useSfx("rank", changed);
+  const strip = changed ? [previous, ...REEL.filter((c) => c !== previous && c !== rank).slice(0, 3), rank] : [];
   return (
     <div className={`rank${changed ? " fx-rank-up" : ""}`} data-rank={rank} role="img" aria-label={`Rang ${rank}`}>
       {changed && (
-        <span className="rank-shards" aria-hidden="true">
-          {[0, 1, 2, 3].map((i) => <span key={i}>{previous}</span>)}
-        </span>
-      )}
-      <span className="rank-letter" aria-hidden="true">{rank}</span>
-      {changed && (
         <>
-          <i className="rank-wave" aria-hidden="true" />
-          <i className="rank-wave w2" aria-hidden="true" />
-          <span className="rank-rays" aria-hidden="true">
-            {Array.from({ length: 8 }, (_, i) => <i key={i} style={{ "--i": i } as CSSProperties} />)}
+          <svg className="rank-draw" viewBox="0 0 92 92" aria-hidden="true"><rect x="1" y="1" width="90" height="90" /></svg>
+          <span className="rank-reel" aria-hidden="true">
+            <span className="rank-reel-strip" style={{ "--n": strip.length - 1 } as CSSProperties}>
+              {strip.map((c, i) => <span key={i}>{c}</span>)}
+            </span>
           </span>
+          <i className="rank-hit" aria-hidden="true" />
         </>
       )}
+      <span className="rank-letter" aria-hidden="true">{rank}</span>
     </div>
   );
 }

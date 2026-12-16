@@ -78,7 +78,7 @@ export function BossPage() {
           </header>
 
           {result?.firstClear && (
-            <RegionCleared title={boss.regionTitle}
+            <RegionCleared title={boss.regionTitle} mark={boss.regionCode}
               rewards={[`+${result.xp.xpAwarded} XP`, `Region ${boss.regionCode} ✓`, ...(result.xp.levelUp ? [`Nivo ${result.xp.level.level}`] : [])]} />
           )}
           {result?.xp.levelUp && <LevelUp level={result.xp.level.level} percent={result.xp.level.percent} />}
