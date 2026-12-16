@@ -1,11 +1,11 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { Link, useParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
 import { ErrorBox, Loading } from "../components/common";
 import { Icon } from "../components/Icon";
 import { QuestCompletedNotice } from "../components/SystemNotice";
-import { DungeonGate, LevelUp } from "../components/Fx";
+import { DungeonGate, LevelUp, useSfx } from "../components/Fx";
 import { AnswerPips, QuestionCard } from "../components/QuestionCard";
 import { Window } from "../components/Window";
 import { shuffledOrder } from "../lib/quiz";
@@ -32,6 +32,9 @@ export function TestPage() {
       qc.invalidateQueries({ queryKey: ["map"] });
     },
   });
+
+  // Zvuk rezultata posle predaje, kad skener otkrije poslednji odgovor (nove animacije, rezultat testa: A).
+  useSfx("result", submit.isSuccess);
 
   if (q.isPending) return <Loading />;
   if (q.isError) return <ErrorBox error={q.error} />;
@@ -65,7 +68,7 @@ export function TestPage() {
       </Window>
 
       {result && (
-        <section className="sys" role="status" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <section className="sys test-result" role="status" style={{ display: "flex", flexDirection: "column", gap: 10, "--n": c.test.length } as CSSProperties}>
           <span className="kicker">[ sistem ] dungeon {result.grade.passed ? "očišćen" : "nije očišćen"}</span>
           <h2 style={{ fontSize: 30 }}>{result.grade.percent}% · {result.grade.correctCount} / {result.grade.total} tačno</h2>
           <span>

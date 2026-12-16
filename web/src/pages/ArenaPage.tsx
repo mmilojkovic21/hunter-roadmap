@@ -4,9 +4,13 @@ import { api, type ArenaCard, type CardRating } from "../api";
 import { ErrorBox, Loading } from "../components/common";
 import { InlineText } from "../components/InlineText";
 import { pushToast } from "../lib/toasts";
-import { sfx } from "../lib/sfx";
+import { sfx, type SfxName } from "../lib/sfx";
+import { pause } from "../components/Fx";
 import { StarStories } from "../components/StarStories";
 import { Window } from "../components/Window";
+
+/** Zvuk pečata po oceni (artifact „Zvuci i animacije A/B”, ocena kartice: B). */
+const RATE_SFX: Record<CardRating, SfxName> = { Forgot: "rateForgot", Partial: "ratePartial", Knew: "rateKnew" };
 
 const RATINGS: { rating: CardRating; key: string; label: string; next: string }[] = [
   { rating: "Forgot", key: "1", label: "Nisam znao", next: "sutra" },
@@ -29,6 +33,8 @@ export function ArenaPage() {
   // Kartice ocenjene u ovom krugu: brojač „Ocenjeno danas” raste odmah, bez ponovnog učitavanja reda.
   // Kartica iz reda još nije ocenjena danas (posle ocene je na redu tek sutra ili kasnije), pa se ne broji dvaput.
   const [session, setSession] = useState<ReadonlySet<string>>(new Set());
+  // Pečat ocene preko kartice pre prelaska na sledeću („Animacije sistema 3”, nove animacije).
+  const [stamp, setStamp] = useState<CardRating | null>(null);
 
   // Nov red (drugi filter ili osvežen red): kreće se od prve kartice, a server već broji ocenjene.
   useEffect(() => {
@@ -42,7 +48,12 @@ export function ArenaPage() {
 
   const rate = useMutation({
     mutationFn: ({ key, rating }: { key: string; rating: CardRating }) => api.rateCard(key, rating),
-    onSuccess: (result) => {
+    onSuccess: async (result, { rating }) => {
+      // Pečat ostaje kratko na staroj kartici; mutacija je za to vreme i dalje „u toku”, pa su dugmad onemogućena.
+      setStamp(rating);
+      sfx(RATE_SFX[rating]);
+      await pause(650);
+      setStamp(null);
       setSession((prev) => new Set(prev).add(result.key));
       const back = result.intervalDays === 1 ? "Kartica se vraća sutra." : `Kartica se vraća za ${result.intervalDays} dana.`;
       const xp = result.xp.xpAwarded > 0 ? `+${result.xp.xpAwarded} XP · ` : "";
@@ -109,7 +120,7 @@ export function ArenaPage() {
       </Window>
 
       <div className="arena-grid">
-        <Window title="Kartica" badge="?" className="arena-card">
+        <Window title="Kartica" badge="?" className={`arena-card${stamp ? " is-stamped" : ""}`}>
           {card ? (
             <>
               <span className="win-label">{data.areas.find((a) => a.key === card.area)?.name ?? card.area} · pogl. {card.chapterId} · {card.isNew ? "nova" : `interval ${card.intervalDays} d`}</span>
@@ -133,6 +144,11 @@ export function ArenaPage() {
                 <button type="button" className="btn primary arena-reveal" aria-keyshortcuts="Space" onClick={() => setRevealed(true)}>
                   Otkrij odgovor <span className="arena-key" aria-hidden="true">Space</span>
                 </button>
+              )}
+              {stamp && (
+                <span className={`arena-stamp stamp-${stamp.toLowerCase()}`} aria-hidden="true">
+                  {RATINGS.find((r) => r.rating === stamp)!.label}
+                </span>
               )}
               {rate.isError && <ErrorBox error={rate.error} />}
             </>

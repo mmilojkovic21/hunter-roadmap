@@ -954,3 +954,66 @@ html[data-dir="prev"]::view-transition-new(pg) { animation: vt-in-l 0.32s ease b
 @media (prefers-reduced-motion: reduce) { .win-glass { animation: fx-fade 150ms ease-out both; } .win-trace { display: none; } }
 [data-motion="reduce"] .win-glass { animation: fx-fade 150ms ease-out both !important; }
 [data-motion="reduce"] .win-trace { display: none !important; }
+
+/* ---------- Animacije sistema 3: nove animacije (artifact „Zvuci i animacije A/B”, „Nove animacije”) ----------
+   Mesta gde se ranije ništa nije pomeralo. Isti izgled, samo CSS, ne blokiraju klikove. */
+
+/* Arena: pečat ocene preko kartice (B), kartica izbledi pre sledeće. */
+@keyframes arena-stamp { from { opacity: 0; transform: translate(-50%, -50%) rotate(-12deg) scale(2.4); } to { opacity: 1; transform: translate(-50%, -50%) rotate(-12deg); } }
+@keyframes arena-dim { to { opacity: 0.35; transform: scale(0.98); } }
+.arena-card .win-body { position: relative; }
+.arena-card.is-stamped .win-body > :not(.arena-stamp) { animation: arena-dim 0.35s 0.3s both; }
+.arena-stamp { --sc: var(--ok); position: absolute; z-index: 2; left: 50%; top: 50%; padding: 4px 16px; border: 3px solid var(--sc); background: rgba(var(--glass-rgb), 0.75); color: var(--sc); font-family: var(--display); font-size: 26px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; pointer-events: none; box-shadow: 0 0 18px color-mix(in srgb, var(--sc) 45%, transparent); animation: arena-stamp 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.arena-stamp.stamp-partial { --sc: var(--warn); }
+.arena-stamp.stamp-forgot { --sc: #ff6b81; }
+
+/* Rezultat testa (A): skener pređe preko traka odgovora i otkriva tačno/netačno jedno po jedno, pa iskoči rezultat. */
+@keyframes pip-reveal { from { opacity: 0.25; transform: scaleY(0.4); } to { opacity: 1; transform: none; } }
+@keyframes pips-scan { from { left: 0; opacity: 1; } 90% { opacity: 1; } to { left: 100%; opacity: 0; } }
+.pips { position: relative; }
+.pips.fx-graded span { animation: pip-reveal 0.25s cubic-bezier(0.2, 1.4, 0.4, 1) calc(0.1s + var(--i) * 0.12s) both; }
+.pips.fx-graded span.ok { box-shadow: 0 0 8px rgba(95, 224, 183, 0.7); }
+.pips.fx-graded span.bad { box-shadow: 0 0 8px rgba(255, 107, 129, 0.7); }
+.pips.fx-graded::after { content: ""; position: absolute; top: -6px; bottom: -6px; width: 3px; background: #fff; box-shadow: 0 0 12px var(--accent); pointer-events: none; animation: pips-scan calc(0.2s + var(--n) * 0.12s) linear both; }
+.test-result h2 { animation: lv-pop 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.2s + var(--n, 5) * 0.12s) both; }
+
+/* Slobodni poen (B): red statistike zasvetli, cifra se prevrne, „+N” ispliva. */
+@keyframes stat-flash { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes stat-flip { 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg); } 100% { transform: none; } }
+@keyframes stat-plus { 0% { opacity: 0; transform: translateY(6px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-30px); } }
+.stat-row { position: relative; }
+.stat-flash { position: absolute; inset: 0; pointer-events: none; border: 1px solid var(--accent); background: rgba(var(--accent-rgb), 0.14); box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.5); opacity: 0; animation: stat-flash 0.7s ease-out both; }
+.stat-row.fx-point .stat-val { display: inline-block; animation: stat-flip 0.45s ease-in-out 0.1s both; }
+.stat-plus { position: absolute; right: 52px; top: 4px; pointer-events: none; font-family: var(--display); font-size: 18px; font-weight: 700; color: #ffc34d; text-shadow: 0 0 10px rgba(255, 195, 77, 0.8); opacity: 0; animation: stat-plus 1s ease-out 0.25s both; }
+
+/* Niz dana +1 (A): plamen se rasplamsa, broj se zarola sa starog na novi. */
+@keyframes streak-flare { 0% { transform: scale(1); } 45% { transform: scale(1.8); } 100% { transform: scale(1.15); } }
+@keyframes streak-roll { to { transform: translateY(-1.55em); } }
+.status-streak.fx-streak .flame { animation: streak-flare 0.7s cubic-bezier(0.2, 1.5, 0.4, 1) 0.2s both; }
+.streak-roll { display: inline-block; height: 1.55em; overflow: hidden; line-height: 1.55em; }
+.streak-roll span { display: block; animation: streak-roll 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) 0.35s both; }
+
+/* Nova titula (A): otkuca se slovo po slovo ispod imena, kao poruka sistema (--n = broj znakova). */
+.status-title.fx-type { width: calc(var(--n, 20) * 1ch); max-width: 100%; overflow: hidden; white-space: nowrap; border-right: 2px solid transparent; animation: notice-type 0.6s steps(var(--n, 20)) 0.4s both, notice-caret 0.5s steps(1) 0.4s 3; }
+
+/* Kamen fokusa (A): kamen pulsira dvaput, zrak energije stigne do oznake ×2. */
+@keyframes stone-pulse { 50% { transform: rotate(45deg) scale(1.15); box-shadow: 0 0 34px var(--accent), 0 0 70px rgba(var(--accent-rgb), 0.5); } }
+@keyframes stone-beam { from { transform: scaleX(0); } to { transform: none; } }
+.stone-fx { position: relative; height: 70px; margin: 6px 0 2px; display: flex; align-items: center; gap: 0; pointer-events: none; }
+.stone-gem { flex: none; width: 34px; height: 34px; margin: 0 14px; transform: rotate(45deg); background: linear-gradient(135deg, #bfe9ff, var(--accent) 50%, #1a3f7a); box-shadow: 0 0 18px var(--accent); animation: stone-pulse 0.5s ease-in-out 2; }
+.stone-beam { flex: 1; max-width: 220px; height: 3px; background: linear-gradient(90deg, var(--accent), #ffc34d); box-shadow: 0 0 10px var(--accent); transform-origin: left; animation: stone-beam 0.6s cubic-bezier(0.6, 0, 0.3, 1) 1s both; }
+.stone-x2 { margin-left: 8px; padding: 2px 12px; border: 1px solid #ffc34d; color: #ffc34d; font-family: var(--display); font-size: 24px; font-weight: 700; animation: lv-pop 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) 1.55s both; }
+
+/* Izveštaj simulacije (A): trake po oblastima rastu jedna za drugom. */
+@keyframes sim-bar { from { transform: scaleX(0); } }
+.sim-report-row .arena-bar span { transform-origin: left; animation: sim-bar 0.6s cubic-bezier(0.3, 0.8, 0.2, 1) calc(0.1s + var(--i) * 0.25s) both; }
+.sim-report-row .arena-bar-pct { animation: fx-fade 0.2s calc(0.5s + var(--i) * 0.25s) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .stat-flash, .stat-plus, .stone-fx, .pips.fx-graded::after { display: none; }
+  .arena-stamp, .arena-card.is-stamped .win-body > *, .pips.fx-graded span, .test-result h2, .stat-row.fx-point .stat-val,
+  .status-streak.fx-streak .flame, .streak-roll span, .status-title.fx-type, .sim-report-row .arena-bar span, .sim-report-row .arena-bar-pct { animation: none; }
+  .streak-roll span:first-child { display: none; }
+}
+[data-motion="reduce"] .stat-flash, [data-motion="reduce"] .stat-plus, [data-motion="reduce"] .stone-fx, [data-motion="reduce"] .pips.fx-graded::after { display: none !important; }
+[data-motion="reduce"] .streak-roll span:first-child { display: none; }

@@ -101,13 +101,14 @@ export function RegionCleared({ title, mark, rewards }: { title: string; mark: s
 }
 
 /**
- * Pusti zvuk događaja jednom, kad `when` prvi put postane tačno (obično pri pojavi animacije).
- * Ref čuva da StrictMode u razvoju, koji efekat pokrene dvaput, ne pusti zvuk dvaput.
+ * Pusti zvuk događaja kad `when` postane tačno (obično pri pojavi animacije), pa opet tek kad bude netačno
+ * i ponovo tačno (npr. novi pokušaj testa). Ref čuva da StrictMode u razvoju ne pusti zvuk dvaput.
  */
 export function useSfx(name: SfxName, when = true) {
   const played = useRef(false);
   useEffect(() => {
-    if (!when || played.current) return;
+    if (!when) { played.current = false; return; }
+    if (played.current) return;
     played.current = true;
     sfx(name);
   }, [name, when]);
