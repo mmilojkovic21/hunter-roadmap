@@ -5,7 +5,7 @@ import { api } from "../api";
 import { ErrorBox, Loading } from "../components/common";
 import { Icon } from "../components/Icon";
 import { AnswerPips, QuestionCard } from "../components/QuestionCard";
-import { LevelUp, RegionCleared } from "../components/Fx";
+import { LevelUp, RegionCleared, useSfx } from "../components/Fx";
 import { shuffledOrder } from "../lib/quiz";
 
 /**
@@ -49,7 +49,7 @@ export function BossPage() {
 
       {!boss && (
         <section className="boss-gate" aria-labelledby="gate-h">
-          <i className="boss-alarm" aria-hidden="true" />
+          <BossAlarm />
           <i className="boss-band t" aria-hidden="true" />
           <i className="boss-band b" aria-hidden="true" />
           <span className="boss-warn">[ UPOZORENJE ] BOSS GATE</span>
@@ -78,7 +78,7 @@ export function BossPage() {
           </header>
 
           {result?.firstClear && (
-            <RegionCleared title={boss.regionTitle}
+            <RegionCleared title={boss.regionTitle} mark={boss.regionCode}
               rewards={[`+${result.xp.xpAwarded} XP`, `Region ${boss.regionCode} ✓`, ...(result.xp.levelUp ? [`Nivo ${result.xp.level.level}`] : [])]} />
           )}
           {result?.xp.levelUp && <LevelUp level={result.xp.level.level} percent={result.xp.level.percent} />}
@@ -117,4 +117,10 @@ export function BossPage() {
       )}
     </>
   );
+}
+
+/** Crvena vinjeta boss gate-a; pri pojavi pušta i zvuk (otkucaji srca). */
+function BossAlarm() {
+  useSfx("boss");
+  return <i className="boss-alarm" aria-hidden="true" />;
 }

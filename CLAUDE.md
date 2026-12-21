@@ -350,6 +350,29 @@ Sve u `styles.css` („Animacije sistema 2”), samo CSS, smanjeni pokreti = fad
   karte), poruka sistema (uglovi, skener, kucanje sa `--n`), kazna (rotaciono svetlo, „cepanje” prozora, ivica koja teče).
   Pazi: `.rank-letter` (ne `.rank span`), jer su komadi i zraci takođe span-ovi u rotiranom rombu.
 
+## Animacije sistema 3 i zvuk (16. 12. 2026)
+
+Po izboru iz artifact-a „Zvuci i animacije A/B” (zvuk) i „Sada, stari stil, Sistem 3.0” (za svih 14 postojećih:
+„novo u starom stilu”). Okidači su isti kao pre (odgovori API-ja), izgled isti (staklo, Rajdhani, boje teme), menja se pokret.
+Samo CSS (`styles.css`: „Animacije sistema 3”, `fx3-*` keyframes), bez nove biblioteke; smanjeni pokreti = fade.
+- **Zvuk:** `lib/sfx.ts` (Web Audio: oscilatori, šum, kratak odjek; bez fajlova i licenci), `sfx(name)` + `useSfx(name, when)`
+  u `Fx.tsx` (jednom po pojavi, opet tek posle `when = false`). Podešavanje po uređaju u localStorage (`hunter.sound`:
+  `on` podrazumevano false, `ui` za klik/meni/prelaz/tajmer, `volume`), sekcija „Zvuk” u Podešavanjima; nije u nalogu.
+  Pregledač ne pušta zvuk pre prvog klika (boot je obično tih). Izbor: A „Kristal” svuda osim B „Puls” za poruke u uglu,
+  nov predmet, štikliranje, ocenu kartice, slobodni poen i zvuke interfejsa; izvučena senka bez zvuka.
+  `pushToast(text, tone, silent)`: stranica koja pušta svoj zvuk (predmet, kamen) utišava zvuk poruke.
+- **Postojeće, nov pokret:** veliki prozor (`Window glass`) i poruka sistema se rasklope iz svetle linije sa kratkim
+  zastojem, svetlo obiđe ivicu (`.win-trace`, `.notice-trace`); poruke u uglu sa obojenim znakom i odsjajem; +XP veliki
+  obris broja iza dugmeta (`.fx-anchor` je `isolation: isolate`); level up prelom panela i veliki broj (`.levelup-half`);
+  kapija portal (`.gate-seam` → `.gate-lens`, `GATE_MS` 1700); rang „kovanje” (`.rank-draw`, `.rank-reel-strip` od starog
+  do novog slova); boss RGB glitch, HP od centra, tri trzaja; region pečat sa slovom regiona (`RegionCleared mark`);
+  kazna crvene roletne (`.penalty-shut`, fixed u dijalogu bez transform-a, z-index -1); senka krug na podu i silueta;
+  predmet stub u boji retkosti na `li:has(> .fx-drop)` (slot je providan dok se ne okrene); odgovor u areni skener.
+- **Nove animacije:** pečat ocene u areni (onSuccess čeka 650 ms pa prelazi), skener rezultata testa (`.pips.fx-graded`),
+  slobodni poen (`StatRow`: red zasvetli, cifra se prevrne, „+N”), niz dana +1 i nova titula (`SeenStatus.streak/title`,
+  stari zapis bez njih ne pokreće animaciju), kamen fokusa (`StoneActivated`), trake izveštaja simulacije.
+- Sistem 3.0 (nov izgled svih ekrana) se razvija posebno, kao kanvas; u aplikaciju ne ulazi bez posebne odluke.
+
 ## Glavni meni (14. 12. 2026, artifact „Predlozi menija”, kartica „Finalno”)
 
 Bočni meni je uklonjen. `components/Menu.tsx` (komponente), `lib/menu.ts` (pravila: strane, značke, smer prelaza,

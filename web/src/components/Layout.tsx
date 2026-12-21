@@ -1,9 +1,10 @@
-import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, isUnauthorized } from "../api";
 import { Loading } from "./common";
 import { Toasts } from "./Toasts";
+import { sfx } from "../lib/sfx";
 import { Dock, Island, MoreSheet, SystemWindow, TabBar, TopBar, useMenuData, useSwipeNav, useSystemKey } from "./Menu";
 
 export function Layout() {
@@ -17,6 +18,21 @@ export function Layout() {
   const [moreOpen, setMoreOpen] = useState(false);
   useSystemKey(setSysOpen);
   const swipe = useSwipeNav();
+
+  // Zvuk interfejsa: tihi klik na dugmad sistema i kratak zvuk pri prelazu na drugu stranu (lib/sfx.ts).
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if ((e.target as HTMLElement).closest(".btn, .stat-add, .pill, [role=switch], [role=radio], .dock a, .bt, .tb-pill, .tabbar a, .tabbar button")) sfx("click");
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, []);
+  const lastPath = useRef(location.pathname);
+  useEffect(() => {
+    if (location.pathname === lastPath.current) return;
+    lastPath.current = location.pathname;
+    sfx("nav");
+  }, [location.pathname]);
 
   // Tema i sjaj se primenjuju na <html>, pa ih koriste svi ekrani (styles.css).
   useEffect(() => {

@@ -5,6 +5,7 @@ import { ErrorBox, Loading } from "../components/common";
 import { useNewSince } from "../components/Fx";
 import { Window } from "../components/Window";
 import { pushToast } from "../lib/toasts";
+import { sfx } from "../lib/sfx";
 
 const FILTERS: { key: ItemKind | null; label: string }[] = [
   { key: null, label: "Sve" },
@@ -38,11 +39,15 @@ export function InventoryPage() {
       pushToast(key ? "[ SISTEM ] Titula postavljena" : "[ SISTEM ] Titula skinuta");
     },
   });
+  // Aktiviran kamen: kratka animacija u prozoru (kamen pulsira, zrak do oznake ×2) sa svojim zvukom.
+  const [stoneFx, setStoneFx] = useState(0);
   const stone = useMutation({
     mutationFn: api.useFocusStone,
     onSuccess: () => {
       refresh();
-      pushToast("[ SISTEM ] Kamen fokusa aktiviran", "gold");
+      pushToast("[ SISTEM ] Kamen fokusa aktiviran", "gold", true);
+      sfx("stone");
+      setStoneFx((n) => n + 1);
     },
   });
 
@@ -51,7 +56,9 @@ export function InventoryPage() {
   const fresh = useNewSince(owned && "hunter.items", owned);
   const freshCount = fresh.size;
   useEffect(() => {
-    if (freshCount > 0) pushToast(freshCount === 1 ? "[ ! ] Nov predmet u inventaru" : `[ ! ] ${freshCount} nova predmeta u inventaru`, "gold");
+    if (freshCount === 0) return;
+    pushToast(freshCount === 1 ? "[ ! ] Nov predmet u inventaru" : `[ ! ] ${freshCount} nova predmeta u inventaru`, "gold", true);
+    sfx("item");;
   }, [freshCount]);
 
   if (inventory.isPending) return <Loading />;
@@ -67,6 +74,7 @@ export function InventoryPage() {
             <button key={f.label} type="button" className="btn" aria-pressed={filter === f.key} onClick={() => setFilter(f.key)}>{f.label}</button>
           ))}
         </div>
+        {stoneFx > 0 && <StoneActivated key={stoneFx} />}
         {inventory.data.nextPointValue === 2 && <p className="inv-note" role="status">Kamen fokusa je aktivan: sledeći slobodni poen vredi 2.</p>}
         <ul className="inv-grid">
           {items.map((i) => (
@@ -111,6 +119,17 @@ function Detail({ item, busy, onEquip, onUnequip, onUse }: {
       {item.action === "unequip" && <button type="button" className="btn" disabled={busy} onClick={onUnequip}>Skini titulu</button>}
       {item.action === "use" && <button type="button" className="btn primary" disabled={busy} onClick={onUse}>Aktiviraj kamen</button>}
       {item.active && <p className="inv-note">Titula se prikazuje u prozoru STATUS.</p>}
+    </div>
+  );
+}
+
+/** Kamen fokusa pulsira dvaput, pa zrak energije stigne do oznake ×2 (nove animacije, kamen fokusa: A). Samo dekor. */
+function StoneActivated() {
+  return (
+    <div className="stone-fx" aria-hidden="true">
+      <i className="stone-gem" />
+      <i className="stone-beam" />
+      <b className="stone-x2">×2</b>
     </div>
   );
 }

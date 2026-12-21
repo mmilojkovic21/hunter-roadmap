@@ -25,6 +25,8 @@ export function Window({ title, level = 2, glass = false, badge = "!", className
         <Heading id={id} className="win-title">{title}</Heading>
       </div>
       <div className="win-body">{children}</div>
+      {/* Pri otvaranju velikog prozora svetlo jednom obiđe ivicu (styles.css, „Animacije sistema 3”). */}
+      {glass && <i className="win-trace" aria-hidden="true" />}
     </section>
   );
 }

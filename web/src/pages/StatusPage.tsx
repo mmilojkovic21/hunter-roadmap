@@ -1,11 +1,12 @@
 import { Link } from "react-router";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type DailyQuestTaskView, type StatusView } from "../api";
 import { ErrorBox, Loading, STATUS_LABEL } from "../components/common";
 import { Icon } from "../components/Icon";
 import { isPenaltyActive } from "../lib/menu";
-import { Flame, useCountUp, useNewSince, useRankChanged, useSeenNumbers } from "../components/Fx";
+import { Flame, useCountUp, useNewSince, useRankChanged, useSeenNumbers, useSfx } from "../components/Fx";
+import { sfx } from "../lib/sfx";
 import { Window } from "../components/Window";
 import { PenaltyDialog } from "../components/PenaltyDialog";
 import { InlineText } from "../components/InlineText";
@@ -26,28 +27,32 @@ function useTimeToMidnight() {
   return [sec / 3600, (sec % 3600) / 60, sec % 60].map((n) => String(Math.floor(n)).padStart(2, "0")).join(":");
 }
 
-/** Romb ranga (zadržan u Sistemu 2.0); okrene se i pusti talas svetla samo kad se rang promeni od poslednjeg prikaza statusa. */
+/** Slova između starog i novog ranga dok se „točak” vrti (samo izgled; pravi rang dolazi sa API-ja). */
+const REEL = ["S", "A", "B", "C", "D", "E"];
+
+/**
+ * Romb ranga (zadržan u Sistemu 2.0). Kad se rang promeni od poslednjeg prikaza statusa: ivica romba se iscrta,
+ * slova se vrte kao na točku od starog do novog ranga i stanu uz bljesak u boji ranga („kovanje”).
+ */
 function RankBadge({ packId, rank }: { packId: string; rank: string }) {
-  // Prethodni rang (ili null): staro slovo se razbije u četiri komada, romb se okrene i zasvetli bojom ranga.
   const previous = useRankChanged(packId, rank);
   const changed = previous !== null;
+  useSfx("rank", changed);
+  const strip = changed ? [previous, ...REEL.filter((c) => c !== previous && c !== rank).slice(0, 3), rank] : [];
   return (
     <div className={`rank${changed ? " fx-rank-up" : ""}`} data-rank={rank} role="img" aria-label={`Rang ${rank}`}>
       {changed && (
-        <span className="rank-shards" aria-hidden="true">
-          {[0, 1, 2, 3].map((i) => <span key={i}>{previous}</span>)}
-        </span>
-      )}
-      <span className="rank-letter" aria-hidden="true">{rank}</span>
-      {changed && (
         <>
-          <i className="rank-wave" aria-hidden="true" />
-          <i className="rank-wave w2" aria-hidden="true" />
-          <span className="rank-rays" aria-hidden="true">
-            {Array.from({ length: 8 }, (_, i) => <i key={i} style={{ "--i": i } as CSSProperties} />)}
+          <svg className="rank-draw" viewBox="0 0 92 92" aria-hidden="true"><rect x="1" y="1" width="90" height="90" /></svg>
+          <span className="rank-reel" aria-hidden="true">
+            <span className="rank-reel-strip" style={{ "--n": strip.length - 1 } as CSSProperties}>
+              {strip.map((c, i) => <span key={i}>{c}</span>)}
+            </span>
           </span>
+          <i className="rank-hit" aria-hidden="true" />
         </>
       )}
+      <span className="rank-letter" aria-hidden="true">{rank}</span>
     </div>
   );
 }
@@ -85,8 +90,11 @@ function PenaltyGate({ packId, reviews }: { packId: string; reviews: DailyQuestT
 
 const points = (n: number) => (n === 1 ? "1 slobodan poen" : `${n} slobodna poena`);
 
-/** Brojke sa statusa koje se pamte između poseta, da bi se nova vrednost odbrojala od stare. */
-interface SeenStatus { level: number; xp: number; points: number; stats: Record<string, number> }
+/**
+ * Brojke sa statusa koje se pamte između poseta, da bi se nova vrednost odbrojala od stare. Niz i titula su
+ * dodati kasnije (Animacije sistema 3), pa ih stari zapis nema: tada nema ni animacije.
+ */
+interface SeenStatus { level: number; xp: number; points: number; stats: Record<string, number>; streak?: number; title?: string | null }
 
 /**
  * Prozor STATUS (kanvas „9 · Sistem 2.0”): levo identitet (romb, nivo, podaci, XP traka),
@@ -101,7 +109,13 @@ function StatusWindow({ s }: { s: StatusView }) {
   const seen = useSeenNumbers<SeenStatus>(`hunter.seen.${s.pack.id}`, {
     level: s.level.level, xp: s.level.xpIntoLevel, points: s.freePoints,
     stats: Object.fromEntries(s.stats.map((st) => [st.key, st.value])),
+    streak: s.streak, title: s.activeTitle,
   });
+  // Nov dan u nizu i nova titula od poslednjeg pogleda na status („Animacije sistema 3”, nove animacije: A).
+  const streakFrom = seen?.streak !== undefined && seen.streak < s.streak ? seen.streak : null;
+  const newTitle = seen !== null && "title" in seen && !!s.activeTitle && seen.title !== s.activeTitle;
+  useSfx("streak", streakFrom !== null);
+  useSfx("title", newTitle && streakFrom === null);
   const level = useCountUp(s.level.level, seen?.level);
   // Posle level-up-a XP u nivou je manji nego pre, pa traka kreće od nule umesto da se „vraća”.
   const xp = useCountUp(s.level.xpIntoLevel, seen && seen.level === s.level.level ? seen.xp : 0);
@@ -120,7 +134,8 @@ function StatusWindow({ s }: { s: StatusView }) {
             </div>
             <dl className="status-data">
               <dt className="win-label">Ime</dt><dd>Hunter</dd>
-              {s.activeTitle && (<><dt className="win-label">Titula</dt><dd className="status-title">{s.activeTitle}</dd></>)}
+              {s.activeTitle && (<><dt className="win-label">Titula</dt>
+                <dd className={`status-title${newTitle ? " fx-type" : ""}`} style={{ "--n": s.activeTitle.length } as CSSProperties}>{s.activeTitle}</dd></>)}
               <dt className="win-label">Klasa</dt><dd>{s.pack.title}</dd>
               <dt className="win-label">Rang</dt>
               <dd>
@@ -128,10 +143,13 @@ function StatusWindow({ s }: { s: StatusView }) {
                 {s.nextRank ? ` · ${s.nextRank} na ${s.nextRankAtPct}% očišćenih (sada ${s.completionPct}%)` : " · najviši rang"}
               </dd>
               <dt className="win-label">Niz</dt>
-              <dd className="status-streak">
-                {/* Plamen treperi dok je niz živ; dok danas nema XP-a mirniji je i bleđi, bez varnica. */}
+              <dd className={`status-streak${streakFrom !== null ? " fx-streak" : ""}`}>
+                {/* Plamen treperi dok je niz živ; dok danas nema XP-a mirniji je i bleđi, bez varnica.
+                    Nov dan u nizu: plamen se rasplamsa, a broj se zarola sa starog na novi. */}
                 <Flame streak={s.streak} todayXp={s.todayXp} />
-                {s.streak} {s.streak === 1 ? "dan" : "dana"} · danas +{s.todayXp} XP
+                {streakFrom !== null
+                  ? <span className="streak-roll"><span aria-hidden="true">{streakFrom}</span><span>{s.streak}</span></span>
+                  : s.streak} {s.streak === 1 ? "dan" : "dana"} · danas +{s.todayXp} XP
               </dd>
             </dl>
           </div>
@@ -172,8 +190,20 @@ function StatRow({ st, from, canAdd, onAdd }: {
   st: StatusView["stats"][number]; from?: number; canAdd: boolean; onAdd: () => void;
 }) {
   const value = useCountUp(st.value, from);
+  // Dodeljen poen (vrednost porasla dok je stranica otvorena): red zasvetli, cifra se prevrne, „+N” ispliva.
+  const [bump, setBump] = useState<{ n: number; by: number } | null>(null);
+  const prev = useRef(st.value);
+  useEffect(() => {
+    if (st.value > prev.current) {
+      setBump((b) => ({ n: (b?.n ?? 0) + 1, by: st.value - prev.current }));
+      sfx("point");
+    }
+    prev.current = st.value;
+  }, [st.value]);
   return (
-    <li className="stat-row">
+    <li className={`stat-row${bump ? " fx-point" : ""}`}>
+      {bump && <i key={bump.n} className="stat-flash" aria-hidden="true" />}
+      {bump && <span key={`p${bump.n}`} className="stat-plus" aria-hidden="true">+{bump.by}</span>}
       <span className="stat-key" style={{ color: st.color }}>{st.key}</span>
       <span className="stat-name">
         <span>{st.name}</span>
@@ -181,7 +211,7 @@ function StatRow({ st, from, canAdd, onAdd }: {
           {st.done} / {st.total} poglavlja{st.points > 0 && ` · ${st.points} ${st.points === 1 ? "poen" : "poena"}`}
         </span>
       </span>
-      <span className="stat-val">{value}</span>
+      <span key={bump?.n ?? 0} className="stat-val">{value}</span>
       <button type="button" className="stat-add" aria-label={`Dodeli poen: ${st.name}`} disabled={!canAdd} onClick={onAdd}>
         <span aria-hidden="true">+</span>
       </button>
@@ -198,6 +228,7 @@ function QuestWindow({ packId, quest, penaltyWarning }: { packId: string; quest:
   // Zadaci završeni od poslednjeg pogleda na status: žig ✓ i segment trake se napuni (jednom, ne pri svakom ulasku).
   const done = quest?.tasks.filter((t) => t.done).map((t) => taskKey(quest.day, t));
   const fresh = useNewSince(quest ? `hunter.quest.${packId}` : undefined, done);
+  useSfx("check", fresh.size > 0);
   return (
     <Window title="Dnevni zadatak">
       {!quest && <span className="muted">Sve je očišćeno. Učitaj novi paket u Biblioteci.</span>}

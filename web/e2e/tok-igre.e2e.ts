@@ -23,7 +23,7 @@ test.describe.serial("tok igre", () => {
     await expect(levelUp).toBeVisible();
     await expect(levelUp).toContainText("LEVEL UP");
     await expect(levelUp).toContainText("Nivo 1 → 2");
-    await expect(levelUp.locator(".levelup-burst i")).toHaveCount(12);   // zraci iz trake
+    await expect(levelUp.locator(".levelup-half")).toHaveCount(2);   // polovine panela koje se razmaknu
   });
 
   test("test poglavlja: kapija ne blokira klikove i sama nestane", async ({ page }) => {
@@ -63,7 +63,7 @@ test.describe.serial("tok igre", () => {
     const notice = page.locator(".notice");
     await expect(notice).toBeVisible();
     await expect(notice).toContainText("DNEVNI ZADATAK ZAVRŠEN");
-    await expect(notice.locator(".notice-corner")).toHaveCount(4);
+    await expect(notice.locator(".notice-trace")).toBeAttached();   // svetlo koje obiđe ivicu
 
     await page.goto("/");
     await expect(page.getByText("Zadatak završen! Osvojen 1 slobodan poen.")).toBeVisible();
@@ -92,7 +92,7 @@ test.describe.serial("tok igre", () => {
     // Status: 9 od 89 poglavlja = 10% (zaokruženo naniže) = rang D, pa se romb okrene.
     await page.goto("/");
     await expect(page.locator(".rank.fx-rank-up")).toBeVisible();
-    await expect(page.locator(".rank-shards span").first()).toHaveText("E");   // staro slovo se razbije
+    await expect(page.locator(".rank-reel-strip span").first()).toHaveText("E");   // točak kreće od starog slova
     await expect(page.getByLabel("Rang D")).toBeVisible();
 
     // Boss: bljesak na gate-u, ulazak, tačni odgovori, DUNGEON CLEARED sa nagradama.
@@ -107,7 +107,7 @@ test.describe.serial("tok igre", () => {
     const cleared = page.locator(".cleared");
     await expect(cleared).toBeVisible();
     await expect(cleared).toContainText("DUNGEON CLEARED");
-    await expect(cleared.locator(".cleared-dust i")).toHaveCount(14);
+    await expect(cleared.locator(".cleared-seal")).toBeVisible();   // pečat sa slovom regiona
     await expect(cleared.locator(".cleared-chip").first()).toHaveText("+500 XP");
 
     await page.goto("/map?r=0");
