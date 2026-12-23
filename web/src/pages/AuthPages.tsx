@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type SubmitEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type SubmitEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../api";
@@ -7,6 +7,7 @@ import { Window } from "../components/Window";
 import { authErrorMessage } from "../lib/authErrors";
 import { sfx } from "../lib/sfx";
 import { passwordRank, PASSWORD_RANKS } from "../lib/passwordRank";
+import { bowPull } from "../lib/bowPull";
 import { Logo } from "../components/Logo";
 
 /**
@@ -17,6 +18,7 @@ import { Logo } from "../components/Logo";
  * Animacije („Animacije sistema”, styles.css „Prijava i registracija”): prozor se otvara iz linije, skener prelazi
  * preko forme dok traje provera, redovi „OK” se potvrđuju tek kad API zaista odgovori, pa „PRISTUP ODOBREN”
  * (ili buđenje igrača posle registracije) i prozor se sklopi. Greška trese prozor. Uz smanjene pokrete nema čekanja.
+ * Logo je luk koji prati unos (lib/bowPull.ts): kucanje zateže tetivu, greška je popusti, uspešna prijava odapne strelu.
  */
 export function LoginPage() {
   return <AuthForm mode="login" />;
@@ -42,8 +44,11 @@ function AuthForm({ mode }: { mode: "login" | "register" }) {
   // a efekat ponovo pokreće animaciju za svaku novu grešku, ne samo prvu.
   const [denied, setDenied] = useState(0);
   const shell = useRef<HTMLDivElement>(null);
+  const brand = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (denied > 0) replayClass(shell.current, "auth-denied");
+    if (denied === 0) return;
+    replayClass(shell.current, "auth-denied");
+    replayClass(brand.current, "bow-slack");
   }, [denied]);
   const register = mode === "register";
   const busy = phase !== "form";
@@ -101,8 +106,9 @@ function AuthForm({ mode }: { mode: "login" | "register" }) {
         <div className="scene-scan" />
       </div>
       <main className="auth-main" tabIndex={-1}>
-        <div className="auth-brand" aria-hidden="true">
-          <Logo size={72} />
+        <div ref={brand} className={`auth-brand${denied > 0 ? " bow-slack" : ""}${phase === "granted" || phase === "leaving" ? " bow-shot" : ""}`}
+          style={{ "--pull": bowPull(email, password) } as CSSProperties} aria-hidden="true">
+          <Logo size={112} />
           <div className="brand-name">Hunter Roadmap</div>
         </div>
         <div ref={shell} className={`auth-shell${denied > 0 ? " auth-denied" : ""}${phase === "checking" ? " auth-scanning" : ""}${phase === "leaving" ? " auth-leaving" : ""}`}>

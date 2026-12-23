@@ -33,8 +33,11 @@ test.describe("nalozi", () => {
     await page.goto("/login");
     await page.getByLabel("Email").fill(E2E_EMAIL);
     await page.getByLabel("Lozinka").fill("pogresna-lozinka");
+    // Logo je luk koji prati unos: puna forma = zategnuta tetiva (lib/bowPull.ts).
+    await expect(page.locator(".auth-brand")).toHaveAttribute("style", /--pull:\s*1/);
     await page.getByRole("button", { name: "Prijavi se" }).click();
     await expect(page.getByRole("alert")).toContainText("Pogrešan email ili lozinka.");
+    await expect(page.locator(".auth-brand")).toHaveClass(/bow-slack/);
 
     await page.goto("/register");
     await expect(page.getByRole("heading", { name: "Registracija" })).toBeVisible();

@@ -6,6 +6,9 @@ export type BootMode = "full" | "short" | "static";
 /** Kada se pojavljuje „OK” za red i (0–3) u punoj verziji: 1,2 s, pa na svakih 0,3 s. */
 export const okAt = (row: number) => 1200 + row * 300;
 
+/** Kada su svi delovi logoa na mestu (CSS .boot-shard); pre toga nema šta da odleti u zaglavlje. */
+export const ASSEMBLED_AT = 1250;
+
 /** Kada najranije iskače „PRISTUP ODOBREN”. */
 export const GRANT_AT = 2650;
 

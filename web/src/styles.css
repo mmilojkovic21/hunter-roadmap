@@ -560,7 +560,7 @@ h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: 0.02em; }
 .auth-page { min-height: 100vh; display: grid; place-items: center; padding: 32px 16px; }
 .auth-main { position: relative; z-index: 1; width: min(440px, 100%); display: flex; flex-direction: column; gap: 20px; }
 .auth-main:focus { outline: none; }
-.auth-brand { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.auth-brand { display: flex; flex-direction: column; align-items: center; gap: 22px; }
 .auth-lead { margin: 0 0 18px; color: var(--muted-2); line-height: 1.55; }
 .auth-form { display: flex; flex-direction: column; gap: 16px; }
 .auth-form .btn { width: 100%; }
@@ -706,6 +706,41 @@ h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: 0.02em; }
 .auth-denied .win { animation: auth-red 0.9s; border-color: #ff6b81; }
 .auth-denied .auth-error { animation: auth-glitch 0.4s 2; }
 .auth-leaving { animation: auth-close 0.45s cubic-bezier(0.6, 0, 0.4, 1) both; }
+/* Logo kao luk koji prati unos: --pull (0–1) postavlja AuthPages iz lib/bowPull.ts. Pomeraju se samo transform i opacity;
+   transform-box: view-box, pa je 1px = 1 jedinica crteža (64×64). Spoljna grupa je stanje, .lg-in ulaz pri otvaranju. */
+@keyframes bow-gem { 0% { opacity: 0; transform: scale(0); } 65% { opacity: 1; transform: scale(1.3); } 100% { opacity: 1; transform: none; } }
+@keyframes bow-rise { from { opacity: 0; transform: translateY(16px); } }
+@keyframes bow-wl { from { opacity: 0; transform: rotate(-52deg) scale(0.35); } }
+@keyframes bow-wr { from { opacity: 0; transform: rotate(52deg) scale(0.35); } }
+@keyframes bow-string { from { opacity: 0; transform: scaleX(0); } }
+@keyframes bow-shoot { to { transform: translateY(-160px); opacity: 0; } }
+@keyframes bow-twang { 18% { transform: scaleY(-0.5); } 36% { transform: scaleY(0.7); } 54% { transform: scaleY(-0.15); } 75% { transform: scaleY(0.2); } 100% { transform: scaleY(0.05); } }
+@keyframes bow-open-l { 35% { transform: rotate(10deg); } 100% { transform: none; } }
+@keyframes bow-open-r { 35% { transform: rotate(-10deg); } 100% { transform: none; } }
+@keyframes bow-slack-s { 0%, 70% { transform: scaleY(0.35); } }
+@keyframes bow-slack-a { 0%, 70% { transform: translateY(7px) rotate(7deg); } }
+.auth-brand .logo { overflow: visible; }
+.auth-brand .logo * { transform-box: view-box; }
+.auth-brand .lg-wl, .auth-brand .lg-wl > * { transform-origin: 25px 17px; }
+.auth-brand .lg-wr, .auth-brand .lg-wr > * { transform-origin: 39px 17px; }
+.auth-brand .lg-string, .auth-brand .lg-string > * { transform-origin: 32px 47px; }
+.auth-brand .lg-arrow { transform-origin: 32px 32px; }
+.auth-brand .lg-gem { transform-origin: 32px 12.5px; animation: bow-gem 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.auth-brand .lg-blades { animation: bow-rise 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s backwards; }
+.auth-brand .lg-wl > .lg-in { animation: bow-wl 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) 0.3s backwards; }
+.auth-brand .lg-wr > .lg-in { animation: bow-wr 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) 0.3s backwards; }
+.auth-brand .lg-string > .lg-in { animation: bow-string 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) 0.7s backwards; }
+.auth-brand .logo > g { transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.auth-brand .lg-string { transform: scaleY(calc(1 + var(--pull, 0) * 0.66)); }
+.auth-brand .lg-arrow { transform: translateY(calc(var(--pull, 0) * 6px)); }
+.auth-brand .lg-wl { transform: rotate(calc(var(--pull, 0) * -7deg)); }
+.auth-brand .lg-wr { transform: rotate(calc(var(--pull, 0) * 7deg)); }
+.bow-slack .lg-string { animation: bow-slack-s 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.bow-slack .lg-arrow { animation: bow-slack-a 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.bow-shot .lg-arrow { animation: bow-shoot 0.42s cubic-bezier(0.5, 0, 0.9, 0.4) forwards; }
+.bow-shot .lg-string { animation: bow-twang 0.55s ease-out forwards; }
+.bow-shot .lg-wl { animation: bow-open-l 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+.bow-shot .lg-wr { animation: bow-open-r 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
 .auth-checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-family: var(--mono); font-size: 13px; color: var(--muted-2); }
 .auth-checks li { display: flex; justify-content: space-between; animation: fx-in 0.25s ease both; }
 .auth-checks em { font-style: normal; color: var(--ok); }
@@ -790,12 +825,14 @@ h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: 0.02em; }
   .auth-shell, .arena-answer, .toast { animation: fx-fade 150ms ease-out both !important; }
   .awaken-rhomb { stroke-dashoffset: 0; }
   .auth-leaving { opacity: 0; }
+  .auth-brand .logo * { animation: none !important; transition: none !important; transform: none !important; }
 }
 [data-motion="reduce"] .auth-beam, [data-motion="reduce"] .shadow-smoke,
 [data-motion="reduce"] .inv-grid li:has(> .inv-slot.fx-drop)::before, [data-motion="reduce"] .inv-slot.fx-drop::after,
 [data-motion="reduce"] .arena-answer::after, [data-motion="reduce"] .toast-text::after { display: none !important; }
 [data-motion="reduce"] .auth-shell, [data-motion="reduce"] .arena-answer, [data-motion="reduce"] .toast { animation: fx-fade 150ms ease-out both !important; }
 [data-motion="reduce"] .awaken-rhomb { stroke-dashoffset: 0; }
+[data-motion="reduce"] .auth-brand .logo * { transform: none !important; }
 
 /* ---------- glavni meni (components/Menu.tsx, artifact „Predlozi menija” · Finalno) ----------
    Web: gornja traka, stakleni dok na dnu, sistemski prozor (S). Telefon (≤ 700 px): ostrvo, donja traka, list „Više”.

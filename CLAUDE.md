@@ -373,6 +373,15 @@ Samo CSS (`styles.css`: „Animacije sistema 3”, `fx3-*` keyframes), bez nove 
   stari zapis bez njih ne pokreće animaciju), kamen fokusa (`StoneActivated`), trake izveštaja simulacije.
 - Sistem 3.0 (nov izgled svih ekrana) se razvija posebno, kao kanvas; u aplikaciju ne ulazi bez posebne odluke.
 
+## Animacije logoa (23. 12. 2026, artifact „Animacije logoa”: učitavanje B, prijava 2)
+
+- **Boot „Kristalizacija”** (`index.html`, `boot.ts`): delovi logoa dolete i sklope se, četiri romba (`.boot-row[data-step]`)
+  zasvetle kad podatak STVARNO stigne, a na kraju logo odleti u zaglavlje (`landLogo`, `.boot-land`). Bez cilja (telefon,
+  prijava, preskakanje pre `ASSEMBLED_AT`) sloj samo izbledi. Vremena su ista kao pre (`bootTiming.ts`).
+- **Prijava „Luk prati unos”** (`AuthPages`, `lib/bowPull.ts`): `--pull` zateže tetivu dok se kuca, greška je popusti
+  (`bow-slack`), uspeh odapne strelu (`bow-shot`). U `Logo.tsx` spoljna grupa je stanje, `.lg-in` ulazna animacija.
+- Crtež logoa postoji na četiri mesta: `Logo.tsx`, `index.html`, `web/public`, `docs/logo.svg`.
+
 ## Glavni meni (14. 12. 2026, artifact „Predlozi menija”, kartica „Finalno”)
 
 Bočni meni je uklonjen. `components/Menu.tsx` (komponente), `lib/menu.ts` (pravila: strane, značke, smer prelaza,
