@@ -90,7 +90,7 @@ export function BossPage() {
           {result && (
             <section className={`sys${result.grade.passed ? "" : " boss-lost"}`} role="status" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <span className="kicker">[ sistem ] {result.grade.passed ? "dungeon cleared · boss poražen" : "boss je preživeo"}</span>
-              <h2 style={{ fontSize: 30 }}>{result.grade.percent}% · {result.grade.correctCount} / {result.grade.total} tačno</h2>
+              <h2 style={{ fontSize: 28 }}>{result.grade.percent}% · {result.grade.correctCount} / {result.grade.total} tačno</h2>
               <span>
                 {result.firstClear ? `+${result.xp.xpAwarded} XP. Region je očišćen.`
                   : result.grade.passed ? "Boss je ponovo poražen; XP za ovaj region je već osvojen."

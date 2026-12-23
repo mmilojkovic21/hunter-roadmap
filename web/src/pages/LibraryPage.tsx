@@ -49,11 +49,11 @@ export function LibraryPage() {
           {packs.data.map((p) => (
             <article key={p.id} className="card" style={p.isActive ? { borderColor: "var(--accent)", boxShadow: "var(--glow-sm)" } : undefined}>
               <div className="row between">
-                <h2 style={{ fontSize: 19 }}>{p.title}</h2>
+                <h2 style={{ fontSize: 18 }}>{p.title}</h2>
                 {p.isActive && <span className="kicker">aktivan</span>}
               </div>
               <span className="muted" style={{ fontSize: 14, lineHeight: 1.5 }}>{p.description}</span>
-              <span style={{ fontFamily: "var(--mono)", fontSize: 12, color: "var(--muted-2)" }}>
+              <span style={{ fontFamily: "var(--mono)", fontSize: 13, color: "var(--muted-2)" }}>
                 {p.regionCount} regiona · {p.chapterCount} poglavlja · v{p.version}{p.author ? ` · ${p.author}` : ""}
               </span>
               {!p.isActive && (

@@ -387,6 +387,15 @@ Samo CSS (`styles.css`: „Animacije sistema 3”, `fx3-*` keyframes), bez nove 
   (`bow-slack`), uspeh odapne strelu (`bow-shot`). U `Logo.tsx` spoljna grupa je stanje, `.lg-in` ulazna animacija.
 - Crtež logoa postoji na četiri mesta: `Logo.tsx`, `index.html`, `web/public`, `docs/logo.svg`.
 
+## Pravila izgleda i pokreta (23. 12. 2026, artifact „Pregled dizajna”)
+
+- **Krive kretanja su četiri** (`--ease-out/-inout/-in/-pop` u `styles.css`); nova animacija bira jednu, ne piše `cubic-bezier`.
+  `--ease-pop` (odskok) je samo za uspeh. Boot u `index.html` ima svoje kopije, jer se crta pre `styles.css`.
+- **Slova:** 13, 14, 15, 16, 18, 20, 24, 28, 34 px; ispod 13 ništa. Veće su samo velike brojke i animacije.
+- Prozori i paneli imaju oštre uglove; zaobljeni su samo meni (dok, ostrvo, pilule) i inline kod.
+- Završen korak: `StepReward`, logo mahne krilima i XP se odbroji. To je znak uspeha, ne praviti drugi.
+- Kod i tabele šire od ekrana primaju fokus (`Scroller.tsx`), da se skroluju tastaturom.
+
 ## Glavni meni (14. 12. 2026, artifact „Predlozi menija”, kartica „Finalno”)
 
 Bočni meni je uklonjen. `components/Menu.tsx` (komponente), `lib/menu.ts` (pravila: strane, značke, smer prelaza,

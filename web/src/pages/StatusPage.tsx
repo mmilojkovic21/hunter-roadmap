@@ -230,7 +230,7 @@ function StatRow({ st, from, canAdd, onAdd }: {
       <span className="stat-key" style={{ color: st.color }}>{st.key}</span>
       <span className="stat-name">
         <span>{st.name}</span>
-        <span className="muted" style={{ fontSize: 12 }}>
+        <span className="muted" style={{ fontSize: 13 }}>
           {st.done} / {st.total} poglavlja{st.points > 0 && ` · ${st.points} ${st.points === 1 ? "poen" : "poena"}`}
         </span>
       </span>
@@ -268,7 +268,7 @@ function QuestWindow({ packId, quest, penaltyWarning }: { packId: string; quest:
                       <span className="sr-only">{t.done ? "Urađeno: " : "Nije urađeno: "}</span>
                       {taskTitle(t)}
                     </span>
-                    <span className="muted" style={{ fontSize: 12 }}>
+                    <span className="muted" style={{ fontSize: 13 }}>
                       {t.review ? "Kazneni zadatak · slabe tačke" : t.step === null ? `Pitanja sa intervjua · do +${t.xp} XP` : `Poglavlje ${t.chapterId} · +${t.xp} XP`} · ~{t.minutes} min
                     </span>
                   </span>
@@ -341,16 +341,16 @@ function StatusBoard({ s }: { s: StatusView }) {
           <section className="card" aria-labelledby="dungeon-h">
             <div className="row between">
               <h2 id="dungeon-h" style={{ fontSize: 20 }}>Trenutni dungeon</h2>
-              <span className="muted" style={{ fontSize: 12 }}>{s.currentRegionTitle}</span>
+              <span className="muted" style={{ fontSize: 13 }}>{s.currentRegionTitle}</span>
             </div>
             {s.currentLevel.map((c) => (
               <Link key={c.id} className="list-row" to={`/chapters/${encodeURIComponent(c.id)}`}>
                 <span className={`badge ${c.status}`}>{c.id}</span>
                 <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
                   <span style={{ fontWeight: 600 }}>{c.title}</span>
-                  <span className="muted" style={{ fontSize: 12 }}>{c.subtitle || (c.external ? "lekcija u vodiču" : "")}</span>
+                  <span className="muted" style={{ fontSize: 13 }}>{c.subtitle || (c.external ? "lekcija u vodiču" : "")}</span>
                 </span>
-                <span className={`state-${c.status}`} style={{ fontSize: 12, fontWeight: 600 }}>{STATUS_LABEL[c.status]}</span>
+                <span className={`state-${c.status}`} style={{ fontSize: 13, fontWeight: 600 }}>{STATUS_LABEL[c.status]}</span>
               </Link>
             ))}
             <Link to="/map" style={{ fontWeight: 600, minHeight: 44, display: "flex", alignItems: "center" }}>Otvori celu mapu →</Link>
@@ -366,7 +366,7 @@ function StatusBoard({ s }: { s: StatusView }) {
           {s.weakPoints.length === 0 && <span className="muted">Nema netačnih odgovora u poslednjim testovima.</span>}
           {s.weakPoints.map((w, i) => (
             <Link key={i} className="list-row" to={`/chapters/${encodeURIComponent(w.chapterId)}`}>
-              <span style={{ fontFamily: "var(--mono)", fontSize: 12, color: "var(--bad)", minWidth: 40 }}>{w.chapterId}</span>
+              <span style={{ fontFamily: "var(--mono)", fontSize: 13, color: "var(--bad)", minWidth: 40 }}>{w.chapterId}</span>
               <span style={{ flex: 1, fontSize: 14 }}><InlineText text={w.question} /></span>
             </Link>
           ))}

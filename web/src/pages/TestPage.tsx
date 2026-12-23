@@ -75,7 +75,7 @@ export function TestPage() {
       {result && (
         <section className="sys test-result" role="status" style={{ display: "flex", flexDirection: "column", gap: 10, "--n": c.test.length } as CSSProperties}>
           <span className="kicker">[ sistem ] dungeon {result.grade.passed ? "očišćen" : "nije očišćen"}</span>
-          <h2 style={{ fontSize: 30 }}>{result.grade.percent}% · {result.grade.correctCount} / {result.grade.total} tačno</h2>
+          <h2 style={{ fontSize: 28 }}>{result.grade.percent}% · {result.grade.correctCount} / {result.grade.total} tačno</h2>
           <span>
             {result.firstPass ? `+${result.xp.xpAwarded} XP` : result.grade.passed ? "Već položeno ranije, bez novog XP-a." : `Za prolaz treba ${c.passPct}%.`}
           </span>

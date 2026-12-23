@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import type { PublicQuestion, QuestionResult } from "../api";
 import { KEYS } from "../lib/quiz";
 import { InlineText } from "./InlineText";
+import { Pre } from "./Scroller";
 
 /**
  * Jedno pitanje testa sa opcijama u izmešanom redosledu (`order`) i, posle predaje, ocenom.
@@ -24,7 +25,7 @@ export function QuestionCard({ question, index, total, order, picked, graded, on
     <section className="card glass q-card" aria-labelledby={id}>
       <span className="win-label">Pitanje {index + 1} / {total}</span>
       <h2 id={id} className="q-text"><InlineText text={question.text} /></h2>
-      {question.code && <pre className="prose q-code"><code>{question.code}</code></pre>}
+      {question.code && <Pre className="prose q-code"><code>{question.code}</code></Pre>}
       <div role="radiogroup" aria-labelledby={id} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {order.map((orig, pos) => {
           const isPicked = picked === orig;

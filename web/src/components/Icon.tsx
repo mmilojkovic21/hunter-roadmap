@@ -3,6 +3,10 @@ const PATHS: Record<string, React.ReactNode> = {
   arrow: (<><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></>),
   back: (<><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></>),
   check: (<polyline points="20 6 9 17 4 12" />),
+  // inventar
+  crown: (<path d="M4 18h16M4 15l-1-9 5 4 4-6 4 6 5-4-1 9z" />),
+  gate: (<><path d="M5 21V9a7 7 0 0 1 14 0v12" /><path d="M12 3v18M3 21h18" /></>),
+  gem: (<><path d="M7 4h10l4 6-9 11L3 10z" /><path d="M3 10h18M9 10l3 11 3-11-3-6z" /></>),
   // glavni meni (lib/menu.ts)
   status: (<><path d="M12 3l8 9-8 9-8-9z" /><path d="M12 8v4l2 2" /></>),
   map: (<><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z" /><path d="M9 4v14M15 6v14" /></>),

@@ -52,7 +52,7 @@ export function MapPage() {
 
       <div className="map-cols">
         <div id="gate-panel" role="tabpanel" aria-labelledby={`tab-${region.code}`} className="map-gate">
-          <Window title={`Gate ${region.code} · ${shortName(region.title)} · ${region.rank}-rang`}>
+          <Window title={`Gate ${region.code} · ${shortName(region.title)} · ${region.rank}\u2011rang`}>
             {region.levels.map((l) => (
               <section key={l.name} className="map-level" aria-label={l.name}>
                 <span className="win-label">{l.name}</span>

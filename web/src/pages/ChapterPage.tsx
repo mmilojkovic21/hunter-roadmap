@@ -7,6 +7,7 @@ import { Markdown } from "../components/Markdown";
 import { Icon } from "../components/Icon";
 import { QuestCompletedNotice } from "../components/SystemNotice";
 import { LevelUp, XpFloat } from "../components/Fx";
+import { StepReward } from "../components/StepReward";
 import { Window } from "../components/Window";
 import { STEP_LABEL } from "../lib/quiz";
 import { sfx } from "../lib/sfx";
@@ -105,11 +106,7 @@ export function ChapterPage() {
         </span>
       </Window>
 
-      {reward && (
-        <div className="sys" role="status">
-          <span className="kicker">[ sistem ] +{reward.xp.xpAwarded} XP</span>
-        </div>
-      )}
+      {reward && <StepReward key={`r${reward.n}`} xp={reward.xp.xpAwarded} />}
       {reward?.xp.levelUp && <LevelUp key={reward.n} level={reward.xp.level.level} percent={reward.xp.level.percent} />}
       {reward?.xp.questCompleted && <QuestCompletedNotice />}
       {complete.isError && <ErrorBox error={complete.error} />}
