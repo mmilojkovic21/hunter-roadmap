@@ -1,13 +1,43 @@
 import { Link } from "react-router";
 import { ApiError } from "../api";
+import { describeError } from "../lib/loadError";
 
-export function Loading() {
-  return <div className="empty" role="status">Sistem učitava podatke…</div>;
+/**
+ * Dok podaci stižu: obris strane umesto praznog ekrana. `tiles` je za mrežu pločica (mapa, inventar, senke),
+ * `rows` za tekst i liste. Pojavi se tek posle kratke pauze (CSS), da brz odgovor ne izazove treptaj.
+ */
+export function Loading({ shape = "rows" }: { shape?: "rows" | "tiles" }) {
+  return (
+    <div className="skeleton" role="status">
+      <span className="sr-only">Sistem učitava podatke…</span>
+      <div className="sk-win" aria-hidden="true">
+        <i className="sk-head" />
+        {shape === "tiles"
+          ? <div className="sk-tiles">{Array.from({ length: 8 }, (_, i) => <i key={i} />)}</div>
+          : <div className="sk-rows">{Array.from({ length: 6 }, (_, i) => <i key={i} />)}</div>}
+      </div>
+    </div>
+  );
 }
 
-export function ErrorBox({ error }: { error: unknown }) {
+/** Upit čija je greška prikazana; samo ono što treba za „Pokušaj ponovo” (TanStack Query rezultat ga zadovoljava). */
+interface Retryable { refetch: () => unknown; isFetching: boolean }
+
+/** `query` se daje kad greška stoji umesto cele strane ili dela: tada je tu i dugme za ponovni pokušaj. */
+export function ErrorBox({ error, query }: { error: unknown; query?: Retryable }) {
   if (error instanceof ApiError && error.status === 404) return <NoPack />;
-  return <div className="error" role="alert">{error instanceof Error ? error.message : "Nešto nije u redu."}</div>;
+  const e = describeError(error);
+  return (
+    <div className="error" role="alert">
+      <strong className="error-title">{e.title}</strong>
+      <span>{e.text}</span>
+      {query && e.retry && (
+        <button type="button" className="btn error-retry" disabled={query.isFetching} onClick={() => void query.refetch()}>
+          {query.isFetching ? "Pokušavam…" : "Pokušaj ponovo"}
+        </button>
+      )}
+    </div>
+  );
 }
 
 export function NoPack() {

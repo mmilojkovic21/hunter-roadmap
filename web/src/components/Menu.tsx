@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, type StatusView } from "../api";
 import { Flame, motionReduced } from "./Fx";
 import { sfx } from "../lib/sfx";
+import { inFocusMode } from "./focusMode";
 import { Icon } from "./Icon";
 import { Window } from "./Window";
 import { Logo } from "./Logo";
@@ -111,9 +112,13 @@ function SystemButton({ open, onOpen }: { open: boolean; onOpen: () => void }) {
   );
 }
 
-/** Gornja traka na webu. Uz aktivnu kaznu „Nastavi” postaje crvena oznaka koja vodi na status (strane se ne zaključavaju). */
+/**
+ * Gornja traka na webu. Uz aktivnu kaznu „Nastavi” postaje crvena oznaka koja vodi na status (strane se ne zaključavaju).
+ * Na Statusu nema „Nastavi”: tamo je „Sledeći korak” već glavna stvar na strani.
+ */
 export function TopBar({ data, sysOpen, onSystem }: { data: MenuData; sysOpen: boolean; onSystem: () => void }) {
   const s = data.status;
+  const { pathname } = useLocation();
   const continueTo = s?.current ? `/chapters/${encodeURIComponent(s.current.id)}` : "/map";
   return (
     <header className="topbar">
@@ -123,7 +128,7 @@ export function TopBar({ data, sysOpen, onSystem }: { data: MenuData; sysOpen: b
       </Link>
       {s && (data.counts.penalty
         ? <Link to="/" className="tb-pill tb-red">[ ! ] Kazneni zadatak</Link>
-        : <Link to={continueTo} className="tb-pill"><Icon name="play" size={14} /><span className="tb-pill-text">Nastavi: {s.current?.title ?? "Mapa veština"}</span></Link>)}
+        : pathname !== "/" && <Link to={continueTo} className="tb-pill"><Icon name="play" size={14} /><span className="tb-pill-text">Nastavi: {s.current?.title ?? "Mapa veština"}</span></Link>)}
       <SystemButton open={sysOpen} onOpen={onSystem} />
       <span className="topbar-sp" />
       {s && (
@@ -330,7 +335,7 @@ export function useSwipeNav() {
   return {
     onPointerDown(e: PointerEvent<HTMLElement>) {
       const phone = window.matchMedia("(max-width: 700px)").matches;
-      start.current = e.pointerType === "touch" && phone && !inScroller(e.target as HTMLElement, e.currentTarget) ? { x: e.clientX, y: e.clientY } : null;
+      start.current = e.pointerType === "touch" && phone && !inFocusMode() && !inScroller(e.target as HTMLElement, e.currentTarget) ? { x: e.clientX, y: e.clientY } : null;
     },
     onPointerUp(e: PointerEvent<HTMLElement>) {
       const s = start.current;
@@ -362,6 +367,7 @@ export function useSystemKey(setOpen: Dispatch<SetStateAction<boolean>>) {
     function onKey(e: KeyboardEvent) {
       if (e.key.toLowerCase() !== "s" || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       if ((e.target as HTMLElement).closest?.("input, textarea, select, [contenteditable='true']")) return;
+      if (inFocusMode()) return;   // test, boss i simulacija nemaju meni
       if ([...document.querySelectorAll("dialog[open]")].some((d) => !d.classList.contains("sysw"))) return;
       e.preventDefault();
       setOpen((o) => !o);

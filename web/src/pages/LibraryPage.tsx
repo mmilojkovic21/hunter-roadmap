@@ -43,17 +43,17 @@ export function LibraryPage() {
       {upload.isError && <ErrorBox error={upload.error} />}
       {upload.isSuccess && <div className="card" role="status">Paket „{upload.data.title}” je učitan: {upload.data.chapterCount} poglavlja.</div>}
 
-      {packs.isPending ? <Loading /> : packs.isError ? <ErrorBox error={packs.error} /> : (
+      {packs.isPending ? <Loading shape="tiles" /> : packs.isError ? <ErrorBox error={packs.error} query={packs} /> : (
         <div className="grid" style={{ ["--min" as string]: "320px" }}>
           {packs.data.length === 0 && <div className="empty">Još nema paketa.</div>}
           {packs.data.map((p) => (
             <article key={p.id} className="card" style={p.isActive ? { borderColor: "var(--accent)", boxShadow: "var(--glow-sm)" } : undefined}>
               <div className="row between">
-                <h2 style={{ fontSize: 19 }}>{p.title}</h2>
+                <h2 style={{ fontSize: 18 }}>{p.title}</h2>
                 {p.isActive && <span className="kicker">aktivan</span>}
               </div>
               <span className="muted" style={{ fontSize: 14, lineHeight: 1.5 }}>{p.description}</span>
-              <span style={{ fontFamily: "var(--mono)", fontSize: 12, color: "var(--muted-2)" }}>
+              <span style={{ fontFamily: "var(--mono)", fontSize: 13, color: "var(--muted-2)" }}>
                 {p.regionCount} regiona · {p.chapterCount} poglavlja · v{p.version}{p.author ? ` · ${p.author}` : ""}
               </span>
               {!p.isActive && (

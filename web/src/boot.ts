@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { api, ApiError, isUnauthorized } from "./api";
 import { sfx } from "./lib/sfx";
-import { CLOSE_MS, closeIn, GRANT_AT, okDelay, type BootMode } from "./lib/bootTiming";
+import { ASSEMBLED_AT, CLOSE_MS, closeIn, GRANT_AT, okDelay, type BootMode } from "./lib/bootTiming";
 
 /**
  * Upravlja boot ekranom iz index.html (faza 2, stavka 9). Overlay je običan HTML van React-a, pa se ovde
@@ -20,12 +20,30 @@ export function runBoot(queryClient: QueryClient) {
   let finished = false;
   let closeTimer: number | undefined;
 
+  /**
+   * Kraj pune verzije: logo iz sredine odleti na mesto logoa u zaglavlju. Aplikacija je već nacrtana ispod sloja,
+   * pa se cilj samo izmeri. Vraća false kad nema gde da sleti (telefon nema gornju traku, prijava, smanjeni pokreti)
+   * ili kad je korisnik preskočio boot pre nego što se logo sklopio.
+   */
+  function landLogo(): boolean {
+    const fly = overlay.querySelector<HTMLElement>(".boot-fly");
+    const target = document.querySelector(".brand-mini .logo")?.getBoundingClientRect();
+    if (mode !== "full" || !fly || !target || target.width === 0 || elapsed() < ASSEMBLED_AT) return false;
+    const from = fly.getBoundingClientRect();
+    fly.style.setProperty("--fx", `${target.left + target.width / 2 - (from.left + from.width / 2)}px`);
+    fly.style.setProperty("--fy", `${target.top + target.height / 2 - (from.top + from.height / 2)}px`);
+    fly.style.setProperty("--fs", String(target.width / from.width));
+    return true;
+  }
+
   function finish() {
     if (finished) return;
     finished = true;
     clearTimeout(closeTimer);
     window.removeEventListener("keydown", onKey);
+    const lands = landLogo();
     overlay.classList.add("boot-done");
+    overlay.classList.toggle("boot-land", lands);
     setTimeout(() => {
       overlay.remove();
       // Fokus ide na sadržaj, da tastatura i čitač ekrana krenu od stranice, a ne od praznog body-ja.

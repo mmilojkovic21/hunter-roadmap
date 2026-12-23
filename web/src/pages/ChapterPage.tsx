@@ -7,6 +7,7 @@ import { Markdown } from "../components/Markdown";
 import { Icon } from "../components/Icon";
 import { QuestCompletedNotice } from "../components/SystemNotice";
 import { LevelUp, XpFloat } from "../components/Fx";
+import { StepReward } from "../components/StepReward";
 import { Window } from "../components/Window";
 import { STEP_LABEL } from "../lib/quiz";
 import { sfx } from "../lib/sfx";
@@ -37,7 +38,7 @@ export function ChapterPage() {
   });
 
   if (q.isPending) return <Loading />;
-  if (q.isError) return <ErrorBox error={q.error} />;
+  if (q.isError) return <ErrorBox error={q.error} query={q} />;
   const c = q.data;
   const isDone = (s: Step) => c.completed.includes(s);
   const xpOf = (s: Step) => c.stepXp[c.steps.indexOf(s)] ?? 0;
@@ -59,6 +60,8 @@ export function ChapterPage() {
     ...(c.sources.length > 0 ? [{ key: "Sources" as Tab, label: "Izvori", mark: { text: `${c.sources.length}`, cls: "" } }] : []),
   ];
 
+  const tabIndex = tabs.findIndex((t) => t.key === tab);
+
   const doneButton = (step: Step, label: string, disabled = false) => (
     <span className="fx-anchor">
       {isDone(step)
@@ -67,6 +70,9 @@ export function ChapterPage() {
       {reward?.step === step && <XpFloat key={reward.n} xp={reward.xp.xpAwarded} />}
     </span>
   );
+
+  // Na telefonu dugme za kraj koraka stoji pri dnu ekrana dok se čita (styles.css); urađen korak ga nema.
+  const stepEnd = (step: Step) => (isDone(step) ? undefined : "step-end");
 
   return (
     <>
@@ -87,19 +93,20 @@ export function ChapterPage() {
         </div>
         <div className="step-tabs" role="tablist" aria-label="Koraci poglavlja">
           {tabs.map((t) => (
-            <button key={t.key} type="button" role="tab" className="step-tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}>
+            <button key={t.key} type="button" role="tab" className={`step-tab${t.mark?.cls === "done" ? " is-done" : ""}`} aria-selected={tab === t.key} onClick={() => setTab(t.key)}>
               <span className="step-tab-name">{t.label}</span>
               {t.mark && <span className={`step-tab-mark ${t.mark.cls}`}>{t.mark.text}</span>}
             </button>
           ))}
         </div>
+        {/* Telefon: koraci su tanka traka bez natpisa (styles.css), pa ovde piše koji je izabran. */}
+        <span className="step-now" aria-hidden="true">
+          <strong>{tabs[tabIndex]?.label}</strong> · {tabIndex + 1} od {tabs.length}
+          {tabs[tabIndex]?.mark && <span className={`step-tab-mark ${tabs[tabIndex].mark.cls}`}>{tabs[tabIndex].mark.text}</span>}
+        </span>
       </Window>
 
-      {reward && (
-        <div className="sys" role="status">
-          <span className="kicker">[ sistem ] +{reward.xp.xpAwarded} XP</span>
-        </div>
-      )}
+      {reward && <StepReward key={`r${reward.n}`} xp={reward.xp.xpAwarded} />}
       {reward?.xp.levelUp && <LevelUp key={reward.n} level={reward.xp.level.level} percent={reward.xp.level.percent} />}
       {reward?.xp.questCompleted && <QuestCompletedNotice />}
       {complete.isError && <ErrorBox error={complete.error} />}
@@ -116,10 +123,10 @@ export function ChapterPage() {
               )}
               {c.intro && <p className="prose" style={{ margin: 0 }}>{c.intro}</p>}
               {c.lessonMarkdown && <Markdown text={c.lessonMarkdown} />}
-              <div>{doneButton("Lesson", "Lekcija pročitana")}</div>
+              <div className={stepEnd("Lesson")}>{doneButton("Lesson", "Lekcija pročitana")}</div>
             </>
           )}
-          {tab === "Deeper" && c.deeperMarkdown && (<><Markdown text={c.deeperMarkdown} /><div>{doneButton("Deeper", "Završeno")}</div></>)}
+          {tab === "Deeper" && c.deeperMarkdown && (<><Markdown text={c.deeperMarkdown} /><div className={stepEnd("Deeper")}>{doneButton("Deeper", "Završeno")}</div></>)}
           {tab === "Exercise" && exercise && (
             <>
               <div className="row between" style={{ gap: 8 }}>

@@ -25,7 +25,7 @@ export function SettingsPage() {
   });
 
   if (q.isPending) return <Loading />;
-  if (q.isError) return <ErrorBox error={q.error} />;
+  if (q.isError) return <ErrorBox error={q.error} query={q} />;
   const s = q.data;
   const set = (patch: Partial<Settings>) => save.mutate({ ...s, ...patch });
 
@@ -34,7 +34,7 @@ export function SettingsPage() {
       style={{ width: "100%", background: "transparent", border: "none", borderTop: "1px solid var(--track)", cursor: "pointer", textAlign: "left" }}>
       <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
         <span style={{ fontWeight: 600 }}>{label}</span>
-        <span className="muted" style={{ fontSize: 12 }}>{hint}</span>
+        <span className="muted" style={{ fontSize: 13 }}>{hint}</span>
       </span>
       <span style={{ width: 42, height: 24, borderRadius: 12, padding: 3, display: "flex", justifyContent: on ? "flex-end" : "flex-start", background: on ? "var(--accent)" : "#2a3350" }}>
         <span style={{ width: 18, height: 18, borderRadius: 9, background: "#0b0f1a" }} />
@@ -58,14 +58,14 @@ export function SettingsPage() {
             const sel = s.theme === t.key;
             return (
               <button key={t.key} type="button" role="radio" aria-checked={sel} onClick={() => set({ theme: t.key })}
-                style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 10, padding: 14, borderRadius: 8, cursor: "pointer", textAlign: "left",
+                style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 10, padding: 14, cursor: "pointer", textAlign: "left",
                   border: `1.5px solid ${sel ? t.accent : "var(--line)"}`, background: sel ? "var(--soft)" : "#0f1424", color: "var(--text)" }}>
-                <span style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", height: 60, padding: "0 14px", borderRadius: 4, border: `1px solid ${t.border}`, background: t.bg }}>
+                <span style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", height: 60, padding: "0 14px", border: `1px solid ${t.border}`, background: t.bg }}>
                   <span style={{ width: 20, height: 20, transform: "rotate(45deg)", border: `2px solid ${t.accent}` }} />
                   <span style={{ flex: 1, height: 6, borderRadius: 2, background: t.accent }} />
                 </span>
                 <strong>{t.name}{sel ? " · aktivna" : ""}</strong>
-                <span className="muted" style={{ fontSize: 12 }}>{t.desc}</span>
+                <span className="muted" style={{ fontSize: 13 }}>{t.desc}</span>
               </button>
             );
           })}

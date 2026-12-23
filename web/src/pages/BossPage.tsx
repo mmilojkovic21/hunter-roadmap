@@ -4,7 +4,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
 import { ErrorBox, Loading } from "../components/common";
 import { Icon } from "../components/Icon";
-import { AnswerPips, QuestionCard } from "../components/QuestionCard";
+import { AnswerPips } from "../components/QuestionCard";
+import { QuestionRun } from "../components/QuestionRun";
+import { useFocusMode } from "../components/focusMode";
 import { LevelUp, RegionCleared, useSfx } from "../components/Fx";
 import { shuffledOrder } from "../lib/quiz";
 
@@ -23,6 +25,7 @@ export function BossPage() {
   const submit = useMutation({
     mutationFn: () => api.submitBoss(boss!.attemptId, boss!.questions.map((_, i) => answers[i] ?? -1)),
     onSuccess: () => {
+      window.scrollTo(0, 0);   // ocena i traka rezultata su na vrhu
       qc.invalidateQueries({ queryKey: ["map"] });
       qc.invalidateQueries({ queryKey: ["status"] });
     },
@@ -31,13 +34,15 @@ export function BossPage() {
   // Opcije se mešaju jednom po pokušaju; server i dalje dobija indekse u originalnom redosledu.
   const orders = useMemo(() => (boss?.questions ?? []).map((q) => shuffledOrder(q.options.length)), [boss]);
 
+  // Meni nestaje tek kad borba počne; ekran „BOSS GATE” ga još ima.
+  useFocusMode(!!boss && !submit.isSuccess);
+
   if (map.isPending) return <Loading />;
-  if (map.isError) return <ErrorBox error={map.error} />;
+  if (map.isError) return <ErrorBox error={map.error} query={map} />;
   const region = map.data.regions.find((r) => r.code === code);
   if (!region) return <div className="empty">Region ne postoji. <Link to="/map">Nazad na mapu</Link></div>;
 
   const result = submit.data;
-  const answered = Object.keys(answers).length;
   const again = () => { setAnswers({}); submit.reset(); start.reset(); window.scrollTo(0, 0); };
 
   return (
@@ -85,7 +90,7 @@ export function BossPage() {
           {result && (
             <section className={`sys${result.grade.passed ? "" : " boss-lost"}`} role="status" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <span className="kicker">[ sistem ] {result.grade.passed ? "dungeon cleared · boss poražen" : "boss je preživeo"}</span>
-              <h2 style={{ fontSize: 30 }}>{result.grade.percent}% · {result.grade.correctCount} / {result.grade.total} tačno</h2>
+              <h2 style={{ fontSize: 28 }}>{result.grade.percent}% · {result.grade.correctCount} / {result.grade.total} tačno</h2>
               <span>
                 {result.firstClear ? `+${result.xp.xpAwarded} XP. Region je očišćen.`
                   : result.grade.passed ? "Boss je ponovo poražen; XP za ovaj region je već osvojen."
@@ -98,21 +103,15 @@ export function BossPage() {
             </section>
           )}
 
-          {boss.questions.map((question, qi) => (
-            <QuestionCard key={`${boss.attemptId}-${qi}`} question={question} index={qi} total={boss.questions.length}
-              order={orders[qi] ?? []} picked={answers[qi]} graded={result?.grade.questions[qi]}
-              onPick={(orig) => setAnswers({ ...answers, [qi]: orig })} />
-          ))}
-
-          {submit.isError && <ErrorBox error={submit.error} />}
-          {!result && (
-            <div className="row between">
-              <span className="muted">Odgovoreno {answered} / {boss.questions.length}</span>
-              <button type="button" className="btn primary" disabled={answered < boss.questions.length || submit.isPending} onClick={() => submit.mutate()}>
+          <QuestionRun key={boss.attemptId} questions={boss.questions} orders={orders} answers={answers} graded={result?.grade.questions}
+            onAnswer={(qi, orig) => setAnswers((a) => ({ ...a, [qi]: orig }))}
+            submit={(
+              <button type="button" className="btn primary" disabled={submit.isPending} onClick={() => submit.mutate()}>
                 {submit.isPending ? "Sistem ocenjuje…" : "Predaj boss test"}
               </button>
-            </div>
-          )}
+            )} />
+
+          {submit.isError && <ErrorBox error={submit.error} />}
         </>
       )}
     </>

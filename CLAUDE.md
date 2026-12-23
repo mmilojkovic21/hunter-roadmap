@@ -226,13 +226,18 @@ Dogovorene odluke: Sistem 2.0 izgled prvi (stranice Prijava/Registracija i arena
    - ✅ Korak 2, Status: prozori „STATUS” (`StatusWindow`) i „DNEVNI ZADATAK” (`QuestWindow`, upozorenje o kazni u njemu) u `StatusPage.tsx`.
      Odbrojavanje: `lib/countUp.ts` (čista funkcija, testovi) + `useCountUp`; početna vrednost je ono što je korisnik poslednji put
      video (`useSeenNumbers`, localStorage `hunter.seen.<paket>`), pa se posle završenog koraka XP odbroji od stare vrednosti.
+     Od 23. 12. 2026 na vrhu je „Sledeći korak” (`lib/nextStep.ts`, prvi nezavršen zadatak dana) i mirna traka sa rangom, nivoom,
+     XP-om i nizom (`StatusTop`); prozor STATUS (podaci, statistike, poeni) je ispod. Svetli samo „Sledeći korak”, ostalo je `.win-quiet`.
    - ✅ Korak 3a, Mapa: `MapPage.tsx` sa prozorima MAPA VEŠTINA (gate-ovi), GATE (pločice, Boss gate) i DETALJI (`?c=` bira poglavlje).
-     API: `RegionView.Rank` (RankRules nad poglavljima regiona), `ChapterView.StepXp` (XP po koraku). Dugmad `.btn` u stilu sistema. E2E `mapa.e2e.ts`.
+     API: `RegionView.Rank` (RankRules nad poglavljima regiona), `ChapterView.StepXp` (XP po koraku).
+     Od 23. 12. 2026 regioni su put koji se vodoravno skroluje (`GatePath`), a bez `?r=` se otvara region u toku (`lib/map.ts`). Dugmad `.btn` u stilu sistema. E2E `mapa.e2e.ts`.
    - ✅ Korak 3b, Dungeon test: prozor DUNGEON (poglavlje, odgovoreno, prolaz, `AnswerPips`), pitanja kao stakleni paneli
-     (`QuestionCard`, deli ga boss test), „[ SISTEM ] NETAČNO · TAČAN ODGOVOR: X” posle predaje. Sva pitanja ostaju na jednoj
-     stranici (ne jedno po jedno kao na kanvasu), jer server ocenjuje tek pri predaji.
+     (`QuestionCard`, deli ga boss test), „[ SISTEM ] NETAČNO · TAČAN ODGOVOR: X” posle predaje. Od 23. 12. 2026
+     pitanja idu jedno po jedno (`QuestionRun`, `nextQuestion`), a server i dalje ocenjuje tek pri predaji; posle predaje su sva
+     na jednoj strani. Test, borba sa bossom i simulacija nemaju glavni meni (`useFocusMode`, `html[data-focus]`).
    - ✅ Korak 3c, Poglavlje: prozor POGLAVLJE sa koracima kao karticama-tabovima (`✓ +XP`, vežba `[x/N]`, Test kao ulaz u dungeon),
      sadržaj u `.card.glass`, vežba kao čeklista (pravi checkbox, `.check-list`), desno prozor NAGRADE (iz `ChapterView.StepXp`).
+     Na telefonu su koraci tanka traka sa jednim natpisom (`.step-now`), a dugme za kraj koraka stoji pri dnu (`.step-end`).
    - ✅ Korak 3d, Kazneni zadatak: `components/PenaltyDialog.tsx` (pravi `<dialog>` + `showModal()`, bljeskovi na `::backdrop`,
      `.win-red` menja promenljive boje), otvara se jednom dnevno (localStorage `hunter.penalty.seen.<paket>`), crvena tabla ga ponovo otvara.
      Pravilo: `StreakRules.Current(..., brokenOn)`; događaj `PenaltySkips` (migracija `AddPenaltySkips`), `POST /api/penalty/skip`
@@ -372,6 +377,24 @@ Samo CSS (`styles.css`: „Animacije sistema 3”, `fx3-*` keyframes), bez nove 
   slobodni poen (`StatRow`: red zasvetli, cifra se prevrne, „+N”), niz dana +1 i nova titula (`SeenStatus.streak/title`,
   stari zapis bez njih ne pokreće animaciju), kamen fokusa (`StoneActivated`), trake izveštaja simulacije.
 - Sistem 3.0 (nov izgled svih ekrana) se razvija posebno, kao kanvas; u aplikaciju ne ulazi bez posebne odluke.
+
+## Animacije logoa (23. 12. 2026, artifact „Animacije logoa”: učitavanje B, prijava 2)
+
+- **Boot „Kristalizacija”** (`index.html`, `boot.ts`): delovi logoa dolete i sklope se, četiri romba (`.boot-row[data-step]`)
+  zasvetle kad podatak STVARNO stigne, a na kraju logo odleti u zaglavlje (`landLogo`, `.boot-land`). Bez cilja (telefon,
+  prijava, preskakanje pre `ASSEMBLED_AT`) sloj samo izbledi. Vremena su ista kao pre (`bootTiming.ts`).
+- **Prijava „Luk prati unos”** (`AuthPages`, `lib/bowPull.ts`): `--pull` zateže tetivu dok se kuca, greška je popusti
+  (`bow-slack`), uspeh odapne strelu (`bow-shot`). U `Logo.tsx` spoljna grupa je stanje, `.lg-in` ulazna animacija.
+- Crtež logoa postoji na četiri mesta: `Logo.tsx`, `index.html`, `web/public`, `docs/logo.svg`.
+
+## Pravila izgleda i pokreta (23. 12. 2026, artifact „Pregled dizajna”)
+
+- **Krive kretanja su četiri** (`--ease-out/-inout/-in/-pop` u `styles.css`); nova animacija bira jednu, ne piše `cubic-bezier`.
+  `--ease-pop` (odskok) je samo za uspeh. Boot u `index.html` ima svoje kopije, jer se crta pre `styles.css`.
+- **Slova:** 13, 14, 15, 16, 18, 20, 24, 28, 34 px; ispod 13 ništa. Veće su samo velike brojke i animacije.
+- Prozori i paneli imaju oštre uglove; zaobljeni su samo meni (dok, ostrvo, pilule) i inline kod.
+- Završen korak: `StepReward`, logo mahne krilima i XP se odbroji. To je znak uspeha, ne praviti drugi.
+- Kod i tabele šire od ekrana primaju fokus (`Scroller.tsx`), da se skroluju tastaturom.
 
 ## Glavni meni (14. 12. 2026, artifact „Predlozi menija”, kartica „Finalno”)
 

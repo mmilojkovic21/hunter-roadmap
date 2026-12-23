@@ -67,14 +67,15 @@ const correctOption = new Map(
 export const correctAnswers = (chapterId: string) =>
   chapters.find((c) => c.id === chapterId)!.test.map((q) => q.correct);
 
-/** Na stranici testa (poglavlje ili boss) klikne tačnu opciju u svakoj kartici pitanja. */
+/** Na stranici testa (poglavlje ili boss) odgovori tačno na sva pitanja; idu jedno po jedno (QuestionRun). */
 export async function answerAllCorrectly(page: Page) {
-  // Pitanja stižu sa servera (boss ih bira tek na klik), pa se prvo sačeka da se pojave.
-  await expect(page.locator("button.option").first()).toBeVisible();
-  const cards = page.locator("section.card").filter({ has: page.locator("button.option") });
-  const count = await cards.count();
-  for (let i = 0; i < count; i++) {
-    const card = cards.nth(i);
+  // Pitanja stižu sa servera (boss ih bira tek na klik), pa se prvo sačeka prvo.
+  const card = page.locator(".q-card");
+  await expect(card).toBeVisible();
+  const label = card.locator(".win-label");
+  const count = Number((await label.textContent())!.split("/")[1]);
+  for (let i = 1; i <= count; i++) {
+    await expect(label).toHaveText(`Pitanje ${i} / ${count}`);
     const text = await card.locator("h2").innerText();
     const code = (await card.locator("pre").count()) > 0 ? await card.locator("pre").innerText() : null;
     const option = correctOption.get(key(text, code));

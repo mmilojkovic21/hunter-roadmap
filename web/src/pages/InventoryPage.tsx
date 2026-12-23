@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type InventoryItem, type ItemKind, type Rarity } from "../api";
 import { ErrorBox, Loading } from "../components/common";
+import { Icon } from "../components/Icon";
 import { useNewSince } from "../components/Fx";
 import { Window } from "../components/Window";
 import { pushToast } from "../lib/toasts";
@@ -16,7 +17,14 @@ const FILTERS: { key: ItemKind | null; label: string }[] = [
 
 const RARITY: Record<Rarity, string> = { common: "obično", rare: "retko", epic: "epsko", legendary: "legendarno" };
 const KIND: Record<ItemKind, string> = { title: "Titula", badge: "Bedž", item: "Predmet" };
-const GLYPH: Record<ItemKind, string> = { title: "T", badge: "◆", item: "◈" };
+
+/** Sličica predmeta po ključu (InventoryCatalog na serveru); bedž regiona nosi oznaku svog regiona. */
+function Glyph({ item }: { item: InventoryItem }) {
+  if (item.kind === "badge") return <span className="inv-region"><span>{item.key.replace("badge:", "")}</span></span>;
+  const icon = item.key === "streak7" ? "flame" : item.key === "first-gate" ? "gate"
+    : item.key === "token" ? "sim" : item.key === "focus-stone" ? "gem" : "crown";
+  return <Icon name={icon} size={30} />;
+}
 
 /**
  * Inventar (faza 3, stavka 11; kanvas „14 · Inventar i nagrade”): titule, bedževi i predmeti, izračunati iz događaja
@@ -61,8 +69,8 @@ export function InventoryPage() {
     sfx("item");;
   }, [freshCount]);
 
-  if (inventory.isPending) return <Loading />;
-  if (inventory.isError) return <ErrorBox error={inventory.error} />;
+  if (inventory.isPending) return <Loading shape="tiles" />;
+  if (inventory.isError) return <ErrorBox error={inventory.error} query={inventory} />;
   const items = inventory.data.items.filter((i) => filter === null || i.kind === filter);
   const item = inventory.data.items.find((i) => i.key === selected) ?? items[0];
 
@@ -81,7 +89,7 @@ export function InventoryPage() {
             <li key={i.key}>
               <button type="button" className={`inv-slot rarity-${i.rarity}${i.owned ? "" : " locked"}${fresh.has(i.key) ? " fx-drop" : ""}`} aria-pressed={item?.key === i.key}
                 aria-label={`${KIND[i.kind]}: ${i.owned ? i.name : "neosvojeno"}`} onClick={() => setSelected(i.key)}>
-                <span className="inv-glyph" aria-hidden="true">{i.owned ? GLYPH[i.kind] : "?"}</span>
+                <span className="inv-glyph" aria-hidden="true">{i.owned ? <Glyph item={i} /> : "?"}</span>
                 {i.kind === "item" && i.count > 0 && <span className="inv-count" aria-hidden="true">×{i.count}</span>}
                 {i.active && <span className="inv-active" aria-hidden="true">▸</span>}
               </button>
