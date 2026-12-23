@@ -8,6 +8,7 @@ import { sfx } from "../lib/sfx";
 import { InlineText } from "../components/InlineText";
 import { Markdown } from "../components/Markdown";
 import { Window } from "../components/Window";
+import { useFocusMode } from "../components/focusMode";
 
 const RATINGS: { rating: CardRating; label: string }[] = [
   { rating: "Forgot", label: "Nisam znao" },
@@ -100,6 +101,7 @@ export function SimulationPage() {
 }
 
 function Run({ sim, onDone }: { sim: SimulationView; onDone: (r: SimulationReport) => void }) {
+  useFocusMode(true);   // Run postoji samo dok simulacija traje; izveštaj opet ima meni
   const parts = partsOf(sim);
   const [step, setStep] = useState(0);
   const [revealed, setRevealed] = useState(false);
