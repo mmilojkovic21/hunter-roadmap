@@ -8,10 +8,12 @@ import { inFocusMode } from "./focusMode";
 import { Icon } from "./Icon";
 import { Window } from "./Window";
 import { Logo } from "./Logo";
+import { LangSwitch } from "./LangSwitch";
 import {
   MENU, PHONE_TABS, isPenaltyActive, menuBadge, menuIndex, menuLabel, navDirection, newItemCount, pageTitle, swipeTarget,
   type MenuBadge, type MenuCounts, type MenuItem,
 } from "../lib/menu";
+import { tr } from "../lib/i18n";
 
 /*
  * Glavni meni (artifact „Predlozi menija”, kartica „Finalno”). Bez bočnog menija, pa sadržaj ima celu širinu.
@@ -105,9 +107,9 @@ function SystemButton({ open, onOpen }: { open: boolean; onOpen: () => void }) {
   return (
     <button type="button" className="tb-pill tb-sys" onClick={onOpen} aria-haspopup="dialog" aria-expanded={open} aria-keyshortcuts="S">
       <Icon name="status" size={16} />
-      <span>[ SISTEM ]</span>
+      <span>{tr("[ SISTEM ]", "[ SYSTEM ]")}</span>
       <kbd aria-hidden="true">S</kbd>
-      <span className="sr-only">, sistemski prozor</span>
+      <span className="sr-only">{tr(", sistemski prozor", ", system window")}</span>
     </button>
   );
 }
@@ -122,19 +124,20 @@ export function TopBar({ data, sysOpen, onSystem }: { data: MenuData; sysOpen: b
   const continueTo = s?.current ? `/chapters/${encodeURIComponent(s.current.id)}` : "/map";
   return (
     <header className="topbar">
-      <Link to="/" className="brand-mini" aria-label="Hunter Roadmap, status">
+      <Link to="/" className="brand-mini" aria-label={tr("Hunter Roadmap, status", tr("Hunter Roadmap, status", "Hunter Roadmap, status"))}>
         <Logo size={34} small />
         <span className="brand-name" aria-hidden="true">Hunter Roadmap</span>
       </Link>
       {s && (data.counts.penalty
-        ? <Link to="/" className="tb-pill tb-red">[ ! ] Kazneni zadatak</Link>
-        : pathname !== "/" && <Link to={continueTo} className="tb-pill"><Icon name="play" size={14} /><span className="tb-pill-text">Nastavi: {s.current?.title ?? "Mapa veština"}</span></Link>)}
+        ? <Link to="/" className="tb-pill tb-red">{tr("[ ! ] Kazneni zadatak", "[ ! ] Penalty quest")}</Link>
+        : pathname !== "/" && <Link to={continueTo} className="tb-pill"><Icon name="play" size={14} /><span className="tb-pill-text">{tr("Nastavi", "Continue")}: {s.current?.title ?? tr("Mapa veština", "Skill map")}</span></Link>)}
       <SystemButton open={sysOpen} onOpen={onSystem} />
       <span className="topbar-sp" />
+      <LangSwitch />
       {s && (
         <>
-          <span className="chip"><RankGem rank={s.rank} small /><span aria-hidden="true">{s.rank} · {s.level.level}</span><span className="sr-only">Rang {s.rank}, nivo {s.level.level}</span></span>
-          <span className="chip chip-flame"><Flame streak={s.streak} todayXp={s.todayXp} /><span aria-hidden="true">{s.streak}</span><span className="sr-only">Niz {s.streak} dana</span></span>
+          <span className="chip"><RankGem rank={s.rank} small /><span aria-hidden="true">{s.rank} · {s.level.level}</span><span className="sr-only">{tr(`Rang ${s.rank}, nivo ${s.level.level}`, `Rank ${s.rank}, level ${s.level.level}`)}</span></span>
+          <span className="chip chip-flame"><Flame streak={s.streak} todayXp={s.todayXp} /><span aria-hidden="true">{s.streak}</span><span className="sr-only">{tr(`Niz ${s.streak} dana`, `${s.streak}-day streak`)}</span></span>
         </>
       )}
     </header>
@@ -144,7 +147,7 @@ export function TopBar({ data, sysOpen, onSystem }: { data: MenuData; sysOpen: b
 /** Stakleni dok na dnu (web): ikonice se uvećavaju na hover, natpis iskače iznad, tanka crta deli grupe. */
 export function Dock({ counts }: { counts: MenuCounts }) {
   return (
-    <nav className="dock" aria-label="Glavni meni">
+    <nav className="dock" aria-label={tr("Glavni meni", "Main menu")}>
       {MENU.map((m, i) => (
         <Fragment key={m.to}>
           {i > 0 && MENU[i - 1].group !== m.group && <span className="dock-sep" aria-hidden="true" />}
@@ -166,8 +169,8 @@ export function Island({ data, sysOpen, onSystem }: { data: MenuData; sysOpen: b
   const { quest, penalty } = data.counts;
   const startY = useRef<number | null>(null);
   const opened = useRef(false);
-  const title = penalty ? "Kazneni zadatak" : pageTitle(pathname);
-  const label = [`Sistemski prozor: ${title}`, quest && `zadatak ${quest.done} od ${quest.total}`, s && `niz ${s.streak} dana`].filter(Boolean).join(", ");
+  const title = penalty ? tr("Kazneni zadatak", "Penalty quest") : pageTitle(pathname);
+  const label = [tr(`Sistemski prozor: ${title}`, `System window: ${title}`), quest && tr(`zadatak ${quest.done} od ${quest.total}`, `quest ${quest.done} of ${quest.total}`), s && tr(`niz ${s.streak} dana`, `${s.streak}-day streak`)].filter(Boolean).join(", ");
 
   return (
     <div className="island-wrap">
@@ -196,7 +199,7 @@ export function TabBar({ counts, moreOpen, onMore }: { counts: MenuCounts; moreO
   const moreActive = !PHONE_TABS.includes(MENU[menuIndex(pathname)]?.to ?? "");
   const restBadge = MENU.filter((m) => !PHONE_TABS.includes(m.to)).some((m) => menuBadge(m.to, counts));
   return (
-    <nav className="tabbar" aria-label="Glavni meni">
+    <nav className="tabbar" aria-label={tr("Glavni meni", "Main menu")}>
       {MENU.map((m, i) => PHONE_TABS.includes(m.to) && (
         <MenuLink key={m.to} item={m} index={i} counts={counts}>
           <Icon name={m.icon} size={22} />
@@ -205,9 +208,9 @@ export function TabBar({ counts, moreOpen, onMore }: { counts: MenuCounts; moreO
         </MenuLink>
       ))}
       <button type="button" className={moreActive ? "active" : undefined} onClick={onMore} aria-haspopup="dialog" aria-expanded={moreOpen}
-        aria-label={restBadge ? "Više, nešto novo čeka" : "Više"}>
+        aria-label={restBadge ? tr("Više, nešto novo čeka", "More, something new is waiting") : tr("Više", "More")}>
         <Icon name="more" size={22} />
-        <span aria-hidden="true">Više</span>
+        <span aria-hidden="true">{tr("Više", "More")}</span>
         {restBadge && <span className="pip pip-gold" aria-hidden="true">•</span>}
       </button>
     </nav>
@@ -241,7 +244,8 @@ function Account({ email, onLogout }: { email: string; onLogout: () => void }) {
     <div className="account">
       <span className="account-avatar" aria-hidden="true">{email.charAt(0).toUpperCase()}</span>
       <span className="account-email" title={email}>{email}</span>
-      <button type="button" className="btn account-out" onClick={onLogout}><Icon name="out" size={16} />Odjava</button>
+      <LangSwitch />
+      <button type="button" className="btn account-out" onClick={onLogout}><Icon name="out" size={16} />{tr("Odjava", "Sign out")}</button>
     </div>
   );
 }
@@ -275,28 +279,28 @@ export function SystemWindow({ open, onClose, data, email, onLogout }: { open: b
 
   const xpSegs = s ? Math.round(s.level.percent / 10) : 0;
   return (
-    <dialog ref={ref} className="sysw" aria-label="Sistemski prozor" onClose={onClose}
+    <dialog ref={ref} className="sysw" aria-label={tr("Sistemski prozor", "System window")} onClose={onClose}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       {/* Sadržaj postoji samo dok je prozor otvoren: zatvoren prozor ne duplira tekst stranice (čitači, testovi). */}
-      {open && <Window title="Sistem" glass>
-        <button type="button" className="sysw-close" onClick={onClose} aria-label="Zatvori (Esc)"><Icon name="close" size={16} /></button>
-        <nav className="bento" aria-label="Sve strane">
+      {open && <Window title={tr("Sistem", "System")} glass>
+        <button type="button" className="sysw-close" onClick={onClose} aria-label={tr("Zatvori (Esc)", "Close (Esc)")}><Icon name="close" size={16} /></button>
+        <nav className="bento" aria-label={tr("Sve strane", "All pages")}>
           {tile(0, "bt-big", c.penalty || !s
-            ? <><span className="bt-big-num red">{s ? "KAZNA" : "—"}</span><span className="bt-sub">{s ? "Kazneni zadatak čeka: prvo ponavljanje slabih tačaka." : "Nema aktivnog paketa."}</span></>
+            ? <><span className="bt-big-num red">{s ? tr("KAZNA", "PENALTY") : "—"}</span><span className="bt-sub">{s ? tr("Kazneni zadatak čeka: prvo ponavljanje slabih tačaka.", "A penalty quest is waiting: review your weak points first.") : tr("Nema aktivnog paketa.", "There is no active pack.")}</span></>
             : <>
-                <span className="bt-row"><RankGem rank={s.rank} /><span><span className="bt-big-num">NIVO {s.level.level}</span><br /><span className="bt-sub">{s.level.xpIntoLevel} / {s.level.xpForNextLevel} XP · danas +{s.todayXp}</span></span></span>
+                <span className="bt-row"><RankGem rank={s.rank} /><span><span className="bt-big-num">{tr(`NIVO ${s.level.level}`, `LEVEL ${s.level.level}`)}</span><br /><span className="bt-sub">{tr(`${s.level.xpIntoLevel} / ${s.level.xpForNextLevel} XP · danas +${s.todayXp}`, `${s.level.xpIntoLevel} / ${s.level.xpForNextLevel} XP · +${s.todayXp} today`)}</span></span></span>
                 <span className="bt-xp" aria-hidden="true">{Array.from({ length: 10 }, (_, k) => <i key={k} className={k < xpSegs ? "on" : undefined} />)}</span>
-                <span className="bt-sub">{c.quest ? `Dnevni zadatak ${c.quest.done}/${c.quest.total} · ` : ""}niz {s.streak} {s.streak === 1 ? "dan" : "dana"}</span>
+                <span className="bt-sub">{c.quest ? tr(`Dnevni zadatak ${c.quest.done}/${c.quest.total} · `, `Daily quest ${c.quest.done}/${c.quest.total} · `) : ""}{tr(`niz ${s.streak} ${s.streak === 1 ? "dan" : "dana"}`, `${s.streak}-day streak`)}</span>
               </>)}
-          {tile(1, "bt-wide", <><span className="bt-sub">Sledeće poglavlje</span><span className="bt-num bt-title">{s?.current?.title ?? "Sve očišćeno"}</span></>)}
-          {tile(2, "", <><span className="bt-num">{c.arenaQueue}</span><span className="bt-sub">na redu danas</span></>)}
-          {tile(3, "", <><span className="bt-num bt-title">45 min</span><span className="bt-sub">intervju uz tajmer</span></>)}
+          {tile(1, "bt-wide", <><span className="bt-sub">{tr("Sledeće poglavlje", "Next chapter")}</span><span className="bt-num bt-title">{s?.current?.title ?? tr("Sve očišćeno", "All cleared")}</span></>)}
+          {tile(2, "", <><span className="bt-num">{c.arenaQueue}</span><span className="bt-sub">{tr("na redu danas", "due today")}</span></>)}
+          {tile(3, "", <><span className="bt-num bt-title">45 min</span><span className="bt-sub">{tr("intervju uz tajmer", "timed interview")}</span></>)}
           {tile(4, "", c.newItems > 0
-            ? <><span className="bt-num gold">NOVO</span><span className="bt-sub">{c.newItems === 1 ? "nov predmet" : `${c.newItems} nova predmeta`}</span></>
-            : <span className="bt-sub">Titule, bedževi, predmeti</span>)}
-          {tile(5, "", <><span className={c.shadowsReady > 0 ? "bt-num ok" : "bt-num"}>{c.shadowsReady}</span><span className="bt-sub">spremno za izvlačenje</span></>)}
-          {tile(6, "", <span className="bt-sub">{s ? s.pack.title : "Paketi i upload"}</span>)}
-          {tile(7, "", <span className="bt-sub">Tema, sjaj, dnevni cilj</span>)}
+            ? <><span className="bt-num gold">{tr("NOVO", "NEW")}</span><span className="bt-sub">{c.newItems === 1 ? tr("nov predmet", "new item") : tr(`${c.newItems} nova predmeta`, `${c.newItems} new items`)}</span></>
+            : <span className="bt-sub">{tr("Titule, bedževi, predmeti", "Titles, badges, items")}</span>)}
+          {tile(5, "", <><span className={c.shadowsReady > 0 ? "bt-num ok" : "bt-num"}>{c.shadowsReady}</span><span className="bt-sub">{tr("spremno za izvlačenje", "ready to extract")}</span></>)}
+          {tile(6, "", <span className="bt-sub">{s ? s.pack.title : tr("Paketi i upload", "Packs and upload")}</span>)}
+          {tile(7, "", <span className="bt-sub">{tr("Tema, sjaj, dnevni cilj", "Theme, language, daily goal")}</span>)}
         </nav>
         <Account email={email} onLogout={onLogout} />
       </Window>}
@@ -308,9 +312,9 @@ export function SystemWindow({ open, onClose, data, email, onLogout }: { open: b
 export function MoreSheet({ open, onClose, counts, email, onLogout }: { open: boolean; onClose: () => void; counts: MenuCounts; email: string; onLogout: () => void }) {
   const ref = useDialog(open);
   return (
-    <dialog ref={ref} className="sheet" aria-label="Više" onClose={onClose} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <dialog ref={ref} className="sheet" aria-label={tr("Više", "More")} onClose={onClose} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       {open && <div className="sheet-in">
-        <nav className="sheet-nav" aria-label="Ostale strane">
+        <nav className="sheet-nav" aria-label={tr("Ostale strane", "Other pages")}>
           {MENU.map((m, i) => !PHONE_TABS.includes(m.to) && (
             <MenuLink key={m.to} item={m} index={i} counts={counts} onSelect={() => onClose()}>
               <Icon name={m.icon} size={20} />

@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useSfx } from "./Fx";
+import { tr } from "../lib/i18n";
 
 /**
  * Poruka sistema: svetla linija preseče mesto, sve stane na trenutak, pa se iz nje rasklopi prozor i ulazi tekst
@@ -22,8 +23,8 @@ export function SystemNotice({ title, children }: { title: string; children?: Re
 /** Poruka za završen dnevni zadatak; ista na stranici poglavlja i testa. */
 export function QuestCompletedNotice() {
   return (
-    <SystemNotice title="[ ! ] DNEVNI ZADATAK ZAVRŠEN">
-      Nagrada je osvojena: slobodan poen. Sutra stiže novi zadatak.
+    <SystemNotice title={tr("[ ! ] DNEVNI ZADATAK ZAVRŠEN", "[ ! ] DAILY QUEST COMPLETED")}>
+      {tr("Nagrada je osvojena: slobodan poen. Sutra stiže novi zadatak.", "Reward earned: a free point. A new quest arrives tomorrow.")}
     </SystemNotice>
   );
 }

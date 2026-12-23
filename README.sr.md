@@ -130,6 +130,8 @@ Paket je folder ili `.zip` sa dva fajla:
 - **pack.json**: `id`, `title`, `description`, `version`, `passPct`, `xp`, `stats` (statistike, npr. INT = Osnove) i `regions` → `levels` → id-jevi poglavlja.
 - **chapters.json**: lista poglavlja. Svako ima `id`, `title`, `minutes` i bar jedno od `lessonMarkdown` / `externalRef`. Opciono: `deeperMarkdown`, `exercise` (`steps`, `done`), `cards` (`q`, `a`), `test` (`text`, `code`, `options`, `correct`, `why`), `sources` i `boardTasks` (zadaci na tabli: `title`, `kind`, `prompt`, `solution`, `why`).
 
+Paket može da ima i prevedene nazive (naslov, statistike, regioni, nivoi, naslovi poglavlja) pod `translations.en` u `pack.json`; šta nije prevedeno, ostaje na jeziku paketa. Jezik interfejsa se menja na **SR | EN** u gornjoj traci, na prijavi ili u Podešavanjima.
+
 Najlakše je da kopiraš `examples/primer-filozofija` i menjaš ga. Uvoz je kroz **Biblioteka → Izaberi .zip** ili stavljanjem foldera u `packs/` i restartom API-ja.
 Paket se proverava pre upisa (`PackValidator.cs`): nepostojeća statistika, poglavlje van strukture, `correct` van opsega, izvor bez linka… Greške se prikazuju u Biblioteci.
 Nova verzija istog paketa zamenjuje sadržaj, a napredak ostaje jer je vezan za id paketa i id poglavlja.

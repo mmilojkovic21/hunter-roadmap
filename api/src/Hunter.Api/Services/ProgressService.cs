@@ -1,4 +1,5 @@
 using Hunter.Api.Data;
+using Hunter.Core;
 using Hunter.Core.Packs;
 using Hunter.Core.Progress;
 using Microsoft.EntityFrameworkCore;
@@ -51,7 +52,7 @@ public sealed class ProgressService(HunterDb db, PackCatalog catalog, ArenaServi
     }
 
     private PackSummary Summary(PackEntity e, LoadedPack l, bool active) =>
-        new(e.Id, e.Title, e.Description, e.Language, e.Version, e.Author, e.ChapterCount, l.Pack.Regions.Count, active, e.ImportedAt);
+        new(e.Id, l.Pack.Title, l.Pack.Description, e.Language, e.Version, e.Author, e.ChapterCount, l.Pack.Regions.Count, active, e.ImportedAt);
 
     private async Task<int> TotalXpAsync(CancellationToken ct) =>
         await db.XpEvents.SumAsync(x => (int?)x.Amount, ct) ?? 0;
@@ -128,13 +129,13 @@ public sealed class ProgressService(HunterDb db, PackCatalog catalog, ArenaServi
     public async Task<(AllocatePointResult? Result, string? Error)> AllocatePointAsync(string statKey, CancellationToken ct)
     {
         var ctx = await LoadAsync(ct);
-        if (ctx is null) return (null, "Nema aktivnog paketa.");
-        if (ctx.Loaded.Pack.Stats.All(s => s.Key != statKey)) return (null, $"Paket nema statistiku '{statKey}'.");
+        if (ctx is null) return (null, Lang.Tr("Nema aktivnog paketa.", "There is no active pack."));
+        if (ctx.Loaded.Pack.Stats.All(s => s.Key != statKey)) return (null, Lang.Tr($"Paket nema statistiku '{statKey}'.", $"The pack has no stat '{statKey}'."));
 
         // Provera pa upis bez zaključavanja je dovoljna: aplikacija je lokalna, za jednog korisnika,
         // a dugme „+” je onemogućeno dok zahtev traje. Sa više korisnika ovde bi išla transakcija.
         var free = await FreePointsAsync(LevelRules.FromTotalXp(await TotalXpAsync(ct)), ct);
-        if (free == 0) return (null, "Nema slobodnih poena.");
+        if (free == 0) return (null, Lang.Tr("Nema slobodnih poena.", "You have no free points."));
 
         // Aktiviran kamen fokusa (inventar) koji još nije potrošen: ovaj poen vredi 2.
         var stonesUsed = await db.ItemUses.CountAsync(u => u.Item == ItemUse.FocusStone, ct);
@@ -220,13 +221,13 @@ public sealed class ProgressService(HunterDb db, PackCatalog catalog, ArenaServi
     public async Task<(PenaltySkipResult? Result, string? Error)> PostponePenaltyAsync(CancellationToken ct)
     {
         var ctx = await LoadAsync(ct);
-        if (ctx is null) return (null, "Nema aktivnog paketa.");
-        if (await TokensHeldAsync(ct) == 0) return (null, "Nemaš žeton odlaganja.");
+        if (ctx is null) return (null, Lang.Tr("Nema aktivnog paketa.", "There is no active pack."));
+        if (await TokensHeldAsync(ct) == 0) return (null, Lang.Tr("Nemaš žeton odlaganja.", "You have no postponement token."));
         var quest = await TodayQuestAsync(ctx, ct);
-        if (quest is null) return (null, "Danas nema kaznenog zadatka.");
+        if (quest is null) return (null, Lang.Tr("Danas nema kaznenog zadatka.", "There is no penalty quest today."));
         var reviewed = await ReviewedAsync(ctx, quest, ct);
         var open = quest.Tasks.Where(t => t.IsReview && !IsDone(ctx, t, reviewed)).ToList();
-        if (open.Count == 0) return (null, "Danas nema kaznenog zadatka.");
+        if (open.Count == 0) return (null, Lang.Tr("Danas nema kaznenog zadatka.", "There is no penalty quest today."));
 
         var now = clock.GetUtcNow();
         var today = LocalDay(now);
@@ -245,12 +246,12 @@ public sealed class ProgressService(HunterDb db, PackCatalog catalog, ArenaServi
     public async Task<(PenaltySkipResult? Result, string? Error)> SkipPenaltyAsync(CancellationToken ct)
     {
         var ctx = await LoadAsync(ct);
-        if (ctx is null) return (null, "Nema aktivnog paketa.");
+        if (ctx is null) return (null, Lang.Tr("Nema aktivnog paketa.", "There is no active pack."));
         var quest = await TodayQuestAsync(ctx, ct);
-        if (quest is null) return (null, "Danas nema kaznenog zadatka.");
+        if (quest is null) return (null, Lang.Tr("Danas nema kaznenog zadatka.", "There is no penalty quest today."));
         var reviewed = await ReviewedAsync(ctx, quest, ct);
         var open = quest.Tasks.Where(t => t.IsReview && !IsDone(ctx, t, reviewed)).ToList();
-        if (open.Count == 0) return (null, "Danas nema kaznenog zadatka.");
+        if (open.Count == 0) return (null, Lang.Tr("Danas nema kaznenog zadatka.", "There is no penalty quest today."));
 
         var now = clock.GetUtcNow();
         var today = LocalDay(now);
@@ -354,7 +355,7 @@ public sealed class ProgressService(HunterDb db, PackCatalog catalog, ArenaServi
         var tasks = q.Tasks.OrderBy(t => t.Order).Select(t =>
         {
             if (t.ArenaCards is { } cards)
-                return new DailyQuestTaskView("", "Intervju arena", null, t.Minutes, cards * ReviewRules.XpPerCard, IsDone(ctx, t, reviewed), false, cards);
+                return new DailyQuestTaskView("", Lang.Tr("Intervju arena", "Interview arena"), null, t.Minutes, cards * ReviewRules.XpPerCard, IsDone(ctx, t, reviewed), false, cards);
             var step = Enum.Parse<Step>(t.Step);
             var title = ctx.Places.GetValueOrDefault(t.ChapterId)?.Chapter.Title ?? t.ChapterId;
             var xp = t.IsReview ? 0 : ChapterRules.XpFor(step, ctx.Loaded.Pack.Xp);   // ponovljen test ne daje XP
@@ -376,7 +377,7 @@ public sealed class ProgressService(HunterDb db, PackCatalog catalog, ArenaServi
         var dissolved = (await db.Shadows.AsNoTracking().Where(s => s.PackId == ctx.Entity.Id && s.DissolvedAt != null)
                 .OrderByDescending(s => s.DissolvedAt).Select(s => s.ChapterId).ToListAsync(ct))
             .Distinct().Except(active).Where(ctx.Places.ContainsKey)
-            .Select(id => new WeakPointView(id, ctx.Places[id].Chapter.Title, "Senka je raspuštena: ponovi kartice i test poglavlja."));
+            .Select(id => new WeakPointView(id, ctx.Places[id].Chapter.Title, Lang.Tr("Senka je raspuštena: ponovi kartice i test poglavlja.", "The shadow was dissolved: review the chapter's cards and test.")));
         return dissolved.Concat(attempts.GroupBy(a => a.ChapterId).Select(g => g.First())
             .Where(a => ctx.Places.ContainsKey(a.ChapterId))
             .SelectMany(a => a.WrongQuestions.Select(i => (a.ChapterId, i)))
@@ -408,7 +409,7 @@ public sealed class ProgressService(HunterDb db, PackCatalog catalog, ArenaServi
                 RankRules.FromCompletion(pct));  // rang regiona: isto pravilo kao rang Huntera, nad poglavljima regiona
         }).ToList();
 
-        return new MapView(ctx.Entity.Id, ctx.Entity.Title, regions, BossRules.PassPct, ctx.Loaded.Pack.Xp.Boss);
+        return new MapView(ctx.Entity.Id, ctx.Loaded.Pack.Title, regions, BossRules.PassPct, ctx.Loaded.Pack.Xp.Boss);
     }
 
     // ---------- boss test regiona ----------
@@ -427,13 +428,13 @@ public sealed class ProgressService(HunterDb db, PackCatalog catalog, ArenaServi
     {
         var ctx = await LoadAsync(ct);
         var region = ctx?.Loaded.Pack.Regions.FirstOrDefault(r => r.Code == code);
-        if (ctx is null || region is null) return (null, "Region ne postoji u aktivnom paketu.");
+        if (ctx is null || region is null) return (null, Lang.Tr("Region ne postoji u aktivnom paketu.", "This region is not in the active pack."));
 
         var places = RegionPlaces(ctx, code);
         var state = BossRules.State(places.Select(p => Ref(ctx, p).Status).ToList(), (await ClearedRegionsAsync(ctx, ct)).Contains(code));
-        if (state == BossState.Locked) return (null, "Boss se otključava kad očistiš sva poglavlja regiona.");
+        if (state == BossState.Locked) return (null, Lang.Tr("Boss se otključava kad očistiš sva poglavlja regiona.", "The boss unlocks once you clear every chapter in the region."));
         var pool = QuestionPool(places);
-        if (pool.Count == 0) return (null, "Region nema pitanja za boss test.");
+        if (pool.Count == 0) return (null, Lang.Tr("Region nema pitanja za boss test.", "This region has no questions for a boss test."));
 
         // Server bira i pamti pitanja; klijent dobija samo tekst i opcije (vodič, pogl. 28).
         var picked = BossRules.PickQuestions(pool, Random.Shared);
@@ -454,20 +455,20 @@ public sealed class ProgressService(HunterDb db, PackCatalog catalog, ArenaServi
     public async Task<(BossResultView? Result, string? Error)> SubmitBossAsync(long attemptId, IReadOnlyList<int> answers, CancellationToken ct)
     {
         var ctx = await LoadAsync(ct);
-        if (ctx is null) return (null, "Nema aktivnog paketa.");
+        if (ctx is null) return (null, Lang.Tr("Nema aktivnog paketa.", "There is no active pack."));
         var attempt = await db.BossAttempts.FirstOrDefaultAsync(a => a.Id == attemptId && a.PackId == ctx.Entity.Id, ct);
-        if (attempt is null) return (null, "Boss pokušaj ne postoji.");
-        if (attempt.SubmittedAt is not null) return (null, "Ovaj boss pokušaj je već predat. Započni novi.");
+        if (attempt is null) return (null, Lang.Tr("Boss pokušaj ne postoji.", "This boss attempt does not exist."));
+        if (attempt.SubmittedAt is not null) return (null, Lang.Tr("Ovaj boss pokušaj je već predat. Započni novi.", "This boss attempt was already submitted. Start a new one."));
 
         // Pitanja se čitaju iz zapamćenih referenci. Ako je paket u međuvremenu izmenjen, pokušaj više ne važi.
         var questions = new List<QuestionDef>();
         for (var i = 0; i < attempt.ChapterIds.Length; i++)
         {
             var test = ctx.Places.GetValueOrDefault(attempt.ChapterIds[i])?.Chapter.Test;
-            if (test is null || attempt.QuestionIndexes[i] >= test.Count) return (null, "Paket je izmenjen posle početka. Započni boss ponovo.");
+            if (test is null || attempt.QuestionIndexes[i] >= test.Count) return (null, Lang.Tr("Paket je izmenjen posle početka. Započni boss ponovo.", "The pack changed after you started. Start the boss again."));
             questions.Add(test[attempt.QuestionIndexes[i]]);
         }
-        if (answers.Count != questions.Count) return (null, $"Očekuje se {questions.Count} odgovora.");
+        if (answers.Count != questions.Count) return (null, Lang.Tr($"Očekuje se {questions.Count} odgovora.", $"Expected {questions.Count} answers."));
 
         var grade = QuizGrader.Grade(questions, answers, BossRules.PassPct);
         var now = clock.GetUtcNow();
@@ -510,17 +511,17 @@ public sealed class ProgressService(HunterDb db, PackCatalog catalog, ArenaServi
             p.Order > 0 ? ordered[p.Order - 1].Chapter.Id : null,
             p.Order < ordered.Count - 1 ? ordered[p.Order + 1].Chapter.Id : null,
             steps.Select(st => ChapterRules.XpFor(st, ctx.Loaded.Pack.Xp)).ToList(),  // XP po koraku, istim redom kao Steps
-            c.BoardTasks ?? []);
+            c.BoardTasks ?? [], ctx.Entity.Language);
     }
 
     // ---------- napredak ----------
 
     public async Task<(XpResult? Result, string? Error)> CompleteStepAsync(string id, Step step, CancellationToken ct)
     {
-        if (step == Step.Test) return (null, "Test se završava predajom odgovora, ne ručno.");
+        if (step == Step.Test) return (null, Lang.Tr("Test se završava predajom odgovora, ne ručno.", "A test is completed by submitting answers, not by hand."));
         var ctx = await LoadAsync(ct);
-        if (ctx is null || !ctx.Places.TryGetValue(id, out var p)) return (null, "Poglavlje ne postoji u aktivnom paketu.");
-        if (!ChapterRules.StepsOf(p.Chapter).Contains(step)) return (null, $"Poglavlje nema korak {step}.");
+        if (ctx is null || !ctx.Places.TryGetValue(id, out var p)) return (null, Lang.Tr("Poglavlje ne postoji u aktivnom paketu.", "This chapter is not in the active pack."));
+        if (!ChapterRules.StepsOf(p.Chapter).Contains(step)) return (null, Lang.Tr($"Poglavlje nema korak {step}.", $"This chapter has no {step} step."));
 
         var xp = await AwardStepAsync(ctx, id, step, ct);
         return (xp, null);
@@ -529,9 +530,9 @@ public sealed class ProgressService(HunterDb db, PackCatalog catalog, ArenaServi
     public async Task<(TestResultView? Result, string? Error)> SubmitTestAsync(string id, IReadOnlyList<int> answers, CancellationToken ct)
     {
         var ctx = await LoadAsync(ct);
-        if (ctx is null || !ctx.Places.TryGetValue(id, out var p)) return (null, "Poglavlje ne postoji u aktivnom paketu.");
-        if (p.Chapter.Test is not { Count: > 0 } test) return (null, "Poglavlje nema test.");
-        if (answers.Count != test.Count) return (null, $"Očekuje se {test.Count} odgovora.");
+        if (ctx is null || !ctx.Places.TryGetValue(id, out var p)) return (null, Lang.Tr("Poglavlje ne postoji u aktivnom paketu.", "This chapter is not in the active pack."));
+        if (p.Chapter.Test is not { Count: > 0 } test) return (null, Lang.Tr("Poglavlje nema test.", "This chapter has no test."));
+        if (answers.Count != test.Count) return (null, Lang.Tr($"Očekuje se {test.Count} odgovora.", $"Expected {test.Count} answers."));
 
         // Današnji zadatak mora postojati PRE upisa pokušaja: ponovljen test se za kazneni zadatak
         // računa samo ako je položen posle nastanka zadatka.

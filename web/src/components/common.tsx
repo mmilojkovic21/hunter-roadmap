@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { ApiError } from "../api";
 import { describeError } from "../lib/loadError";
+import { tr } from "../lib/i18n";
 
 /**
  * Dok podaci stižu: obris strane umesto praznog ekrana. `tiles` je za mrežu pločica (mapa, inventar, senke),
@@ -9,7 +10,7 @@ import { describeError } from "../lib/loadError";
 export function Loading({ shape = "rows" }: { shape?: "rows" | "tiles" }) {
   return (
     <div className="skeleton" role="status">
-      <span className="sr-only">Sistem učitava podatke…</span>
+      <span className="sr-only">{tr("Sistem učitava podatke…", "The system is loading data…")}</span>
       <div className="sk-win" aria-hidden="true">
         <i className="sk-head" />
         {shape === "tiles"
@@ -33,7 +34,7 @@ export function ErrorBox({ error, query }: { error: unknown; query?: Retryable }
       <span>{e.text}</span>
       {query && e.retry && (
         <button type="button" className="btn error-retry" disabled={query.isFetching} onClick={() => void query.refetch()}>
-          {query.isFetching ? "Pokušavam…" : "Pokušaj ponovo"}
+          {query.isFetching ? tr("Pokušavam…", "Trying…") : tr("Pokušaj ponovo", "Try again")}
         </button>
       )}
     </div>
@@ -43,10 +44,10 @@ export function ErrorBox({ error, query }: { error: unknown; query?: Retryable }
 export function NoPack() {
   return (
     <div className="sys" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <span className="kicker">[ sistem ] nema aktivnog paketa</span>
-      <h1>Izaberi šta učiš</h1>
-      <p className="muted" style={{ margin: 0 }}>Učitaj paket sadržaja u Biblioteci ili aktiviraj postojeći.</p>
-      <Link className="btn primary" to="/library" style={{ alignSelf: "flex-start" }}>Otvori Biblioteku</Link>
+      <span className="kicker">{tr("[ sistem ] nema aktivnog paketa", "[ system ] no active pack")}</span>
+      <h1>{tr("Izaberi šta učiš", "Choose what to learn")}</h1>
+      <p className="muted" style={{ margin: 0 }}>{tr("Učitaj paket sadržaja u Biblioteci ili aktiviraj postojeći.", "Load a content pack in the Library or activate an existing one.")}</p>
+      <Link className="btn primary" to="/library" style={{ alignSelf: "flex-start" }}>{tr("Otvori Biblioteku", "Open the Library")}</Link>
     </div>
   );
 }
@@ -59,4 +60,4 @@ export function Bar({ pct, color }: { pct: number; color?: string }) {
   );
 }
 
-export const STATUS_LABEL = { New: "Novo", InProgress: "U toku", Done: "Očišćeno" } as const;
+export const STATUS_LABEL = { New: tr("Novo", "New"), InProgress: tr("U toku", "In progress"), Done: tr("Očišćeno", "Cleared") } as const;

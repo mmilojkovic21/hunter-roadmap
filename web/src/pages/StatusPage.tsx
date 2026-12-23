@@ -12,6 +12,7 @@ import { PenaltyDialog } from "../components/PenaltyDialog";
 import { InlineText } from "../components/InlineText";
 import { nextStep, taskHref, taskTitle } from "../lib/nextStep";
 import { heatLevel } from "../lib/quiz";
+import { plural, tr } from "../lib/i18n";
 
 const HEAT_ALPHA = [0, 0.25, 0.45, 0.7, 1];
 
@@ -41,7 +42,7 @@ function RankBadge({ packId, rank }: { packId: string; rank: string }) {
   useSfx("rank", changed);
   const strip = changed ? [previous, ...REEL.filter((c) => c !== previous && c !== rank).slice(0, 3), rank] : [];
   return (
-    <div className={`rank${changed ? " fx-rank-up" : ""}`} data-rank={rank} role="img" aria-label={`Rang ${rank}`}>
+    <div className={`rank${changed ? " fx-rank-up" : ""}`} data-rank={rank} role="img" aria-label={tr(`Rang ${rank}`, `Rank ${rank}`)}>
       {changed && (
         <>
           <svg className="rank-draw" viewBox="0 0 92 92" aria-hidden="true"><rect x="1" y="1" width="90" height="90" /></svg>
@@ -78,18 +79,18 @@ function PenaltyGate({ packId, reviews }: { packId: string; reviews: DailyQuestT
     <>
       {open && <PenaltyDialog tasks={reviews} onClose={close} />}
       <section className="penalty" aria-labelledby="pen-h">
-        <h2 id="pen-h" className="penalty-title">[ KAZNA ] KAZNENI ZADATAK AKTIVAN</h2>
+        <h2 id="pen-h" className="penalty-title">{tr("[ KAZNA ] KAZNENI ZADATAK AKTIVAN", "[ PENALTY ] PENALTY QUEST ACTIVE")}</h2>
         <span className="penalty-text">
-          Jučerašnji dnevni zadatak nije završen. Pre nove lekcije ponovi slabe tačke:
-          {" "}{reviews.length === 1 ? "1 test" : `${reviews.length} testa`} (~{reviews.reduce((sum, t) => sum + t.minutes, 0)} min), na vrhu dnevnog zadatka.
+          {tr("Jučerašnji dnevni zadatak nije završen. Pre nove lekcije ponovi slabe tačke:", "Yesterday's daily quest wasn't completed. Review your weak points before a new lesson:")}
+          {" "}{tr(reviews.length === 1 ? "1 test" : `${reviews.length} testa`, plural(reviews.length, "test"))} (~{reviews.reduce((sum, t) => sum + t.minutes, 0)} min), {tr("na vrhu dnevnog zadatka.", "at the top of the daily quest.")}
         </span>
-        <div><button type="button" className="btn" onClick={() => setOpen(true)}>Otvori prozor kazne</button></div>
+        <div><button type="button" className="btn" onClick={() => setOpen(true)}>{tr("Otvori prozor kazne", "Open the penalty window")}</button></div>
       </section>
     </>
   );
 }
 
-const points = (n: number) => (n === 1 ? "1 slobodan poen" : `${n} slobodna poena`);
+const points = (n: number) => tr(n === 1 ? "1 slobodan poen" : `${n} slobodna poena`, plural(n, "free point"));
 
 /**
  * Brojke sa statusa koje se pamte između poseta, da bi se nova vrednost odbrojala od stare. Niz i titula su
@@ -135,18 +136,18 @@ function StatusTop({ s, n }: { s: StatusView; n: StatusNumbers }) {
         <h2 id="next-h" className="next-step-title">{next.title}</h2>
         <Link className="btn next-step-go" to={next.to}>{next.action} <Icon name="arrow" /></Link>
       </section>
-      <section className="status-strip" aria-label="Rang i nivo">
+      <section className="status-strip" aria-label={tr("Rang i nivo", "Rank and level")}>
         <RankBadge packId={s.pack.id} rank={s.rank} />
         <div className="status-level">
           <span className="status-level-num">{n.level}</span>
-          <span className="win-label">Nivo</span>
+          <span className="win-label">{tr("Nivo", "Level")}</span>
         </div>
         <div className="status-xp">
           <div className="row between">
             <span className="win-label">XP</span>
             <span className="status-xp-val">{n.xp} / {s.level.xpForNextLevel}</span>
           </div>
-          <div className="xp-cells" role="progressbar" aria-label="XP do sledećeg nivoa"
+          <div className="xp-cells" role="progressbar" aria-label={tr("XP do sledećeg nivoa", "XP to the next level")}
             aria-valuenow={s.level.percent} aria-valuemin={0} aria-valuemax={100}>
             {Array.from({ length: 20 }, (_, i) => <span key={i} className={i < filled ? "on" : ""} />)}
           </div>
@@ -156,7 +157,7 @@ function StatusTop({ s, n }: { s: StatusView; n: StatusNumbers }) {
             <Flame streak={s.streak} todayXp={s.todayXp} />
             {n.streakFrom !== null
               ? <span className="streak-roll"><span aria-hidden="true">{n.streakFrom}</span><span>{s.streak}</span></span>
-              : s.streak} {s.streak === 1 ? "dan" : "dana"} · danas +{s.todayXp} XP
+              : s.streak} {tr(s.streak === 1 ? "dan" : "dana", s.streak === 1 ? "day" : "days")} · {tr(`danas +${s.todayXp} XP`, `+${s.todayXp} XP today`)}
           </span>
         </div>
       </section>
@@ -178,30 +179,32 @@ function StatusWindow({ s, n }: { s: StatusView; n: StatusNumbers }) {
       <div className="status-grid">
         <div className="status-main">
           <dl className="status-data">
-            <dt className="win-label">Ime</dt><dd>Hunter</dd>
-            {s.activeTitle && (<><dt className="win-label">Titula</dt>
+            <dt className="win-label">{tr("Ime", "Name")}</dt><dd>Hunter</dd>
+            {s.activeTitle && (<><dt className="win-label">{tr("Titula", "Title")}</dt>
               <dd className={`status-title${newTitle ? " fx-type" : ""}`} style={{ "--n": s.activeTitle.length } as CSSProperties}>{s.activeTitle}</dd></>)}
-            <dt className="win-label">Klasa</dt><dd>{s.pack.title}</dd>
-            <dt className="win-label">Rang</dt>
+            <dt className="win-label">{tr("Klasa", "Class")}</dt><dd>{s.pack.title}</dd>
+            <dt className="win-label">{tr("Rang", "Rank")}</dt>
             <dd>
-              Hunter {s.rank}-ranga
-              {s.nextRank ? ` · ${s.nextRank} na ${s.nextRankAtPct}% očišćenih (sada ${s.completionPct}%)` : " · najviši rang"}
+              {tr(`Hunter ${s.rank}-ranga`, `${s.rank}-rank Hunter`)}
+              {s.nextRank
+                ? tr(` · ${s.nextRank} na ${s.nextRankAtPct}% očišćenih (sada ${s.completionPct}%)`, ` · ${s.nextRank} at ${s.nextRankAtPct}% cleared (now ${s.completionPct}%)`)
+                : tr(" · najviši rang", " · highest rank")}
             </dd>
-            <dt className="win-label">XP</dt><dd>Ukupno {s.level.totalXp}</dd>
+            <dt className="win-label">XP</dt><dd>{tr(`Ukupno ${s.level.totalXp}`, `${s.level.totalXp} total`)}</dd>
           </dl>
         </div>
 
         <div className="status-stats">
           {allocate.isError && <ErrorBox error={allocate.error} />}
-          <ul className="stat-list" aria-label="Statistike">
+          <ul className="stat-list" aria-label={tr("Statistike", "Stats")}>
             {s.stats.map((st) => (
               <StatRow key={st.key} st={st} from={seen?.stats[st.key]}
                 canAdd={s.freePoints > 0 && !allocate.isPending} onAdd={() => allocate.mutate(st.key)} />
             ))}
           </ul>
           <div className="status-points">
-            <span>SLOBODNI POENI: <strong>{freePoints}</strong></span>
-            <span className="muted">Dodeli ih oblasti na koju se fokusiraš ove nedelje.</span>
+            <span>{tr("SLOBODNI POENI:", "FREE POINTS:")} <strong>{freePoints}</strong></span>
+            <span className="muted">{tr("Dodeli ih oblasti na koju se fokusiraš ove nedelje.", "Assign them to the area you're focusing on this week.")}</span>
           </div>
         </div>
       </div>
@@ -231,11 +234,11 @@ function StatRow({ st, from, canAdd, onAdd }: {
       <span className="stat-name">
         <span>{st.name}</span>
         <span className="muted" style={{ fontSize: 13 }}>
-          {st.done} / {st.total} poglavlja{st.points > 0 && ` · ${st.points} ${st.points === 1 ? "poen" : "poena"}`}
+          {st.done} / {st.total} {tr("poglavlja", "chapters")}{st.points > 0 && ` · ${tr(`${st.points} ${st.points === 1 ? "poen" : "poena"}`, plural(st.points, "point"))}`}
         </span>
       </span>
       <span key={bump?.n ?? 0} className="stat-val">{value}</span>
-      <button type="button" className="stat-add" aria-label={`Dodeli poen: ${st.name}`} disabled={!canAdd} onClick={onAdd}>
+      <button type="button" className="stat-add" aria-label={tr(`Dodeli poen: ${st.name}`, `Assign a point: ${st.name}`)} disabled={!canAdd} onClick={onAdd}>
         <span aria-hidden="true">+</span>
       </button>
     </li>
@@ -253,11 +256,11 @@ function QuestWindow({ packId, quest, penaltyWarning }: { packId: string; quest:
   const fresh = useNewSince(quest ? `hunter.quest.${packId}` : undefined, done);
   useSfx("check", fresh.size > 0);
   return (
-    <Window title="Dnevni zadatak" className="win-quiet">
-      {!quest && <span className="muted">Sve je očišćeno. Učitaj novi paket u Biblioteci.</span>}
+    <Window title={tr("Dnevni zadatak", "Daily quest")} className="win-quiet">
+      {!quest && <span className="muted">{tr("Sve je očišćeno. Učitaj novi paket u Biblioteci.", "Everything is cleared. Load a new pack in the Library.")}</span>}
       {quest && (
         <>
-          <span className="win-label quest-goal">Cilj: završi sve zadatke pre ponoći</span>
+          <span className="win-label quest-goal">{tr("Cilj: završi sve zadatke pre ponoći", "Goal: finish every task before midnight")}</span>
           <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
             {quest.tasks.map((t) => (
               <li key={t.chapterId + (t.step ?? "arena")}>
@@ -265,11 +268,11 @@ function QuestWindow({ packId, quest, penaltyWarning }: { packId: string; quest:
                   to={taskHref(t)}>
                   <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 3 }}>
                     <span style={{ fontSize: 15, fontWeight: 600 }}>
-                      <span className="sr-only">{t.done ? "Urađeno: " : "Nije urađeno: "}</span>
+                      <span className="sr-only">{t.done ? tr("Urađeno: ", "Done: ") : tr("Nije urađeno: ", "Not done: ")}</span>
                       {taskTitle(t)}
                     </span>
                     <span className="muted" style={{ fontSize: 13 }}>
-                      {t.review ? "Kazneni zadatak · slabe tačke" : t.step === null ? `Pitanja sa intervjua · do +${t.xp} XP` : `Poglavlje ${t.chapterId} · +${t.xp} XP`} · ~{t.minutes} min
+                      {t.review ? tr("Kazneni zadatak · slabe tačke", "Penalty quest · weak points") : t.step === null ? tr(`Pitanja sa intervjua · do +${t.xp} XP`, `Interview questions · up to +${t.xp} XP`) : tr(`Poglavlje ${t.chapterId} · +${t.xp} XP`, `Chapter ${t.chapterId} · +${t.xp} XP`)} · ~{t.minutes} min
                     </span>
                   </span>
                   {/* [x/1] kao na kanvasu; stanje za čitač ekrana je već u sr-only tekstu iznad. */}
@@ -284,20 +287,20 @@ function QuestWindow({ packId, quest, penaltyWarning }: { packId: string; quest:
             ))}
           </div>
           <div className="row between quest-foot">
-            <span className="win-label">Nagrada</span>
+            <span className="win-label">{tr("Nagrada", "Reward")}</span>
             <span>
               {quest.doneCount}/{quest.tasks.length} · +{quest.tasks.filter((t) => t.done).reduce((sum, t) => sum + t.xp, 0)} XP
               {" "}· +{points(quest.rewardPoints)}
             </span>
           </div>
           {quest.completed && (
-            <span style={{ fontSize: 14, color: "var(--ok)" }}>Zadatak završen! Osvojen {points(quest.rewardPoints)}.</span>
+            <span style={{ fontSize: 14, color: "var(--ok)" }}>{tr(`Zadatak završen! Osvojen ${points(quest.rewardPoints)}.`, `Quest completed! You earned ${points(quest.rewardPoints)}.`)}</span>
           )}
           {penaltyWarning && (
             <div className="quest-warn">
-              <strong>UPOZORENJE</strong>
-              <span>Nezavršen zadatak donosi kazneni zadatak: sutra prvo 20 minuta ponavljanja slabih tačaka.</span>
-              <span className="quest-warn-time" aria-live="off">Preostalo vreme: {timeLeft}</span>
+              <strong>{tr("UPOZORENJE", "WARNING")}</strong>
+              <span>{tr("Nezavršen zadatak donosi kazneni zadatak: sutra prvo 20 minuta ponavljanja slabih tačaka.", "An unfinished quest brings a penalty quest: tomorrow starts with 20 minutes of reviewing weak points.")}</span>
+              <span className="quest-warn-time" aria-live="off">{tr(`Preostalo vreme: ${timeLeft}`, `Time left: ${timeLeft}`)}</span>
             </div>
           )}
         </>
@@ -327,8 +330,8 @@ function StatusBoard({ s }: { s: StatusView }) {
   return (
     <>
       <header className="status-hello">
-        <h1 className="title">Dobro došao nazad, Hunteru</h1>
-        <span className="muted">{s.pack.title} · {s.doneChapters} / {s.totalChapters} poglavlja očišćeno</span>
+        <h1 className="title">{tr("Dobro došao nazad, Hunteru", "Welcome back, Hunter")}</h1>
+        <span className="muted">{tr(`${s.pack.title} · ${s.doneChapters} / ${s.totalChapters} poglavlja očišćeno`, `${s.pack.title} · ${s.doneChapters} / ${s.totalChapters} chapters cleared`)}</span>
       </header>
 
       <StatusTop s={s} n={numbers} />
@@ -340,7 +343,7 @@ function StatusBoard({ s }: { s: StatusView }) {
           {penaltyActive && <PenaltyGate packId={s.pack.id} reviews={reviews.filter((t) => !t.done)} />}
           <section className="card" aria-labelledby="dungeon-h">
             <div className="row between">
-              <h2 id="dungeon-h" style={{ fontSize: 20 }}>Trenutni dungeon</h2>
+              <h2 id="dungeon-h" style={{ fontSize: 20 }}>{tr("Trenutni dungeon", "Current dungeon")}</h2>
               <span className="muted" style={{ fontSize: 13 }}>{s.currentRegionTitle}</span>
             </div>
             {s.currentLevel.map((c) => (
@@ -348,12 +351,12 @@ function StatusBoard({ s }: { s: StatusView }) {
                 <span className={`badge ${c.status}`}>{c.id}</span>
                 <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
                   <span style={{ fontWeight: 600 }}>{c.title}</span>
-                  <span className="muted" style={{ fontSize: 13 }}>{c.subtitle || (c.external ? "lekcija u vodiču" : "")}</span>
+                  <span className="muted" style={{ fontSize: 13 }}>{c.subtitle || (c.external ? tr("lekcija u vodiču", "lesson in the guide") : "")}</span>
                 </span>
                 <span className={`state-${c.status}`} style={{ fontSize: 13, fontWeight: 600 }}>{STATUS_LABEL[c.status]}</span>
               </Link>
             ))}
-            <Link to="/map" style={{ fontWeight: 600, minHeight: 44, display: "flex", alignItems: "center" }}>Otvori celu mapu →</Link>
+            <Link to="/map" style={{ fontWeight: 600, minHeight: 44, display: "flex", alignItems: "center" }}>{tr("Otvori celu mapu →", "Open the full map →")}</Link>
           </section>
         </div>
       </div>
@@ -362,8 +365,8 @@ function StatusBoard({ s }: { s: StatusView }) {
 
       <div className="grid" style={{ ["--min" as string]: "380px" }}>
         <section className="card weak" aria-labelledby="weak-h">
-          <h2 id="weak-h" style={{ fontSize: 20 }}>Slabe tačke</h2>
-          {s.weakPoints.length === 0 && <span className="muted">Nema netačnih odgovora u poslednjim testovima.</span>}
+          <h2 id="weak-h" style={{ fontSize: 20 }}>{tr("Slabe tačke", "Weak points")}</h2>
+          {s.weakPoints.length === 0 && <span className="muted">{tr("Nema netačnih odgovora u poslednjim testovima.", "No wrong answers in your recent tests.")}</span>}
           {s.weakPoints.map((w, i) => (
             <Link key={i} className="list-row" to={`/chapters/${encodeURIComponent(w.chapterId)}`}>
               <span style={{ fontFamily: "var(--mono)", fontSize: 13, color: "var(--bad)", minWidth: 40 }}>{w.chapterId}</span>
@@ -373,8 +376,8 @@ function StatusBoard({ s }: { s: StatusView }) {
         </section>
 
         <section className="card" aria-labelledby="act-h">
-          <h2 id="act-h" style={{ fontSize: 20 }}>Aktivnost · 12 nedelja</h2>
-          <div className="heat" role="img" aria-label="XP po danima u poslednjih 12 nedelja">
+          <h2 id="act-h" style={{ fontSize: 20 }}>{tr("Aktivnost · 12 nedelja", "Activity · 12 weeks")}</h2>
+          <div className="heat" role="img" aria-label={tr("XP po danima u poslednjih 12 nedelja", "XP per day over the last 12 weeks")}>
             {weeks.map((w, i) => (
               <div key={i} className="heat-col">
                 {w.map((d) => {

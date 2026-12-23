@@ -1,3 +1,5 @@
+import { tr } from "./i18n";
+
 // Mešanje opcija pri svakom pokušaju testa, da se ne pamte pozicije.
 // Server uvek dobija indeks u ORIGINALNOM redosledu.
 
@@ -14,9 +16,9 @@ export function shuffledOrder(n: number, random: () => number = Math.random): nu
 export const KEYS = ["A", "B", "C", "D", "E", "F"];
 
 export const STEP_LABEL: Record<string, string> = {
-  Lesson: "Lekcija",
-  Deeper: "Dublje",
-  Exercise: "Vežba",
+  Lesson: tr("Lekcija", "Lesson"),
+  Deeper: tr("Dublje", "Deeper"),
+  Exercise: tr("Vežba", "Exercise"),
   Test: "Test",
 };
 

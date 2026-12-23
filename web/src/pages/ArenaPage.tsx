@@ -8,14 +8,15 @@ import { sfx, type SfxName } from "../lib/sfx";
 import { pause } from "../components/Fx";
 import { StarStories } from "../components/StarStories";
 import { Window } from "../components/Window";
+import { tr } from "../lib/i18n";
 
 /** Zvuk pečata po oceni (artifact „Zvuci i animacije A/B”, ocena kartice: B). */
 const RATE_SFX: Record<CardRating, SfxName> = { Forgot: "rateForgot", Partial: "ratePartial", Knew: "rateKnew" };
 
 const RATINGS: { rating: CardRating; key: string; label: string; next: string }[] = [
-  { rating: "Forgot", key: "1", label: "Nisam znao", next: "sutra" },
-  { rating: "Partial", key: "2", label: "Delimično", next: "za 3 dana" },
-  { rating: "Knew", key: "3", label: "Znao sam", next: "za 7–14 dana" },
+  { rating: "Forgot", key: "1", label: tr("Nisam znao", "Didn't know"), next: tr("sutra", "tomorrow") },
+  { rating: "Partial", key: "2", label: tr("Delimično", "Partly"), next: tr("za 3 dana", "in 3 days") },
+  { rating: "Knew", key: "3", label: tr("Znao sam", "Knew it"), next: tr("za 7–14 dana", "in 7–14 days") },
 ];
 
 /**
@@ -55,13 +56,13 @@ export function ArenaPage() {
       await pause(650);
       setStamp(null);
       setSession((prev) => new Set(prev).add(result.key));
-      const back = result.intervalDays === 1 ? "Kartica se vraća sutra." : `Kartica se vraća za ${result.intervalDays} dana.`;
+      const back = result.intervalDays === 1 ? tr("Kartica se vraća sutra.", "The card comes back tomorrow.") : tr(`Kartica se vraća za ${result.intervalDays} dana.`, `The card comes back in ${result.intervalDays} days.`);
       const xp = result.xp.xpAwarded > 0 ? `+${result.xp.xpAwarded} XP · ` : "";
       setLast(`${xp}${back}`);
       // Retki događaji idu u poruke sistema u uglu, da se ne izgube u redu ispod kartice.
-      if (result.xp.levelUp) pushToast(`[ ! ] LEVEL UP · nivo ${result.xp.level.level}`, "gold");
-      if (result.xp.questCompleted) pushToast("[ ! ] DNEVNI ZADATAK ZAVRŠEN");
-      if (result.shadowDissolved) pushToast("[ SISTEM ] Senka raspuštena: poglavlje je opet slaba tačka", "bad");
+      if (result.xp.levelUp) pushToast(tr(`[ ! ] LEVEL UP · nivo ${result.xp.level.level}`, `[ ! ] LEVEL UP · level ${result.xp.level.level}`), "gold");
+      if (result.xp.questCompleted) pushToast(tr("[ ! ] DNEVNI ZADATAK ZAVRŠEN", "[ ! ] DAILY QUEST COMPLETED"));
+      if (result.shadowDissolved) pushToast(tr("[ SISTEM ] Senka raspuštena: poglavlje je opet slaba tačka", "[ SYSTEM ] Shadow dissolved: the chapter is a weak point again"), "bad");
       // XP, nivo i dnevni zadatak su na Statusu: sledeći ulazak tamo ih učita sveže.
       void qc.invalidateQueries({ queryKey: ["status"] });
       setRevealed(false);
@@ -102,15 +103,15 @@ export function ArenaPage() {
 
   return (
     <div className="arena">
-      <Window title="Intervju arena" level={1} glass className="arena-head">
+      <Window title={tr("Intervju arena", "Interview arena")} level={1} glass className="arena-head">
         <div className="arena-counts">
-          <Count label="Na redu" value={data.dueCount} />
-          <Count label="Nove danas" value={data.newCount} />
-          <Count label="Ocenjeno danas" value={data.ratedToday + session.size} />
-          <Count label="Preostalo" value={Math.max(0, left)} />
+          <Count label={tr("Na redu", "Due")} value={data.dueCount} />
+          <Count label={tr("Nove danas", "New today")} value={data.newCount} />
+          <Count label={tr("Ocenjeno danas", "Rated today")} value={data.ratedToday + session.size} />
+          <Count label={tr("Preostalo", "Left")} value={Math.max(0, left)} />
         </div>
-        <div className="arena-filter" role="group" aria-label="Oblast">
-          <button type="button" className="btn" aria-pressed={area === null} onClick={() => setArea(null)}>Sve</button>
+        <div className="arena-filter" role="group" aria-label={tr("Oblast", "Area")}>
+          <button type="button" className="btn" aria-pressed={area === null} onClick={() => setArea(null)}>{tr("Sve", "All")}</button>
           {data.areas.map((a) => (
             <button key={a.key} type="button" className="btn" aria-pressed={area === a.key} onClick={() => setArea(a.key)}>
               {a.name}
@@ -120,17 +121,17 @@ export function ArenaPage() {
       </Window>
 
       <div className="arena-grid">
-        <Window title="Kartica" badge="?" className={`arena-card${stamp ? " is-stamped" : ""}`}>
+        <Window title={tr("Kartica", "Card")} badge="?" className={`arena-card${stamp ? " is-stamped" : ""}`}>
           {card ? (
             <>
-              <span className="win-label">{data.areas.find((a) => a.key === card.area)?.name ?? card.area} · pogl. {card.chapterId} · {card.isNew ? "nova" : `interval ${card.intervalDays} d`}</span>
+              <span className="win-label">{data.areas.find((a) => a.key === card.area)?.name ?? card.area} · {tr("pogl.", "ch.")} {card.chapterId} · {card.isNew ? tr("nova", "new") : `interval ${card.intervalDays} d`}</span>
               <p className="arena-question"><InlineText text={card.question} /></p>
               {revealed ? (
                 <>
-                  <div className="arena-answer" role="region" aria-label="Odgovor">
+                  <div className="arena-answer" role="region" aria-label={tr("Odgovor", "Answer")}>
                     <InlineText text={card.answer} />
                   </div>
-                  <div className="arena-rate" role="group" aria-label="Koliko si znao?">
+                  <div className="arena-rate" role="group" aria-label={tr("Koliko si znao?", "How well did you know it?")}>
                     {RATINGS.map((r) => (
                       <button key={r.rating} type="button" className={`btn arena-rate-${r.rating.toLowerCase()}`} aria-keyshortcuts={r.key}
                         disabled={rate.isPending} onClick={() => rateCard(r.rating)}>
@@ -142,7 +143,7 @@ export function ArenaPage() {
                 </>
               ) : (
                 <button type="button" className="btn primary arena-reveal" aria-keyshortcuts="Space" onClick={() => setRevealed(true)}>
-                  Otkrij odgovor <span className="arena-key" aria-hidden="true">Space</span>
+                  {tr("Otkrij odgovor", "Reveal answer")} <span className="arena-key" aria-hidden="true">Space</span>
                 </button>
               )}
               {stamp && (
@@ -154,15 +155,15 @@ export function ArenaPage() {
             </>
           ) : (
             <div className="arena-empty">
-              <p className="arena-question">[ SISTEM ] Za danas nema više kartica{area ? " u ovoj oblasti" : ""}.</p>
-              <p className="muted">Ponavljanje se nastavlja sutra. Nove kartice stižu po 10 dnevno, da gradivo ne zatrpa red.</p>
+              <p className="arena-question">{area ? tr("[ SISTEM ] Za danas nema više kartica u ovoj oblasti.", "[ SYSTEM ] No more cards in this area for today.") : tr("[ SISTEM ] Za danas nema više kartica.", "[ SYSTEM ] No more cards for today.")}</p>
+              <p className="muted">{tr("Ponavljanje se nastavlja sutra. Nove kartice stižu po 10 dnevno, da gradivo ne zatrpa red.", "Reviews continue tomorrow. New cards arrive 10 a day, so the queue doesn't pile up.")}</p>
             </div>
           )}
           <p className="arena-last" role="status">{last ?? ""}</p>
         </Window>
 
-        <Window title="Spremnost" badge="i" className="arena-ready">
-          <p className="muted arena-ready-note">Udeo kartica koje znaš na razmaku od bar 7 dana.</p>
+        <Window title={tr("Spremnost", "Readiness")} badge="i" className="arena-ready">
+          <p className="muted arena-ready-note">{tr("Udeo kartica koje znaš na razmaku od bar 7 dana.", "The share of cards you know at an interval of at least 7 days.")}</p>
           <ul className="arena-bars">
             {data.areas.map((a) => (
               <li key={a.key}>
@@ -170,10 +171,10 @@ export function ArenaPage() {
                   <span>{a.name}</span>
                   <span className="arena-bar-pct">{a.readinessPercent}%</span>
                 </div>
-                <div className="arena-bar" role="progressbar" aria-label={`Spremnost: ${a.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={a.readinessPercent}>
+                <div className="arena-bar" role="progressbar" aria-label={tr(`Spremnost: ${a.name}`, `Readiness: ${a.name}`)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={a.readinessPercent}>
                   <span style={{ width: `${a.readinessPercent}%`, background: a.color }} />
                 </div>
-                <span className="arena-bar-sub">{a.ready} / {a.cards} kartica · {a.dueToday} na redu</span>
+                <span className="arena-bar-sub">{a.ready} / {a.cards} {tr("kartica", "cards")} · {a.dueToday} {tr("na redu", "due")}</span>
               </li>
             ))}
           </ul>

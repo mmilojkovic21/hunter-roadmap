@@ -5,6 +5,7 @@ import { api, type ShadowRank } from "../api";
 import { ErrorBox, Loading } from "../components/common";
 import { Window } from "../components/Window";
 import { pushToast } from "../lib/toasts";
+import { plural, tr } from "../lib/i18n";
 
 /**
  * Pojava nove senke: na podu se iscrta krug sa znakovima, digne se ljubičasti stub, a silueta izroni iz poda
@@ -28,10 +29,10 @@ function ShadowSmoke() {
 }
 
 const RANK: Record<ShadowRank, { name: string; days: number }> = {
-  Soldier: { name: "Vojnik", days: 7 },
-  Knight: { name: "Vitez", days: 14 },
-  EliteKnight: { name: "Elitni vitez", days: 30 },
-  Commander: { name: "Komandant", days: 60 },
+  Soldier: { name: tr("Vojnik", "Soldier"), days: 7 },
+  Knight: { name: tr("Vitez", "Knight"), days: 14 },
+  EliteKnight: { name: tr("Elitni vitez", "Elite knight"), days: 30 },
+  Commander: { name: tr("Komandant", "Commander"), days: 60 },
 };
 
 /**
@@ -46,7 +47,7 @@ export function ShadowsPage() {
     mutationFn: api.extractShadow,
     onSuccess: (s) => {
       setRisen(s.chapterId);   // animacija pojave nove senke
-      pushToast(`[ SISTEM ] Senka izvučena: ${s.title}`);
+      pushToast(tr(`[ SISTEM ] Senka izvučena: ${s.title}`, `[ SYSTEM ] Shadow extracted: ${s.title}`));
       void qc.invalidateQueries({ queryKey: ["shadows"] });
     },
   });
@@ -57,38 +58,40 @@ export function ShadowsPage() {
 
   return (
     <div className="arena">
-      <Window title="Vojska senki" level={1} glass>
+      <Window title={tr("Vojska senki", "Shadow army")} level={1} glass>
         <div className="arena-counts">
-          <div className="arena-count"><span className="win-label">Senke</span><span className="arena-count-value">{a.shadows.length}</span></div>
-          <div className="arena-count"><span className="win-label">Prosečna snaga</span><span className="arena-count-value">{a.averageStrength}%</span></div>
-          <div className="arena-count"><span className="win-label">Kartice senki danas</span><span className="arena-count-value">{a.shadowCardsToday}</span></div>
+          <div className="arena-count"><span className="win-label">{tr("Senke", "Shadows")}</span><span className="arena-count-value">{a.shadows.length}</span></div>
+          <div className="arena-count"><span className="win-label">{tr("Prosečna snaga", "Average strength")}</span><span className="arena-count-value">{a.averageStrength}%</span></div>
+          <div className="arena-count"><span className="win-label">{tr("Kartice senki danas", "Shadow cards today")}</span><span className="arena-count-value">{a.shadowCardsToday}</span></div>
         </div>
         <p className="muted shadow-lead">
-          Savladano poglavlje postaje senka: kartice tada idu do 60 dana (vojnik 7, vitez 14, elitni vitez 30, komandant 60).
-          Ponavljaju se u <Link to="/arena">areni</Link> sa ostalima. „Nisam znao” spušta snagu; na 0% senka se raspušta.
+          {tr("Savladano poglavlje postaje senka: kartice tada idu do 60 dana (vojnik 7, vitez 14, elitni vitez 30, komandant 60). Ponavljaju se u",
+            "A mastered chapter becomes a shadow: its cards then go up to 60 days (soldier 7, knight 14, elite knight 30, commander 60). You review them in the")}{" "}
+          <Link to="/arena">{tr("areni", "arena")}</Link>{" "}
+          {tr("sa ostalima. „Nisam znao” spušta snagu; na 0% senka se raspušta.", "with the rest. “Didn't know” lowers the strength; at 0% the shadow is dissolved.")}
         </p>
       </Window>
 
-      <Window title="Senke" badge="i">
-        {a.shadows.length === 0 ? <p className="muted">Još nema senki. Izvuci prvu kad je poglavlje spremno.</p> : (
+      <Window title={tr("Senke", "Shadows")} badge="i">
+        {a.shadows.length === 0 ? <p className="muted">{tr("Još nema senki. Izvuci prvu kad je poglavlje spremno.", "No shadows yet. Extract your first one when a chapter is ready.")}</p> : (
           <ul className="shadow-grid">
             {a.shadows.map((s) => (
               <li key={s.chapterId} className={`shadow-card${s.weak ? " weak" : ""}${risen === s.chapterId ? " fx-rise" : ""}`}>
                 {risen === s.chapterId && <ShadowSmoke />}
-                <span className="win-label">{RANK[s.rank].name} · {RANK[s.rank].days} dana</span>
+                <span className="win-label">{tr(`${RANK[s.rank].name} · ${RANK[s.rank].days} dana`, `${RANK[s.rank].name} · ${RANK[s.rank].days} days`)}</span>
                 <h3 className="shadow-name">{s.title}</h3>
-                <div className="arena-bar" role="progressbar" aria-label={`Snaga: ${s.title}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={s.strength}>
+                <div className="arena-bar" role="progressbar" aria-label={tr(`Snaga: ${s.title}`, `Strength: ${s.title}`)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={s.strength}>
                   <span style={{ width: `${s.strength}%`, background: s.weak ? "#ff6b81" : "var(--accent)" }} />
                 </div>
-                <span className="arena-bar-sub">Snaga {s.strength}%{s.weak ? " · slaba" : ""} · {s.cards} kartica · {s.dueToday} danas</span>
+                <span className="arena-bar-sub">{tr("Snaga", "Strength")} {s.strength}%{s.weak ? tr(" · slaba", " · weak") : ""} · {tr(`${s.cards} kartica`, plural(s.cards, "card"))} · {s.dueToday} {tr("danas", "today")}</span>
               </li>
             ))}
           </ul>
         )}
       </Window>
 
-      <Window title="Spremno za izvlačenje" badge="!">
-        <p className="muted shadow-lead">Uslovi: najbolji test bar 90%, vežba završena i sve kartice bar jednom na razmaku od 7 dana.</p>
+      <Window title={tr("Spremno za izvlačenje", "Ready to extract")} badge="!">
+        <p className="muted shadow-lead">{tr("Uslovi: najbolji test bar 90%, vežba završena i sve kartice bar jednom na razmaku od 7 dana.", "Requirements: a best test score of at least 90%, the exercise completed, and every card at a 7-day interval at least once.")}</p>
         {extract.isError && <ErrorBox error={extract.error} />}
         <ul className="shadow-candidates">
           {a.candidates.map((c) => (
@@ -96,11 +99,11 @@ export function ShadowsPage() {
               <div className="shadow-cand-info">
                 <strong>{c.chapterId} · {c.title}</strong>
                 <span className="muted">
-                  Test {c.bestPercent ?? 0}% {(c.bestPercent ?? 0) >= 90 ? "✓" : "✗"} · Vežba {c.exerciseDone ? "✓" : "✗"} · Kartice {c.cardsReady}/{c.cards} {c.cardsReady === c.cards ? "✓" : "✗"}
+                  Test {c.bestPercent ?? 0}% {(c.bestPercent ?? 0) >= 90 ? "✓" : "✗"} · {tr("Vežba", "Exercise")} {c.exerciseDone ? "✓" : "✗"} · {tr("Kartice", "Cards")} {c.cardsReady}/{c.cards} {c.cardsReady === c.cards ? "✓" : "✗"}
                 </span>
               </div>
               {c.ready && (
-                <button type="button" className="btn primary" disabled={extract.isPending} onClick={() => extract.mutate(c.chapterId)}>Izvuci senku</button>
+                <button type="button" className="btn primary" disabled={extract.isPending} onClick={() => extract.mutate(c.chapterId)}>{tr("Izvuci senku", "Extract shadow")}</button>
               )}
             </li>
           ))}

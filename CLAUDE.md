@@ -39,7 +39,10 @@ Posle svake izmene pokreni build i testove dela koji si menjao. Zadatak nije got
 - **Bez MediatR-a i AutoMapper-a** (komercijalne licence; nisu potrebni). Endpoint → servis → `HunterDb`.
 - **DI:** singleton ne sme da drži scoped servis; `PackCatalog` pravi svoj scope (captive dependency).
 - **Paketi su nepouzdan ulaz:** sve prolazi kroz `PackValidator`. Markdown se prikazuje bez sirovog HTML-a.
-- **Tekst u UI-ju je na srpskom, latinicom.** Bez ćiriličnih slova u latiničnom tekstu (build_content.py to proverava za sadržaj).
+- **Svaki tekst u UI-ju ide na dva jezika:** `tr("srpski", "english")` iz `lib/i18n.ts` u web-u, `Lang.Tr(sr, en)` iz `Hunter.Core` na
+  serveru. Srpski je podrazumevan. Boot ekran: `data-en` u `index.html`. Nazivi paketa: `content/fullstack-dotnet/en.json`
+  (`make_pack.py` odbija nov region ili poglavlje bez prevoda). Ključ kartice je heš srpskog pitanja: ne prevoditi `Cards` pre računanja ključa.
+- **Srpski tekst je latinicom.** Bez ćiriličnih slova u latiničnom tekstu (build_content.py to proverava za sadržaj).
 - **Komentari objašnjavaju ZAŠTO**, uz uputnicu na poglavlje vodiča kad je to korisno (npr. „vodič, pogl. 9”).
   U `Hunter.Core` i `Endpoints.cs` komentari su na engleskom (ono što regruter i intervjuer prvo otvore; „guide, ch. 9”), ostalo na srpskom.
   README.md je na engleskom, README.sr.md na srpskom: izmene idu u oba.
@@ -386,6 +389,11 @@ Samo CSS (`styles.css`: „Animacije sistema 3”, `fx3-*` keyframes), bez nove 
 - **Prijava „Luk prati unos”** (`AuthPages`, `lib/bowPull.ts`): `--pull` zateže tetivu dok se kuca, greška je popusti
   (`bow-slack`), uspeh odapne strelu (`bow-shot`). U `Logo.tsx` spoljna grupa je stanje, `.lg-in` ulazna animacija.
 - Crtež logoa postoji na četiri mesta: `Logo.tsx`, `index.html`, `web/public`, `docs/logo.svg`.
+
+## Engleski (23. 12. 2026)
+
+- ✅ Interfejs, poruke servera, inventar, nazivi regiona, nivoa i poglavlja. Jezik je po uređaju (`hunter.lang`), promena ponovo učita stranu.
+- Lekcije, testovi, kartice i vežbe su još na srpskom; na strani poglavlja to piše (`ChapterView.Language`).
 
 ## Pravila izgleda i pokreta (23. 12. 2026, artifact „Pregled dizajna”)
 

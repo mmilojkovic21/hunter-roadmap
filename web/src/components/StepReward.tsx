@@ -1,5 +1,6 @@
 import { Logo } from "./Logo";
 import { useCountUp } from "./Fx";
+import { tr } from "../lib/i18n";
 
 /**
  * Znak uspeha u celoj aplikaciji: logo dvaput mahne krilima, a osvojen XP se odbroji. Čitač ekrana dobija odmah
@@ -11,7 +12,7 @@ export function StepReward({ xp }: { xp: number }) {
     <div className="sys step-reward" role="status">
       <Logo size={64} />
       <span className="step-reward-xp" aria-hidden="true">+{shown} XP</span>
-      <span className="sr-only">Korak je završen, +{xp} XP</span>
+      <span className="sr-only">{tr(`Korak je završen, +${xp} XP`, `Step completed, +${xp} XP`)}</span>
     </div>
   );
 }

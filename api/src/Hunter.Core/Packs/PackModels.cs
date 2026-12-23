@@ -14,7 +14,8 @@ public sealed record PackFile(
     int PassPct,
     XpRules Xp,
     IReadOnlyList<StatDef> Stats,
-    IReadOnlyList<RegionDef> Regions);
+    IReadOnlyList<RegionDef> Regions,
+    IReadOnlyDictionary<string, PackTranslation>? Translations = null);   // language ("en") → translated names; optional
 
 public sealed record XpRules(int Lesson = 50, int Deeper = 30, int Lab = 100, int Test = 80, int Boss = 500);
 

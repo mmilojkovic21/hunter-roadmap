@@ -23,6 +23,7 @@
           s = JSON.parse(localStorage.getItem("hunter.settings") || "{}") || {};
           last = JSON.parse(localStorage.getItem("hunter.boot.lastFull") || "null");
         } catch (e) { /* bez keša: podrazumevana tema, puna verzija */ }
+        try { if (localStorage.getItem("hunter.lang") === "en") root.lang = "en"; } catch (e) { /* ostaje srpski */ }
         var d = new Date();
         var today = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
         var reduce = s.reduceMotion === true || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -112,7 +113,7 @@
     </style>
   </head>
   <body>
-    <div id="boot" class="boot" role="status" aria-label="Učitavanje sistema" title="Klik, Enter ili Esc za preskakanje">
+    <div id="boot" class="boot" role="status" aria-label="Učitavanje sistema" title="Klik, Enter ili Esc za preskakanje" data-en-label="Loading the system" data-en-title="Click, Enter or Esc to skip">
       <div class="boot-grid" aria-hidden="true"></div>
       <div class="boot-full">
         <div class="boot-ring" aria-hidden="true"></div>
@@ -131,14 +132,14 @@
           </svg>
         </div>
         <div class="boot-info">
-          <span class="boot-title">[ SISTEM ] POVEZIVANJE SA HUNTEROM</span>
+          <span class="boot-title" data-en="[ SYSTEM ] CONNECTING TO HUNTER">[ SISTEM ] POVEZIVANJE SA HUNTEROM</span>
           <div class="boot-rows">
-            <div class="boot-row" data-step="status" style="--i: 0"><i class="boot-gem"></i><span class="boot-text">Učitavanje statusa</span></div>
-            <div class="boot-row" data-step="map" style="--i: 1"><i class="boot-gem"></i><span class="boot-text">Sinhronizacija dungeona</span></div>
-            <div class="boot-row" data-step="quest" style="--i: 2"><i class="boot-gem"></i><span class="boot-text">Provera dnevnog zadatka</span></div>
-            <div class="boot-row" data-step="rank" style="--i: 3"><i class="boot-gem"></i><span class="boot-text">Kalibracija ranga</span></div>
+            <div class="boot-row" data-step="status" style="--i: 0"><i class="boot-gem"></i><span class="boot-text" data-en="Loading status">Učitavanje statusa</span></div>
+            <div class="boot-row" data-step="map" style="--i: 1"><i class="boot-gem"></i><span class="boot-text" data-en="Syncing dungeons">Sinhronizacija dungeona</span></div>
+            <div class="boot-row" data-step="quest" style="--i: 2"><i class="boot-gem"></i><span class="boot-text" data-en="Checking the daily quest">Provera dnevnog zadatka</span></div>
+            <div class="boot-row" data-step="rank" style="--i: 3"><i class="boot-gem"></i><span class="boot-text" data-en="Calibrating rank">Kalibracija ranga</span></div>
           </div>
-          <div class="boot-grant-wrap"><span class="boot-grant">PRISTUP ODOBREN</span></div>
+          <div class="boot-grant-wrap"><span class="boot-grant" data-en="ACCESS GRANTED">PRISTUP ODOBREN</span></div>
         </div>
       </div>
       <div class="boot-short">
@@ -148,14 +149,23 @@
           <path d="M26.11 24.05L25.04 27.72L23.94 31.40L22.04 37.53L20.07 43.65L18.85 47.33L17.60 51.00L29.44 44.92L30.53 24.44L27.47 19.27Z" /><path opacity="0.64" d="M46.40 51.00L44.74 46.10L43.53 42.42L42.35 38.75L41.19 35.08L40.06 31.40L38.96 27.72L37.89 24.05L36.53 19.27L33.47 24.44L34.56 44.92Z" /><path d="M60.34 45.79L32.00 58.57L3.66 45.79L1.96 47.88L32.00 61.43L62.04 47.88Z" />
           <g class="boot-g"><path class="boot-b" d="M32.00 2.00L38.20 12.50L32.00 23.00L25.80 12.50Z" /><path opacity="0.38" d="M38.20 12.50L32.00 2.00L32.00 23.00Z" /></g>
         </svg>
-        <span class="boot-ready">SISTEM SPREMAN<span class="boot-cursor" aria-hidden="true">_</span></span>
+        <span class="boot-ready"><span data-en="SYSTEM READY">SISTEM SPREMAN</span><span class="boot-cursor" aria-hidden="true">_</span></span>
       </div>
       <div class="boot-error" hidden>
-        <span class="boot-err-title">[ GREŠKA ] Sistem nedostupan</span>
-        <span class="boot-err-text">API ne odgovara. Proveri da li je pokrenut, pa pokušaj ponovo.</span>
-        <button type="button" class="boot-retry">Pokušaj ponovo</button>
+        <span class="boot-err-title" data-en="[ ERROR ] System unavailable">[ GREŠKA ] Sistem nedostupan</span>
+        <span class="boot-err-text" data-en="The API isn't responding. Check that it's running, then try again.">API ne odgovara. Proveri da li je pokrenut, pa pokušaj ponovo.</span>
+        <button type="button" class="boot-retry" data-en="Try again">Pokušaj ponovo</button>
       </div>
     </div>
+    <script>
+      // Engleski interfejs (lib/i18n.ts, isti ključ): tekst boot ekrana se zameni pre prvog iscrtavanja.
+      if (document.documentElement.lang === "en") {
+        document.querySelectorAll("#boot [data-en]").forEach(function (e) { e.textContent = e.dataset.en; });
+        var boot = document.getElementById("boot");
+        boot.setAttribute("aria-label", boot.dataset.enLabel);
+        boot.title = boot.dataset.enTitle;
+      }
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

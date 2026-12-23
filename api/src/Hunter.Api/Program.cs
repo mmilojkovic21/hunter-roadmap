@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Hunter.Api;
 using Hunter.Api.Data;
 using Hunter.Api.Services;
+using Hunter.Core;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
@@ -100,6 +101,13 @@ if (behindProxy)
 }
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+// Jezik zahteva (sr/en) iz Accept-Language; frontend ga šalje uvek, bez zaglavlja je srpski. Lambda je async, da
+// AsyncLocal važi samo za ovaj zahtev.
+app.Use(async (http, next) =>
+{
+    Lang.Set(http.Request.Headers.AcceptLanguage);
+    await next(http);
+});
 // Izgrađeni React u produkciji (jedan kontejner, faza 4); lokalno wwwroot ne postoji.
 app.UseStaticFiles(SpaFiles.Assets);
 app.UseRateLimiter();

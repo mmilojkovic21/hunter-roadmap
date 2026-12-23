@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Hunter.Api.Data;
+using Hunter.Core;
 using Hunter.Core.Packs;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,8 +18,21 @@ public sealed class PackCatalog(IServiceScopeFactory scopes)
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     private readonly ConcurrentDictionary<string, LoadedPack> _cache = new();
+    private readonly ConditionalWeakTable<LoadedPack, LoadedPack> _english = new();
 
+    /// <summary>
+    /// Paket sa nazivima na jeziku zahteva (Lang). Engleska kopija je vezana za original (ConditionalWeakTable),
+    /// pa nestaje zajedno sa njim kad se uveze nova verzija paketa.
+    /// </summary>
     public async Task<LoadedPack?> GetAsync(string packId, CancellationToken ct)
+    {
+        var original = await OriginalAsync(packId, ct);
+        return original is not null && Lang.IsEnglish
+            ? _english.GetValue(original, p => PackLocalizer.Localize(p, Lang.English))
+            : original;
+    }
+
+    private async Task<LoadedPack?> OriginalAsync(string packId, CancellationToken ct)
     {
         if (_cache.TryGetValue(packId, out var hit)) return hit;
 

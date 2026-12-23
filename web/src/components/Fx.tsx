@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { countUpAt } from "../lib/countUp";
 import { sfx, type SfxName } from "../lib/sfx";
+import { tr } from "../lib/i18n";
 
 // Animacije sistema (faza 2, stavka 8; oblik iz „Animacije sistema 3”, 16. 12. 2026). Keyframes su u styles.css.
 // Okidač je uvek podatak sa API-ja (levelUp, firstClear, promenjen rang, novo očišćeno poglavlje),
@@ -18,7 +19,7 @@ export function LevelUp({ level, percent = 0 }: { level: number; percent?: numbe
       <i className="levelup-rays" aria-hidden="true" />
       <strong className="levelup-title">LEVEL UP</strong>
       <span className="levelup-num" aria-hidden="true">{level}</span>
-      <span className="levelup-label">Nivo {level - 1} → <b className="levelup-new">{level}</b></span>
+      <span className="levelup-label">{tr(`Nivo ${level - 1} →`, `Level ${level - 1} →`)} <b className="levelup-new">{level}</b></span>
       <span className="levelup-rest" aria-hidden="true" style={{ "--rest": Math.max(0.02, percent / 100) } as CSSProperties}><i /></span>
       <i className="levelup-half t" aria-hidden="true" />
       <i className="levelup-half b" aria-hidden="true" />
@@ -92,7 +93,7 @@ export function RegionCleared({ title, mark, rewards }: { title: string; mark: s
         </svg>
       </span>
       <i className="cleared-shock" aria-hidden="true" />
-      <span className="cleared-sub">{title} je očišćen. Boss je poražen.</span>
+      <span className="cleared-sub">{tr(`${title} je očišćen. Boss je poražen.`, `${title} is cleared. The boss is defeated.`)}</span>
       <div className="row cleared-deal">
         {rewards.map((r, i) => <span key={r} className="cleared-chip" style={{ "--r": `${(i - (rewards.length - 1) / 2) * 6}deg`, "--i": i } as CSSProperties}>{r}</span>)}
       </div>

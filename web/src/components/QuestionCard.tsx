@@ -3,6 +3,7 @@ import type { PublicQuestion, QuestionResult } from "../api";
 import { KEYS } from "../lib/quiz";
 import { InlineText } from "./InlineText";
 import { Pre } from "./Scroller";
+import { tr } from "../lib/i18n";
 
 /**
  * Jedno pitanje testa sa opcijama u izmešanom redosledu (`order`) i, posle predaje, ocenom.
@@ -23,7 +24,7 @@ export function QuestionCard({ question, index, total, order, picked, graded, on
   const correctKey = graded ? KEYS[order.indexOf(graded.correct)] : "";
   return (
     <section className="card glass q-card" aria-labelledby={id}>
-      <span className="win-label">Pitanje {index + 1} / {total}</span>
+      <span className="win-label">{tr(`Pitanje ${index + 1} / ${total}`, `Question ${index + 1} / ${total}`)}</span>
       <h2 id={id} className="q-text"><InlineText text={question.text} /></h2>
       {question.code && <Pre className="prose q-code"><code>{question.code}</code></Pre>}
       <div role="radiogroup" aria-labelledby={id} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -35,15 +36,15 @@ export function QuestionCard({ question, index, total, order, picked, graded, on
               disabled={!!graded} onClick={() => onPick(orig)}>
               <span className="key">{KEYS[pos]}</span>
               <span style={{ flex: 1 }}><InlineText text={question.options[orig]} /></span>
-              {graded && orig === graded.correct && <strong className="opt-mark">Tačno</strong>}
-              {graded && isPicked && !graded.isCorrect && <strong className="opt-mark">Tvoj odgovor</strong>}
+              {graded && orig === graded.correct && <strong className="opt-mark">{tr("Tačno", "Correct")}</strong>}
+              {graded && isPicked && !graded.isCorrect && <strong className="opt-mark">{tr("Tvoj odgovor", "Your answer")}</strong>}
             </button>
           );
         })}
       </div>
       {graded && (
         <div className={`q-feedback${graded.isCorrect ? " ok" : " bad"}`}>
-          <strong>{graded.isCorrect ? "[ SISTEM ] TAČNO" : `[ SISTEM ] NETAČNO · TAČAN ODGOVOR: ${correctKey}`}</strong>
+          <strong>{graded.isCorrect ? tr("[ SISTEM ] TAČNO", "[ SYSTEM ] CORRECT") : tr(`[ SISTEM ] NETAČNO · TAČAN ODGOVOR: ${correctKey}`, `[ SYSTEM ] INCORRECT · CORRECT ANSWER: ${correctKey}`)}</strong>
           <span><InlineText text={graded.why} /></span>
         </div>
       )}

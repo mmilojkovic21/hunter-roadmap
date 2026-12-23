@@ -1162,3 +1162,13 @@ html[data-dir="prev"]::view-transition-new(pg) { animation: vt-in-l 0.32s ease b
 @keyframes wing-r { 40% { transform: rotate(-20deg); } }
 @keyframes wing-gem { 40% { transform: scale(1.4); } }
 @media (prefers-reduced-motion: reduce) { .step-reward .logo * { animation: none; } }
+
+/* ---------- jezik (components/LangSwitch.tsx) ---------- */
+.lang-switch { display: inline-flex; border: 1px solid var(--line); }
+.lang-switch button { min-width: 44px; min-height: 44px; padding: 0 10px; border: none; background: transparent; color: var(--muted); font: 600 13px var(--mono); letter-spacing: 0.06em; cursor: pointer; }
+.lang-switch button:hover { color: var(--text); }
+.lang-switch button[aria-pressed="true"] { background: var(--soft); color: var(--bright); box-shadow: inset 0 -2px 0 var(--accent); }
+.lang-switch.full { align-self: flex-start; }
+.lang-switch.full button { padding: 0 18px; font: 600 15px Inter, system-ui, sans-serif; letter-spacing: 0; }
+.auth-main .lang-switch { align-self: center; }
+.content-lang { margin: 0; padding: 8px 12px; border-left: 2px solid var(--accent); font-size: 14px; color: var(--muted); }

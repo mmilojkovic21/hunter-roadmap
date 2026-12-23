@@ -1,3 +1,4 @@
+using Hunter.Core;
 using Hunter.Core.Packs;
 
 namespace Hunter.Api.Services;
@@ -19,9 +20,9 @@ public static class InventoryCatalog
     /// <summary>Naziv titule za prozor STATUS; null kad ključ ne postoji u aktivnom paketu (npr. region drugog paketa).</summary>
     public static string? TitleName(string key, IReadOnlyList<RegionDef> regions) => key switch
     {
-        StreakTitle => "Onaj koji ne odustaje",
-        FirstGateTitle => "Prvi gate",
-        _ when key.StartsWith("region:") => regions.FirstOrDefault(r => RegionTitle(r.Code) == key) is { } r ? $"Vitez · {r.Title}" : null,
+        StreakTitle => Lang.Tr("Onaj koji ne odustaje", "The one who never gives up"),
+        FirstGateTitle => Lang.Tr("Prvi gate", "First gate"),
+        _ when key.StartsWith("region:") => regions.FirstOrDefault(r => RegionTitle(r.Code) == key) is { } r ? Lang.Tr($"Vitez · {r.Title}", $"Knight · {r.Title}") : null,
         _ => null,
     };
 }
