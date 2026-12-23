@@ -127,13 +127,31 @@ h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: 0.02em; }
 .xp-cells span { background: rgba(var(--accent-rgb), 0.14); }
 .xp-cells span.on { background: var(--accent); box-shadow: 0 0 6px rgba(var(--accent-rgb), 0.8); }
 [data-glow="off"] .xp-cells span.on { box-shadow: none; }
+/* Vrh Statusa: svetli samo „Sledeći korak”; traka sa rangom i ostali prozori (.win-quiet) su mirni. */
+.status-hello { display: flex; flex-direction: column; gap: 4px; }
+.status-top { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; align-items: stretch; }
+.next-step { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 12px; padding: 24px 28px; border: 1px solid var(--accent); background: linear-gradient(100deg, rgba(var(--accent-rgb), 0.22), rgba(var(--glass-rgb), 0.8)); box-shadow: 0 0 36px rgba(var(--accent-rgb), 0.35); animation: fx-in 0.4s ease both; }
+[data-glow="off"] .next-step { box-shadow: none; }
+.next-step-label { font-size: 15px; color: var(--muted-2); }
+.next-step-title { font-size: 30px; line-height: 1.12; color: var(--bright); text-wrap: balance; }
+.btn.next-step-go { min-height: 50px; margin-top: 4px; border-color: var(--accent); background: var(--accent); color: #04101f; }
+.btn.next-step-go:hover { background: var(--bright); border-color: var(--bright); color: #04101f; }
+.status-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; padding: 8px 4px; }
+.status-strip .status-xp { flex: 1 1 200px; min-width: 0; }
+.win-quiet { border-color: rgba(var(--accent-rgb), 0.28); box-shadow: none; }
+.win-quiet::before { display: none; }
+.win-quiet > .win-head { justify-content: flex-start; padding: 10px 22px; border-bottom-color: rgba(var(--accent-rgb), 0.2); background: none; }
+.win-quiet > .win-head .win-badge { display: none; }
+.win-quiet > .win-head .win-title { padding-left: 0; font-size: 20px; letter-spacing: 0.14em; text-shadow: none; text-align: left; }
+@media (max-width: 900px) { .status-top { grid-template-columns: 1fr; gap: 16px; } }
+@media (max-width: 700px) { .status-hello .title { font-size: 26px; } .next-step { padding: 18px 16px; } .next-step-title { font-size: 25px; } .btn.next-step-go { width: 100%; } .win-quiet > .win-head { padding: 10px 16px; } }
+@media (prefers-reduced-motion: reduce) { .next-step { animation: none; } }
 .status-grid { display: flex; flex-wrap: wrap; gap: 32px; padding: 4px 2px; }
 .status-main { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
-.status-id { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
 .status-level { display: flex; flex-direction: column; align-items: center; }
 /* tabular-nums: cifre iste širine, pa se broj ne „trese” dok se odbrojava. */
 .status-level-num { font-family: var(--display); font-size: 72px; font-weight: 700; line-height: 0.9; color: var(--bright); font-variant-numeric: tabular-nums; text-shadow: 0 0 18px rgba(var(--accent-rgb), 0.8); }
-.status-data { flex: 1 1 260px; display: grid; grid-template-columns: 64px 1fr; align-items: baseline; gap: 8px 14px; margin: 0; font-size: 15px; }
+.status-data { display: grid; align-content: start; grid-template-columns: 64px 1fr; align-items: baseline; gap: 8px 14px; margin: 0; font-size: 15px; }
 .status-data dd { margin: 0; color: var(--bright); }
 .status-streak { display: flex; align-items: center; gap: 6px; color: var(--warn) !important; }
 .status-xp { display: flex; flex-direction: column; gap: 8px; }
