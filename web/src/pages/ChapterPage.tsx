@@ -59,6 +59,8 @@ export function ChapterPage() {
     ...(c.sources.length > 0 ? [{ key: "Sources" as Tab, label: "Izvori", mark: { text: `${c.sources.length}`, cls: "" } }] : []),
   ];
 
+  const tabIndex = tabs.findIndex((t) => t.key === tab);
+
   const doneButton = (step: Step, label: string, disabled = false) => (
     <span className="fx-anchor">
       {isDone(step)
@@ -67,6 +69,9 @@ export function ChapterPage() {
       {reward?.step === step && <XpFloat key={reward.n} xp={reward.xp.xpAwarded} />}
     </span>
   );
+
+  // Na telefonu dugme za kraj koraka stoji pri dnu ekrana dok se čita (styles.css); urađen korak ga nema.
+  const stepEnd = (step: Step) => (isDone(step) ? undefined : "step-end");
 
   return (
     <>
@@ -87,12 +92,17 @@ export function ChapterPage() {
         </div>
         <div className="step-tabs" role="tablist" aria-label="Koraci poglavlja">
           {tabs.map((t) => (
-            <button key={t.key} type="button" role="tab" className="step-tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}>
+            <button key={t.key} type="button" role="tab" className={`step-tab${t.mark?.cls === "done" ? " is-done" : ""}`} aria-selected={tab === t.key} onClick={() => setTab(t.key)}>
               <span className="step-tab-name">{t.label}</span>
               {t.mark && <span className={`step-tab-mark ${t.mark.cls}`}>{t.mark.text}</span>}
             </button>
           ))}
         </div>
+        {/* Telefon: koraci su tanka traka bez natpisa (styles.css), pa ovde piše koji je izabran. */}
+        <span className="step-now" aria-hidden="true">
+          <strong>{tabs[tabIndex]?.label}</strong> · {tabIndex + 1} od {tabs.length}
+          {tabs[tabIndex]?.mark && <span className={`step-tab-mark ${tabs[tabIndex].mark.cls}`}>{tabs[tabIndex].mark.text}</span>}
+        </span>
       </Window>
 
       {reward && (
@@ -116,10 +126,10 @@ export function ChapterPage() {
               )}
               {c.intro && <p className="prose" style={{ margin: 0 }}>{c.intro}</p>}
               {c.lessonMarkdown && <Markdown text={c.lessonMarkdown} />}
-              <div>{doneButton("Lesson", "Lekcija pročitana")}</div>
+              <div className={stepEnd("Lesson")}>{doneButton("Lesson", "Lekcija pročitana")}</div>
             </>
           )}
-          {tab === "Deeper" && c.deeperMarkdown && (<><Markdown text={c.deeperMarkdown} /><div>{doneButton("Deeper", "Završeno")}</div></>)}
+          {tab === "Deeper" && c.deeperMarkdown && (<><Markdown text={c.deeperMarkdown} /><div className={stepEnd("Deeper")}>{doneButton("Deeper", "Završeno")}</div></>)}
           {tab === "Exercise" && exercise && (
             <>
               <div className="row between" style={{ gap: 8 }}>

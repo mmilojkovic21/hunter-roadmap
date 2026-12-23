@@ -1,9 +1,11 @@
+import { useLayoutEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { api, type ChapterRef, type ChapterStatus, type MapView, type RegionView } from "../api";
 import { ErrorBox, Loading } from "../components/common";
 import { useNewlyCleared } from "../components/Fx";
 import { Window } from "../components/Window";
+import { currentRegion } from "../lib/map";
 import { STEP_LABEL } from "../lib/quiz";
 
 // Mapa veština u Sistemu 2.0 (kanvas „10 · Mapa veština”): regioni su gate-ovi, poglavlja pločice sa stanjem,
@@ -35,7 +37,7 @@ export function MapPage() {
   if (q.isError) return <ErrorBox error={q.error} query={q} />;
 
   const map = q.data;
-  const region = map.regions.find((r) => r.code === params.get("r")) ?? map.regions[0];
+  const region = map.regions.find((r) => r.code === params.get("r")) ?? currentRegion(map.regions);
   const chapter = chaptersOf(region).find((c) => c.id === params.get("c")) ?? defaultChapter(region);
   const total = map.regions.reduce((n, r) => n + chaptersOf(r).length, 0);
 
@@ -45,19 +47,7 @@ export function MapPage() {
         <span className="muted">
           {map.packTitle} · {map.regions.length} regiona, {total} poglavlja. Poglavlje: lekcija → dublje → vežba → test.
         </span>
-        <div className="gate-tabs" role="tablist" aria-label="Regioni (gate-ovi)">
-          {map.regions.map((r) => (
-            <button key={r.code} type="button" role="tab" id={`tab-${r.code}`} aria-controls="gate-panel"
-              className="gate-tab" aria-selected={r.code === region.code} onClick={() => setParams({ r: r.code })}>
-              <span className="gate-rank" aria-hidden="true"><span>{r.rank}</span></span>
-              <span className="sr-only">Rang {r.rank}: </span>
-              <span className="gate-tab-text">
-                <span className="gate-tab-name">{shortName(r.title)}</span>
-                <span className="gate-tab-pct">{r.percent}% očišćeno{r.boss === "Cleared" ? " · boss ✓" : ""}</span>
-              </span>
-            </button>
-          ))}
-        </div>
+        <GatePath regions={map.regions} selected={region.code} onSelect={(r) => setParams({ r })} />
       </Window>
 
       <div className="map-cols">
@@ -89,6 +79,33 @@ export function MapPage() {
         {chapter && <DetailWindow chapter={chapter} />}
       </div>
     </>
+  );
+}
+
+/**
+ * Regioni kao put: gate-ovi u nizu, spojeni linijom, vodoravno se skroluju. Tako je i na telefonu put jedan red,
+ * pa su poglavlja odmah ispod. Pri otvaranju i izboru izabrani gate dođe na sredinu.
+ */
+function GatePath({ regions, selected, onSelect }: { regions: RegionView[]; selected: string; onSelect: (code: string) => void }) {
+  const path = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = path.current;
+    const gate = box?.querySelector<HTMLElement>('[aria-selected="true"]');
+    // scrollLeft, ne scrollIntoView: on bi pomerio i celu stranu.
+    if (box && gate) box.scrollLeft = gate.offsetLeft - (box.clientWidth - gate.offsetWidth) / 2;
+  }, [selected]);
+  return (
+    <div ref={path} className="gate-path" role="tablist" aria-label="Regioni (gate-ovi)">
+      {regions.map((r) => (
+        <button key={r.code} type="button" role="tab" id={`tab-${r.code}`} aria-controls="gate-panel"
+          className={`gate-stop${r.percent === 100 ? " is-cleared" : ""}`} aria-selected={r.code === selected} onClick={() => onSelect(r.code)}>
+          <span className="gate-rank" aria-hidden="true"><span>{r.rank}</span></span>
+          <span className="sr-only">Rang {r.rank}: </span>
+          <span className="gate-stop-name">{shortName(r.title)}</span>
+          <span className="gate-stop-pct">{r.percent}%<span className="sr-only"> očišćeno</span>{r.boss === "Cleared" ? " boss\u00a0✓" : ""}</span>
+        </button>
+      ))}
+    </div>
   );
 }
 

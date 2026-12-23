@@ -227,13 +227,15 @@ Dogovorene odluke: Sistem 2.0 izgled prvi (stranice Prijava/Registracija i arena
      Odbrojavanje: `lib/countUp.ts` (čista funkcija, testovi) + `useCountUp`; početna vrednost je ono što je korisnik poslednji put
      video (`useSeenNumbers`, localStorage `hunter.seen.<paket>`), pa se posle završenog koraka XP odbroji od stare vrednosti.
    - ✅ Korak 3a, Mapa: `MapPage.tsx` sa prozorima MAPA VEŠTINA (gate-ovi), GATE (pločice, Boss gate) i DETALJI (`?c=` bira poglavlje).
-     API: `RegionView.Rank` (RankRules nad poglavljima regiona), `ChapterView.StepXp` (XP po koraku). Dugmad `.btn` u stilu sistema. E2E `mapa.e2e.ts`.
+     API: `RegionView.Rank` (RankRules nad poglavljima regiona), `ChapterView.StepXp` (XP po koraku).
+     Od 23. 12. 2026 regioni su put koji se vodoravno skroluje (`GatePath`), a bez `?r=` se otvara region u toku (`lib/map.ts`). Dugmad `.btn` u stilu sistema. E2E `mapa.e2e.ts`.
    - ✅ Korak 3b, Dungeon test: prozor DUNGEON (poglavlje, odgovoreno, prolaz, `AnswerPips`), pitanja kao stakleni paneli
      (`QuestionCard`, deli ga boss test), „[ SISTEM ] NETAČNO · TAČAN ODGOVOR: X” posle predaje. Od 23. 12. 2026
      pitanja idu jedno po jedno (`QuestionRun`, `nextQuestion`), a server i dalje ocenjuje tek pri predaji; posle predaje su sva
      na jednoj strani. Test, borba sa bossom i simulacija nemaju glavni meni (`useFocusMode`, `html[data-focus]`).
    - ✅ Korak 3c, Poglavlje: prozor POGLAVLJE sa koracima kao karticama-tabovima (`✓ +XP`, vežba `[x/N]`, Test kao ulaz u dungeon),
      sadržaj u `.card.glass`, vežba kao čeklista (pravi checkbox, `.check-list`), desno prozor NAGRADE (iz `ChapterView.StepXp`).
+     Na telefonu su koraci tanka traka sa jednim natpisom (`.step-now`), a dugme za kraj koraka stoji pri dnu (`.step-end`).
    - ✅ Korak 3d, Kazneni zadatak: `components/PenaltyDialog.tsx` (pravi `<dialog>` + `showModal()`, bljeskovi na `::backdrop`,
      `.win-red` menja promenljive boje), otvara se jednom dnevno (localStorage `hunter.penalty.seen.<paket>`), crvena tabla ga ponovo otvara.
      Pravilo: `StreakRules.Current(..., brokenOn)`; događaj `PenaltySkips` (migracija `AddPenaltySkips`), `POST /api/penalty/skip`
