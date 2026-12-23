@@ -7,6 +7,7 @@ import { Window } from "../components/Window";
 import { authErrorMessage } from "../lib/authErrors";
 import { sfx } from "../lib/sfx";
 import { passwordRank, PASSWORD_RANKS } from "../lib/passwordRank";
+import { Logo } from "../components/Logo";
 
 /**
  * Prijava i Registracija (faza 3, stavka 2). Van Layout-a: bez menija, jer ništa drugo ne radi bez prijave.
@@ -101,7 +102,7 @@ function AuthForm({ mode }: { mode: "login" | "register" }) {
       </div>
       <main className="auth-main" tabIndex={-1}>
         <div className="auth-brand" aria-hidden="true">
-          <div className="brand-mark">H</div>
+          <Logo size={72} />
           <div className="brand-name">Hunter Roadmap</div>
         </div>
         <div ref={shell} className={`auth-shell${denied > 0 ? " auth-denied" : ""}${phase === "checking" ? " auth-scanning" : ""}${phase === "leaving" ? " auth-leaving" : ""}`}>

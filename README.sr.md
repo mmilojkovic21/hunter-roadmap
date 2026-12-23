@@ -1,3 +1,5 @@
+<img src="docs/logo.svg" width="96" alt="">
+
 # Hunter Roadmap
 
 [English](README.md) · **Srpski**
