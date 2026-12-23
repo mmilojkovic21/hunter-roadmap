@@ -289,7 +289,7 @@ export function StatusPage() {
   const q = useQuery({ queryKey: ["status"], queryFn: api.status });
   const settings = useQuery({ queryKey: ["settings"], queryFn: api.settings });
   if (q.isPending) return <Loading />;
-  if (q.isError) return <ErrorBox error={q.error} />;
+  if (q.isError) return <ErrorBox error={q.error} query={q} />;
   const s = q.data;
   const quest = s.dailyQuest;
   const reviews = quest?.tasks.filter((t) => t.review) ?? [];

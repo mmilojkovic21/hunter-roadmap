@@ -37,7 +37,7 @@ export function ChapterPage() {
   });
 
   if (q.isPending) return <Loading />;
-  if (q.isError) return <ErrorBox error={q.error} />;
+  if (q.isError) return <ErrorBox error={q.error} query={q} />;
   const c = q.data;
   const isDone = (s: Step) => c.completed.includes(s);
   const xpOf = (s: Step) => c.stepXp[c.steps.indexOf(s)] ?? 0;
