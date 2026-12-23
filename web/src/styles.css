@@ -114,7 +114,25 @@ h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: 0.02em; }
 .badge.InProgress { background: var(--accent); color: #07101f; }
 .state-Done { color: var(--ok); } .state-InProgress { color: var(--accent); } .state-New { color: var(--muted-2); }
 .empty { padding: 40px; text-align: center; color: var(--muted); }
-.error { border: 1px solid #7a2638; background: #1e0f16; color: #ffc2cf; border-radius: 6px; padding: 14px 16px; white-space: pre-line; }
+.error { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; border: 1px solid #7a2638; background: #1e0f16; color: #ffc2cf; padding: 16px 18px; white-space: pre-line; animation: fx-fade 0.24s ease-out both; }
+.error-title { font-family: var(--display); font-size: 20px; color: #ffe1e7; }
+.btn.error-retry { margin-top: 8px; border-color: #ff6b81; color: #ffd3dc; }
+/* Obris strane dok podaci stižu (common.tsx, Loading). Pauza od 150 ms: brz odgovor ne sme da trepne. */
+@keyframes sk-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.skeleton { animation: fx-fade 0.24s ease-out 0.15s both; }
+.sk-win { position: relative; overflow: hidden; border: 1px solid rgba(var(--accent-rgb), 0.25); background: rgba(var(--glass-rgb), 0.7); }
+.sk-win::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(var(--accent-rgb), 0.14), transparent); animation: sk-shimmer 1.2s linear infinite; }
+.sk-win i { display: block; background: rgba(var(--accent-rgb), 0.1); }
+.sk-head { height: 52px; }
+.sk-rows, .sk-tiles { display: grid; gap: 14px; padding: 24px 28px 28px; }
+.sk-rows i { height: 18px; }
+.sk-rows i:first-child { width: 45%; height: 30px; }
+.sk-rows i:nth-child(3n) { width: 82%; }
+.sk-rows i:last-child { width: 60%; }
+.sk-tiles { grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap: 10px; }
+.sk-tiles i { height: 60px; }
+@media (prefers-reduced-motion: reduce) { .error, .skeleton, .sk-win::after { animation: none; } .sk-win::after { display: none; } }
+[data-motion="reduce"] .sk-win::after { display: none; }
 
 /* ---------- status (Sistem 2.0, prozor STATUS) ---------- */
 /* Romb ranga: obris u boji teme, unutrašnji okvir (::before), sjaj. Rotacija je na rombu, slovo se vraća za -45°. */

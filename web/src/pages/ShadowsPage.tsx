@@ -51,8 +51,8 @@ export function ShadowsPage() {
     },
   });
 
-  if (army.isPending) return <Loading />;
-  if (army.isError) return <ErrorBox error={army.error} />;
+  if (army.isPending) return <Loading shape="tiles" />;
+  if (army.isError) return <ErrorBox error={army.error} query={army} />;
   const a = army.data;
 
   return (

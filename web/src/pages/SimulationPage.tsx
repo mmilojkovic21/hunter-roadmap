@@ -74,7 +74,7 @@ export function SimulationPage() {
       {report && <ReportWindow report={report} title="Izveštaj" />}
 
       <Window title="Istorija" badge="i">
-        {history.isPending ? <Loading /> : history.isError ? <ErrorBox error={history.error} /> : history.data.length === 0 ? (
+        {history.isPending ? <Loading /> : history.isError ? <ErrorBox error={history.error} query={history} /> : history.data.length === 0 ? (
           <p className="muted">Još nema završenih simulacija.</p>
         ) : (
           <table className="sim-history">

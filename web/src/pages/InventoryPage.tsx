@@ -61,8 +61,8 @@ export function InventoryPage() {
     sfx("item");;
   }, [freshCount]);
 
-  if (inventory.isPending) return <Loading />;
-  if (inventory.isError) return <ErrorBox error={inventory.error} />;
+  if (inventory.isPending) return <Loading shape="tiles" />;
+  if (inventory.isError) return <ErrorBox error={inventory.error} query={inventory} />;
   const items = inventory.data.items.filter((i) => filter === null || i.kind === filter);
   const item = inventory.data.items.find((i) => i.key === selected) ?? items[0];
 

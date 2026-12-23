@@ -25,7 +25,7 @@ export function SettingsPage() {
   });
 
   if (q.isPending) return <Loading />;
-  if (q.isError) return <ErrorBox error={q.error} />;
+  if (q.isError) return <ErrorBox error={q.error} query={q} />;
   const s = q.data;
   const set = (patch: Partial<Settings>) => save.mutate({ ...s, ...patch });
 

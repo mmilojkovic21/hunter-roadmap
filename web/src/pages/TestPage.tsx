@@ -37,7 +37,7 @@ export function TestPage() {
   useSfx("result", submit.isSuccess);
 
   if (q.isPending) return <Loading />;
-  if (q.isError) return <ErrorBox error={q.error} />;
+  if (q.isError) return <ErrorBox error={q.error} query={q} />;
   const c = q.data;
   if (c.test.length === 0) return <div className="empty">Ovo poglavlje nema test. <Link to={`/chapters/${encodeURIComponent(id)}`}>Nazad</Link></div>;
 

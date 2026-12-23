@@ -96,7 +96,7 @@ export function ArenaPage() {
   });
 
   if (arena.isPending) return <Loading />;
-  if (arena.isError) return <ErrorBox error={arena.error} />;
+  if (arena.isError) return <ErrorBox error={arena.error} query={arena} />;
   const data = arena.data;
   const left = data.queue.length - index;
 

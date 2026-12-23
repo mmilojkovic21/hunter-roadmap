@@ -31,8 +31,8 @@ export function MapPage() {
   const [params, setParams] = useSearchParams();
   const doneIds = q.data?.regions.flatMap((r) => chaptersOf(r).filter((c) => c.status === "Done").map((c) => c.id));
   const fresh = useNewlyCleared(q.data?.packId, doneIds);
-  if (q.isPending) return <Loading />;
-  if (q.isError) return <ErrorBox error={q.error} />;
+  if (q.isPending) return <Loading shape="tiles" />;
+  if (q.isError) return <ErrorBox error={q.error} query={q} />;
 
   const map = q.data;
   const region = map.regions.find((r) => r.code === params.get("r")) ?? map.regions[0];
@@ -126,7 +126,7 @@ function DetailWindow({ chapter }: { chapter: ChapterRef }) {
         <span className="win-label">Poglavlje {chapter.id}</span>
         <span className="detail-title">{chapter.title}</span>
         {chapter.subtitle && <span className="muted" style={{ fontSize: 14 }}>{chapter.subtitle}</span>}
-        {q.isError && <ErrorBox error={q.error} />}
+        {q.isError && <ErrorBox error={q.error} query={q} />}
         {q.data && (
           <ul className="detail-steps">
             {q.data.steps.map((st, i) => {
