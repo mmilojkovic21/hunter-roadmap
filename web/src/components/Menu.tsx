@@ -112,9 +112,13 @@ function SystemButton({ open, onOpen }: { open: boolean; onOpen: () => void }) {
   );
 }
 
-/** Gornja traka na webu. Uz aktivnu kaznu „Nastavi” postaje crvena oznaka koja vodi na status (strane se ne zaključavaju). */
+/**
+ * Gornja traka na webu. Uz aktivnu kaznu „Nastavi” postaje crvena oznaka koja vodi na status (strane se ne zaključavaju).
+ * Na Statusu nema „Nastavi”: tamo je „Sledeći korak” već glavna stvar na strani.
+ */
 export function TopBar({ data, sysOpen, onSystem }: { data: MenuData; sysOpen: boolean; onSystem: () => void }) {
   const s = data.status;
+  const { pathname } = useLocation();
   const continueTo = s?.current ? `/chapters/${encodeURIComponent(s.current.id)}` : "/map";
   return (
     <header className="topbar">
@@ -124,7 +128,7 @@ export function TopBar({ data, sysOpen, onSystem }: { data: MenuData; sysOpen: b
       </Link>
       {s && (data.counts.penalty
         ? <Link to="/" className="tb-pill tb-red">[ ! ] Kazneni zadatak</Link>
-        : <Link to={continueTo} className="tb-pill"><Icon name="play" size={14} /><span className="tb-pill-text">Nastavi: {s.current?.title ?? "Mapa veština"}</span></Link>)}
+        : pathname !== "/" && <Link to={continueTo} className="tb-pill"><Icon name="play" size={14} /><span className="tb-pill-text">Nastavi: {s.current?.title ?? "Mapa veština"}</span></Link>)}
       <SystemButton open={sysOpen} onOpen={onSystem} />
       <span className="topbar-sp" />
       {s && (

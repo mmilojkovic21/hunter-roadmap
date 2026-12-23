@@ -10,7 +10,8 @@ import { sfx } from "../lib/sfx";
 import { Window } from "../components/Window";
 import { PenaltyDialog } from "../components/PenaltyDialog";
 import { InlineText } from "../components/InlineText";
-import { heatLevel, STEP_LABEL } from "../lib/quiz";
+import { nextStep, taskHref, taskTitle } from "../lib/nextStep";
+import { heatLevel } from "../lib/quiz";
 
 const HEAT_ALPHA = [0, 0.25, 0.45, 0.7, 1];
 
@@ -97,15 +98,10 @@ const points = (n: number) => (n === 1 ? "1 slobodan poen" : `${n} slobodna poen
 interface SeenStatus { level: number; xp: number; points: number; stats: Record<string, number>; streak?: number; title?: string | null }
 
 /**
- * Prozor STATUS (kanvas „9 · Sistem 2.0”): levo identitet (romb, nivo, podaci, XP traka),
- * desno statistike sa „+” i slobodni poeni. Brojke se odbrojavaju od poslednje viđene vrednosti.
+ * Brojke koje se odbrojavaju od poslednje viđene vrednosti. Jedan poziv za celu stranu, jer se viđeno upisuje
+ * pri čitanju, a prikazuju ga i traka na vrhu (nivo, XP, niz) i prozor STATUS (statistike, poeni, titula).
  */
-function StatusWindow({ s }: { s: StatusView }) {
-  const qc = useQueryClient();
-  const allocate = useMutation({
-    mutationFn: api.allocatePoint,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["status"] }),
-  });
+function useStatusNumbers(s: StatusView) {
   const seen = useSeenNumbers<SeenStatus>(`hunter.seen.${s.pack.id}`, {
     level: s.level.level, xp: s.level.xpIntoLevel, points: s.freePoints,
     stats: Object.fromEntries(s.stats.map((st) => [st.key, st.value])),
@@ -120,52 +116,79 @@ function StatusWindow({ s }: { s: StatusView }) {
   // Posle level-up-a XP u nivou je manji nego pre, pa traka kreće od nule umesto da se „vraća”.
   const xp = useCountUp(s.level.xpIntoLevel, seen && seen.level === s.level.level ? seen.xp : 0);
   const freePoints = useCountUp(s.freePoints, seen?.points);
-  const filled = Math.round((xp / s.level.xpForNextLevel) * 20);
+  return { seen, streakFrom, newTitle, level, xp, freePoints };
+}
+
+type StatusNumbers = ReturnType<typeof useStatusNumbers>;
+
+/**
+ * Vrh strane: levo jedina stvar koja svetli, sledeći korak (lib/nextStep.ts); desno mirna traka ko si:
+ * romb ranga, nivo, XP i niz. Tu su jer se posle učenja menjaju, pa se njihove animacije vide bez skrolovanja.
+ */
+function StatusTop({ s, n }: { s: StatusView; n: StatusNumbers }) {
+  const next = nextStep(s.dailyQuest, s.current);
+  const filled = Math.round((n.xp / s.level.xpForNextLevel) * 20);
+  return (
+    <div className="status-top">
+      <section className="next-step" aria-labelledby="next-h">
+        <span className="next-step-label">{next.label}</span>
+        <h2 id="next-h" className="next-step-title">{next.title}</h2>
+        <Link className="btn next-step-go" to={next.to}>{next.action} <Icon name="arrow" /></Link>
+      </section>
+      <section className="status-strip" aria-label="Rang i nivo">
+        <RankBadge packId={s.pack.id} rank={s.rank} />
+        <div className="status-level">
+          <span className="status-level-num">{n.level}</span>
+          <span className="win-label">Nivo</span>
+        </div>
+        <div className="status-xp">
+          <div className="row between">
+            <span className="win-label">XP</span>
+            <span className="status-xp-val">{n.xp} / {s.level.xpForNextLevel}</span>
+          </div>
+          <div className="xp-cells" role="progressbar" aria-label="XP do sledećeg nivoa"
+            aria-valuenow={s.level.percent} aria-valuemin={0} aria-valuemax={100}>
+            {Array.from({ length: 20 }, (_, i) => <span key={i} className={i < filled ? "on" : ""} />)}
+          </div>
+          <span className={`status-streak${n.streakFrom !== null ? " fx-streak" : ""}`}>
+            {/* Plamen treperi dok je niz živ; dok danas nema XP-a mirniji je i bleđi, bez varnica.
+                Nov dan u nizu: plamen se rasplamsa, a broj se zarola sa starog na novi. */}
+            <Flame streak={s.streak} todayXp={s.todayXp} />
+            {n.streakFrom !== null
+              ? <span className="streak-roll"><span aria-hidden="true">{n.streakFrom}</span><span>{s.streak}</span></span>
+              : s.streak} {s.streak === 1 ? "dan" : "dana"} · danas +{s.todayXp} XP
+          </span>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/** Prozor STATUS: levo podaci o igraču, desno statistike sa „+” i slobodni poeni. Rang, nivo i XP su na vrhu strane. */
+function StatusWindow({ s, n }: { s: StatusView; n: StatusNumbers }) {
+  const qc = useQueryClient();
+  const allocate = useMutation({
+    mutationFn: api.allocatePoint,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["status"] }),
+  });
+  const { seen, newTitle, freePoints } = n;
 
   return (
-    <Window title="Status" glass>
+    <Window title="Status" className="win-quiet">
       <div className="status-grid">
         <div className="status-main">
-          <div className="status-id">
-            <RankBadge packId={s.pack.id} rank={s.rank} />
-            <div className="status-level">
-              <span className="status-level-num">{level}</span>
-              <span className="win-label">Nivo</span>
-            </div>
-            <dl className="status-data">
-              <dt className="win-label">Ime</dt><dd>Hunter</dd>
-              {s.activeTitle && (<><dt className="win-label">Titula</dt>
-                <dd className={`status-title${newTitle ? " fx-type" : ""}`} style={{ "--n": s.activeTitle.length } as CSSProperties}>{s.activeTitle}</dd></>)}
-              <dt className="win-label">Klasa</dt><dd>{s.pack.title}</dd>
-              <dt className="win-label">Rang</dt>
-              <dd>
-                Hunter {s.rank}-ranga
-                {s.nextRank ? ` · ${s.nextRank} na ${s.nextRankAtPct}% očišćenih (sada ${s.completionPct}%)` : " · najviši rang"}
-              </dd>
-              <dt className="win-label">Niz</dt>
-              <dd className={`status-streak${streakFrom !== null ? " fx-streak" : ""}`}>
-                {/* Plamen treperi dok je niz živ; dok danas nema XP-a mirniji je i bleđi, bez varnica.
-                    Nov dan u nizu: plamen se rasplamsa, a broj se zarola sa starog na novi. */}
-                <Flame streak={s.streak} todayXp={s.todayXp} />
-                {streakFrom !== null
-                  ? <span className="streak-roll"><span aria-hidden="true">{streakFrom}</span><span>{s.streak}</span></span>
-                  : s.streak} {s.streak === 1 ? "dan" : "dana"} · danas +{s.todayXp} XP
-              </dd>
-            </dl>
-          </div>
-          <div className="status-xp">
-            <div className="row between">
-              <span className="win-label">XP</span>
-              <span className="status-xp-val">{xp} / {s.level.xpForNextLevel}</span>
-            </div>
-            <div className="xp-cells" role="progressbar" aria-label="XP do sledećeg nivoa"
-              aria-valuenow={s.level.percent} aria-valuemin={0} aria-valuemax={100}>
-              {Array.from({ length: 20 }, (_, i) => <span key={i} className={i < filled ? "on" : ""} />)}
-            </div>
-            <span className="muted" style={{ fontSize: 13 }}>
-              Ukupno {s.level.totalXp} XP · {s.doneChapters} / {s.totalChapters} poglavlja očišćeno
-            </span>
-          </div>
+          <dl className="status-data">
+            <dt className="win-label">Ime</dt><dd>Hunter</dd>
+            {s.activeTitle && (<><dt className="win-label">Titula</dt>
+              <dd className={`status-title${newTitle ? " fx-type" : ""}`} style={{ "--n": s.activeTitle.length } as CSSProperties}>{s.activeTitle}</dd></>)}
+            <dt className="win-label">Klasa</dt><dd>{s.pack.title}</dd>
+            <dt className="win-label">Rang</dt>
+            <dd>
+              Hunter {s.rank}-ranga
+              {s.nextRank ? ` · ${s.nextRank} na ${s.nextRankAtPct}% očišćenih (sada ${s.completionPct}%)` : " · najviši rang"}
+            </dd>
+            <dt className="win-label">XP</dt><dd>Ukupno {s.level.totalXp}</dd>
+          </dl>
         </div>
 
         <div className="status-stats">
@@ -230,7 +253,7 @@ function QuestWindow({ packId, quest, penaltyWarning }: { packId: string; quest:
   const fresh = useNewSince(quest ? `hunter.quest.${packId}` : undefined, done);
   useSfx("check", fresh.size > 0);
   return (
-    <Window title="Dnevni zadatak">
+    <Window title="Dnevni zadatak" className="win-quiet">
       {!quest && <span className="muted">Sve je očišćeno. Učitaj novi paket u Biblioteci.</span>}
       {quest && (
         <>
@@ -239,13 +262,11 @@ function QuestWindow({ packId, quest, penaltyWarning }: { packId: string; quest:
             {quest.tasks.map((t) => (
               <li key={t.chapterId + (t.step ?? "arena")}>
                 <Link className={`quest-task${t.done ? " done" : ""}${t.review ? " review" : ""}${fresh.has(taskKey(quest.day, t)) ? " fx-tick" : ""}`}
-                  to={t.step === null ? "/arena"
-                    : t.step === "Test" ? `/chapters/${encodeURIComponent(t.chapterId)}/test` : `/chapters/${encodeURIComponent(t.chapterId)}`}>
+                  to={taskHref(t)}>
                   <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 3 }}>
                     <span style={{ fontSize: 15, fontWeight: 600 }}>
                       <span className="sr-only">{t.done ? "Urađeno: " : "Nije urađeno: "}</span>
-                      {t.step === null ? `Ponovi ${t.arenaCards} ${t.arenaCards === 1 ? "karticu" : "kartica"}: ${t.chapterTitle}`
-                        : `${t.review ? "Ponovi test" : STEP_LABEL[t.step]}: ${t.chapterTitle}`}
+                      {taskTitle(t)}
                     </span>
                     <span className="muted" style={{ fontSize: 12 }}>
                       {t.review ? "Kazneni zadatak · slabe tačke" : t.step === null ? `Pitanja sa intervjua · do +${t.xp} XP` : `Poglavlje ${t.chapterId} · +${t.xp} XP`} · ~{t.minutes} min
@@ -287,30 +308,30 @@ function QuestWindow({ packId, quest, penaltyWarning }: { packId: string; quest:
 
 export function StatusPage() {
   const q = useQuery({ queryKey: ["status"], queryFn: api.status });
-  const settings = useQuery({ queryKey: ["settings"], queryFn: api.settings });
   if (q.isPending) return <Loading />;
   if (q.isError) return <ErrorBox error={q.error} query={q} />;
-  const s = q.data;
+  // Poseban deo, jer hook-ovi za odbrojavanje traže učitan status.
+  return <StatusBoard s={q.data} />;
+}
+
+function StatusBoard({ s }: { s: StatusView }) {
+  const numbers = useStatusNumbers(s);
+  const settings = useQuery({ queryKey: ["settings"], queryFn: api.settings });
   const quest = s.dailyQuest;
   const reviews = quest?.tasks.filter((t) => t.review) ?? [];
   const penaltyActive = isPenaltyActive(quest);
   // Upozorenje za sutra: kazna je uključena, a današnji zadatak još nije završen.
   const penaltyWarning = !penaltyActive && settings.data?.penaltyEnabled === true && quest !== null && !quest.completed;
   const weeks = Array.from({ length: 12 }, (_, w) => s.activity.slice(w * 7, w * 7 + 7));
-  const continueTo = s.current ? `/chapters/${encodeURIComponent(s.current.id)}` : "/map";
 
   return (
     <>
-      <header className="row between" style={{ alignItems: "flex-end" }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-          <span className="kicker">[ sistem ] dnevni izveštaj</span>
-          <h1 className="title">Dobro došao nazad, Hunteru</h1>
-          <span className="muted">{s.pack.title} · {s.doneChapters} / {s.totalChapters} poglavlja očišćeno</span>
-        </div>
-        <Link className="btn primary" to={continueTo}>Nastavi učenje <Icon name="arrow" /></Link>
+      <header className="status-hello">
+        <h1 className="title">Dobro došao nazad, Hunteru</h1>
+        <span className="muted">{s.pack.title} · {s.doneChapters} / {s.totalChapters} poglavlja očišćeno</span>
       </header>
 
-      <StatusWindow s={s} />
+      <StatusTop s={s} n={numbers} />
 
       <div className="grid" style={{ ["--min" as string]: "380px" }}>
         <QuestWindow packId={s.pack.id} quest={quest} penaltyWarning={penaltyWarning} />
@@ -336,6 +357,8 @@ export function StatusPage() {
           </section>
         </div>
       </div>
+
+      <StatusWindow s={s} n={numbers} />
 
       <div className="grid" style={{ ["--min" as string]: "380px" }}>
         <section className="card weak" aria-labelledby="weak-h">
