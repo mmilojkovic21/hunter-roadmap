@@ -32,7 +32,7 @@ export function BossPage() {
   const orders = useMemo(() => (boss?.questions ?? []).map((q) => shuffledOrder(q.options.length)), [boss]);
 
   if (map.isPending) return <Loading />;
-  if (map.isError) return <ErrorBox error={map.error} />;
+  if (map.isError) return <ErrorBox error={map.error} query={map} />;
   const region = map.data.regions.find((r) => r.code === code);
   if (!region) return <div className="empty">Region ne postoji. <Link to="/map">Nazad na mapu</Link></div>;
 

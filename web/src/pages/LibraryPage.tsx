@@ -43,7 +43,7 @@ export function LibraryPage() {
       {upload.isError && <ErrorBox error={upload.error} />}
       {upload.isSuccess && <div className="card" role="status">Paket „{upload.data.title}” je učitan: {upload.data.chapterCount} poglavlja.</div>}
 
-      {packs.isPending ? <Loading /> : packs.isError ? <ErrorBox error={packs.error} /> : (
+      {packs.isPending ? <Loading shape="tiles" /> : packs.isError ? <ErrorBox error={packs.error} query={packs} /> : (
         <div className="grid" style={{ ["--min" as string]: "320px" }}>
           {packs.data.length === 0 && <div className="empty">Još nema paketa.</div>}
           {packs.data.map((p) => (

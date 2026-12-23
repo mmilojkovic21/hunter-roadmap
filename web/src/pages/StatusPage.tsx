@@ -309,7 +309,7 @@ function QuestWindow({ packId, quest, penaltyWarning }: { packId: string; quest:
 export function StatusPage() {
   const q = useQuery({ queryKey: ["status"], queryFn: api.status });
   if (q.isPending) return <Loading />;
-  if (q.isError) return <ErrorBox error={q.error} />;
+  if (q.isError) return <ErrorBox error={q.error} query={q} />;
   // Poseban deo, jer hook-ovi za odbrojavanje traže učitan status.
   return <StatusBoard s={q.data} />;
 }
