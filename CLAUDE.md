@@ -229,8 +229,9 @@ Dogovorene odluke: Sistem 2.0 izgled prvi (stranice Prijava/Registracija i arena
    - ✅ Korak 3a, Mapa: `MapPage.tsx` sa prozorima MAPA VEŠTINA (gate-ovi), GATE (pločice, Boss gate) i DETALJI (`?c=` bira poglavlje).
      API: `RegionView.Rank` (RankRules nad poglavljima regiona), `ChapterView.StepXp` (XP po koraku). Dugmad `.btn` u stilu sistema. E2E `mapa.e2e.ts`.
    - ✅ Korak 3b, Dungeon test: prozor DUNGEON (poglavlje, odgovoreno, prolaz, `AnswerPips`), pitanja kao stakleni paneli
-     (`QuestionCard`, deli ga boss test), „[ SISTEM ] NETAČNO · TAČAN ODGOVOR: X” posle predaje. Sva pitanja ostaju na jednoj
-     stranici (ne jedno po jedno kao na kanvasu), jer server ocenjuje tek pri predaji.
+     (`QuestionCard`, deli ga boss test), „[ SISTEM ] NETAČNO · TAČAN ODGOVOR: X” posle predaje. Od 23. 12. 2026
+     pitanja idu jedno po jedno (`QuestionRun`, `nextQuestion`), a server i dalje ocenjuje tek pri predaji; posle predaje su sva
+     na jednoj strani. Test, borba sa bossom i simulacija nemaju glavni meni (`useFocusMode`, `html[data-focus]`).
    - ✅ Korak 3c, Poglavlje: prozor POGLAVLJE sa koracima kao karticama-tabovima (`✓ +XP`, vežba `[x/N]`, Test kao ulaz u dungeon),
      sadržaj u `.card.glass`, vežba kao čeklista (pravi checkbox, `.check-list`), desno prozor NAGRADE (iz `ChapterView.StepXp`).
    - ✅ Korak 3d, Kazneni zadatak: `components/PenaltyDialog.tsx` (pravi `<dialog>` + `showModal()`, bljeskovi na `::backdrop`,

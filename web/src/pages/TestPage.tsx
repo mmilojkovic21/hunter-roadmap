@@ -6,7 +6,9 @@ import { ErrorBox, Loading } from "../components/common";
 import { Icon } from "../components/Icon";
 import { QuestCompletedNotice } from "../components/SystemNotice";
 import { DungeonGate, LevelUp, useSfx } from "../components/Fx";
-import { AnswerPips, QuestionCard } from "../components/QuestionCard";
+import { AnswerPips } from "../components/QuestionCard";
+import { QuestionRun } from "../components/QuestionRun";
+import { useFocusMode } from "../components/focusMode";
 import { Window } from "../components/Window";
 import { shuffledOrder } from "../lib/quiz";
 
@@ -27,6 +29,7 @@ export function TestPage() {
   const submit = useMutation({
     mutationFn: () => api.submitTest(id, q.data!.test.map((_, i) => answers[i] ?? -1)),
     onSuccess: () => {
+      window.scrollTo(0, 0);   // ocena i traka rezultata su na vrhu
       qc.invalidateQueries({ queryKey: ["chapter", id] });
       qc.invalidateQueries({ queryKey: ["status"] });
       qc.invalidateQueries({ queryKey: ["map"] });
@@ -35,6 +38,8 @@ export function TestPage() {
 
   // Zvuk rezultata posle predaje, kad skener otkrije poslednji odgovor (nove animacije, rezultat testa: A).
   useSfx("result", submit.isSuccess);
+  // Dok se odgovara nema menija; posle ocene se vraća.
+  useFocusMode((q.data?.test.length ?? 0) > 0 && !submit.isSuccess);
 
   if (q.isPending) return <Loading />;
   if (q.isError) return <ErrorBox error={q.error} query={q} />;
@@ -52,7 +57,7 @@ export function TestPage() {
         <Link className="btn" to={`/chapters/${encodeURIComponent(id)}`}><Icon name="back" /> Napusti dungeon</Link>
       </div>
       {/* Gornji prozor (kanvas „11 · Dungeon test”). Vreme se ne prikazuje: test nema tajmer. */}
-      <Window title={`Dungeon · poglavlje ${c.id}`} level={1} glass>
+      <Window title={`Dungeon · poglavlje ${c.id}`} level={1} glass className="dungeon-win">
         <div className="dungeon-head">
           <div className="dungeon-id">
             <span className="win-label">{c.regionTitle}</span>
@@ -83,20 +88,16 @@ export function TestPage() {
       {result?.xp.levelUp && <LevelUp level={result.xp.level.level} percent={result.xp.level.percent} />}
       {result?.xp.questCompleted && <QuestCompletedNotice />}
 
-      {c.test.map((question, qi) => (
-        <QuestionCard key={`${attempt}-${qi}`} question={question} index={qi} total={c.test.length} order={orders[qi] ?? []}
-          picked={answers[qi]} graded={result?.grade.questions[qi]} onPick={(orig) => setAnswers({ ...answers, [qi]: orig })} />
-      ))}
-
-      {submit.isError && <ErrorBox error={submit.error} />}
-      {!result && (
-        <div className="row between">
-          <span className="win-label">Netačni odgovori idu u slabe tačke · odgovoreno {answered} / {c.test.length}</span>
-          <button type="button" className="btn primary" disabled={answered < c.test.length || submit.isPending} onClick={() => submit.mutate()}>
+      <QuestionRun key={attempt} questions={c.test} orders={orders} answers={answers} graded={result?.grade.questions}
+        onAnswer={(qi, orig) => setAnswers((a) => ({ ...a, [qi]: orig }))}
+        submit={(
+          <button type="button" className="btn primary" disabled={submit.isPending} onClick={() => submit.mutate()}>
             {submit.isPending ? "Sistem ocenjuje…" : "Predaj test"}
           </button>
-        </div>
-      )}
+        )} />
+
+      {submit.isError && <ErrorBox error={submit.error} />}
+      {!result && <span className="muted q-note">Prolaz je {c.passPct}%. Odgovor možeš da promeniš do predaje, a netačni idu u slabe tačke.</span>}
     </>
   );
 }

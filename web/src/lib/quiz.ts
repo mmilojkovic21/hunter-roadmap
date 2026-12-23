@@ -28,3 +28,12 @@ export function heatLevel(xp: number): number {
   if (xp < 250) return 3;
   return 4;
 }
+
+/** Sledeće neodgovoreno pitanje posle `current` (ide ukrug, pa hvata i preskočena); null kad je sve odgovoreno. */
+export function nextQuestion(current: number, total: number, answers: Record<number, number>): number | null {
+  for (let step = 1; step < total; step++) {
+    const i = (current + step) % total;
+    if (answers[i] === undefined) return i;
+  }
+  return null;
+}
