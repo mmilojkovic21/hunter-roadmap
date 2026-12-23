@@ -6,6 +6,7 @@ import { Loading } from "./common";
 import { Toasts } from "./Toasts";
 import { sfx } from "../lib/sfx";
 import { Dock, Island, MoreSheet, SystemWindow, TabBar, TopBar, useMenuData, useSwipeNav, useSystemKey } from "./Menu";
+import { tr } from "../lib/i18n";
 
 export function Layout() {
   const location = useLocation();
@@ -62,7 +63,7 @@ export function Layout() {
 
   // Zaštićene rute: bez prijave na Prijavu, uz putanju da se posle vrati ovde.
   if (isUnauthorized(me.error)) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
-  if (!me.data) return me.error ? <main className="main"><p role="alert">Sistem nedostupan.</p></main> : null;
+  if (!me.data) return me.error ? <main className="main"><p role="alert">{tr("Sistem nedostupan.", "The system is unavailable.")}</p></main> : null;
 
   return (
     <div className="app">

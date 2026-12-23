@@ -4,7 +4,7 @@
   "title": "Primer: Uvod u filozofiju",
   "description": "Mali primer paketa van IT-a. Služi kao šablon za pravljenje sopstvenih paketa.",
   "language": "sr-Latn",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "Hunter Roadmap",
   "passPct": 70,
   "xp": { "lesson": 50, "deeper": 30, "lab": 100, "test": 80, "boss": 500 },
@@ -17,5 +17,14 @@
       "levels": [ { "name": "TEMELJI", "chapters": ["1"] } ] },
     { "code": "II", "title": "Deo II · Etika", "stat": "ETI",
       "levels": [ { "name": "TEMELJI", "chapters": ["2"] } ] }
-  ]
+  ],
+  "translations": {
+    "en": {
+      "title": "Example: Introduction to philosophy",
+      "description": "A small example of a non-IT pack. Use it as a template for your own packs.",
+      "stats": { "LOG": "Logic and argumentation", "ETI": "Ethics" },
+      "regions": { "I": "Part I · Antiquity", "II": "Part II · Ethics" },
+      "levels": { "TEMELJI": "FOUNDATIONS" }
+    }
+  }
 }

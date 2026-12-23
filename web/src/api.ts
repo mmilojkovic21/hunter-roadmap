@@ -1,5 +1,7 @@
 // Tipovi prate ugovor iz api/src/Hunter.Api/Contracts.cs (vodič, pogl. 28: ugovor sa API-jem).
 
+import { LANG_TAG } from "./lib/i18n";
+
 export type Step = "Lesson" | "Deeper" | "Exercise" | "Test";
 export type ChapterStatus = "New" | "InProgress" | "Done";
 
@@ -46,6 +48,8 @@ export interface ChapterView {
   stepXp: number[];
   /** Zadaci na tabli (BoardTaskDef): vežba sa rešenjem, ne ocenjuje se. */
   boardTasks: BoardTask[];
+  /** Jezik sadržaja paketa (npr. "sr-Latn"); interfejs može biti na drugom. */
+  language: string;
 }
 export interface BoardTask { title: string; kind: string; prompt: string; solution: string; why: string }
 export interface XpResult { xpAwarded: number; level: LevelInfo; levelUp: boolean; questCompleted: boolean }
@@ -105,14 +109,17 @@ export interface AntiforgeryView { token: string }
 
 /**
  * Greška API-ja. `codes` su ključevi iz ValidationProblem (Identity: DuplicateUserName, PasswordTooShort...)
- * ili `detail` iz ProblemDetails (prijava: Failed, LockedOut), da UI prikaže poruku na srpskom.
+ * ili `detail` iz ProblemDetails (prijava: Failed, LockedOut), da UI prikaže poruku na svom jeziku.
  */
 export class ApiError extends Error {
   constructor(public status: number, message: string, public codes: string[] = []) { super(message); }
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/api${path}`, init);
+  // Server na jeziku interfejsa vraća nazive (poglavlja, regioni, predmeti) i poruke o greškama.
+  const headers = new Headers(init?.headers);
+  headers.set("Accept-Language", LANG_TAG);
+  const res = await fetch(`/api${path}`, { ...init, headers });
   const text = await res.text();
   if (!res.ok) {
     let message = res.statusText;

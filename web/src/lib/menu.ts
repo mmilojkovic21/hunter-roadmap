@@ -1,4 +1,5 @@
 import type { DailyQuestView } from "../api";
+import { plural, tr } from "./i18n";
 
 // Pravila glavnog menija (dok, donja traka, sistemski prozor): koje strane postoje, šta piše na značkama,
 // kuda vodi prevlačenje na telefonu. Čiste funkcije, pa se testiraju bez React-a (menu.test.ts).
@@ -10,13 +11,13 @@ export interface MenuItem { to: string; label: string; short: string; icon: Menu
 /** Redosled je i redosled za prelaze (desno = napred). Grupe razdvaja tanka crta u doku. */
 export const MENU: readonly MenuItem[] = [
   { to: "/", label: "Status", short: "Status", icon: "status", group: "napredak" },
-  { to: "/map", label: "Mapa veština", short: "Mapa", icon: "map", group: "napredak" },
-  { to: "/arena", label: "Intervju arena", short: "Arena", icon: "arena", group: "trening" },
-  { to: "/simulation", label: "Simulacija", short: "Simulacija", icon: "sim", group: "trening" },
-  { to: "/inventory", label: "Inventar", short: "Inventar", icon: "inv", group: "nagrade" },
-  { to: "/shadows", label: "Vojska senki", short: "Senke", icon: "shadow", group: "nagrade" },
-  { to: "/library", label: "Biblioteka", short: "Biblioteka", icon: "lib", group: "sistem" },
-  { to: "/settings", label: "Podešavanja", short: "Podešavanja", icon: "set", group: "sistem" },
+  { to: "/map", label: tr("Mapa veština", "Skill map"), short: tr("Mapa", "Map"), icon: "map", group: "napredak" },
+  { to: "/arena", label: tr("Intervju arena", "Interview arena"), short: "Arena", icon: "arena", group: "trening" },
+  { to: "/simulation", label: tr("Simulacija", "Simulation"), short: tr("Simulacija", "Simulation"), icon: "sim", group: "trening" },
+  { to: "/inventory", label: tr("Inventar", "Inventory"), short: tr("Inventar", "Inventory"), icon: "inv", group: "nagrade" },
+  { to: "/shadows", label: tr("Vojska senki", "Shadow army"), short: tr("Senke", "Shadows"), icon: "shadow", group: "nagrade" },
+  { to: "/library", label: tr("Biblioteka", "Library"), short: tr("Biblioteka", "Library"), icon: "lib", group: "sistem" },
+  { to: "/settings", label: tr("Podešavanja", "Settings"), short: tr("Podešavanja", "Settings"), icon: "set", group: "sistem" },
 ];
 
 /** Donja traka na telefonu: četiri najčešće strane; ostale su u listi „Više”. */
@@ -32,7 +33,7 @@ export function menuIndex(pathname: string): number {
 /** Naslov u ostrvu na telefonu (tamo nema doka sa natpisima, pa ostrvo kaže gde si). */
 export function pageTitle(pathname: string): string {
   if (/^\/chapters\/[^/]+\/test$/.test(pathname)) return "Dungeon test";
-  if (pathname.startsWith("/chapters/")) return "Poglavlje";
+  if (pathname.startsWith("/chapters/")) return tr("Poglavlje", "Chapter");
   if (pathname.startsWith("/boss/")) return "Boss gate";
   return MENU[menuIndex(pathname)]?.label ?? "Hunter Roadmap";
 }
@@ -88,15 +89,15 @@ export interface MenuBadge { text: string; tone: BadgeTone; label: string }
 export function menuBadge(to: string, c: MenuCounts): MenuBadge | null {
   switch (to) {
     case "/":
-      if (c.penalty) return { text: "!", tone: "red", label: "aktivan kazneni zadatak" };
-      if (c.quest && c.quest.total > 0) return { text: `${c.quest.done}/${c.quest.total}`, tone: "ghost", label: `dnevni zadatak ${c.quest.done} od ${c.quest.total}` };
+      if (c.penalty) return { text: "!", tone: "red", label: tr("aktivan kazneni zadatak", "penalty quest active") };
+      if (c.quest && c.quest.total > 0) return { text: `${c.quest.done}/${c.quest.total}`, tone: "ghost", label: tr(`dnevni zadatak ${c.quest.done} od ${c.quest.total}`, `daily quest ${c.quest.done} of ${c.quest.total}`) };
       return null;
     case "/arena":
-      return c.arenaQueue > 0 ? { text: String(c.arenaQueue), tone: "accent", label: `${c.arenaQueue} ${cardWord(c.arenaQueue)} na redu` } : null;
+      return c.arenaQueue > 0 ? { text: String(c.arenaQueue), tone: "accent", label: tr(`${c.arenaQueue} ${cardWord(c.arenaQueue)} na redu`, `${plural(c.arenaQueue, "card")} due`) } : null;
     case "/shadows":
-      return c.shadowsReady > 0 ? { text: String(c.shadowsReady), tone: "ok", label: `${c.shadowsReady} ${c.shadowsReady === 1 ? "senka spremna" : "senke spremne"} za izvlačenje` } : null;
+      return c.shadowsReady > 0 ? { text: String(c.shadowsReady), tone: "ok", label: tr(`${c.shadowsReady} ${c.shadowsReady === 1 ? "senka spremna" : "senke spremne"} za izvlačenje`, `${plural(c.shadowsReady, "shadow")} ready to extract`) } : null;
     case "/inventory":
-      return c.newItems > 0 ? { text: "•", tone: "gold", label: c.newItems === 1 ? "nov predmet" : `${c.newItems} nova predmeta` } : null;
+      return c.newItems > 0 ? { text: "•", tone: "gold", label: c.newItems === 1 ? tr("nov predmet", "new item") : tr(`${c.newItems} nova predmeta`, `${c.newItems} new items`) } : null;
     default:
       return null;
   }

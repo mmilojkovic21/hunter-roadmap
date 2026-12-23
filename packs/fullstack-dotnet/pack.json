@@ -4,7 +4,7 @@
   "title": "Full Stack .NET inženjer",
   "description": "Od nule do posla: .NET, React, DevOps, cloud, AI, SQL Server, Angular, Blazor i priprema za intervju. 49 poglavlja vodiča i 40 poglavlja dodataka, svako sa lekcijom, vežbom, testom, pitanjima sa intervjua i izvorima.",
   "language": "sr-Latn",
-  "version": "1.2.23",
+  "version": "1.3.0",
   "author": "Miljan",
   "passPct": 70,
   "xp": {
@@ -360,5 +360,404 @@
         }
       ]
     }
-  ]
+  ],
+  "translations": {
+    "en": {
+      "title": "Full Stack .NET Engineer",
+      "description": "From zero to hired: .NET, React, DevOps, cloud, AI, SQL Server, Angular, Blazor and interview prep. 49 guide chapters and 40 extra chapters, each with a lesson, an exercise, a test, interview questions and sources.",
+      "stats": {
+        "INT": "Fundamentals & web",
+        "STR": "Backend · .NET",
+        "AGI": "Frontend · React",
+        "VIT": "DevOps & cloud",
+        "PER": "Interview"
+      },
+      "regions": {
+        "0": "Part 0 · Programming from scratch",
+        "I": "Part I · Shared foundations",
+        "II": "Part II · Backend: .NET",
+        "III": "Part III · Frontend: React",
+        "IV": "Part IV · DevOps",
+        "V": "Part V · All together",
+        "VI": "Part VI · Interview prep",
+        "C": "Extra C · Cloud and infrastructure",
+        "AI": "Extra AI · AI in development and in products",
+        "PRO": "Extra PRO · Skills that separate juniors from mid-levels",
+        "B": "Extra B · Backend at .NET companies",
+        "F": "Extra F · Frontend at .NET companies"
+      },
+      "levels": {
+        "TEMELJI": "FOUNDATIONS",
+        "SREDNJI NIVO": "INTERMEDIATE",
+        "NAPREDNI NIVO": "ADVANCED",
+        "KROZ ZALIHE": "THROUGH ZALIHE",
+        "BOSS ZONA": "BOSS ZONE",
+        "KVALITET": "QUALITY",
+        "FRONTEND+": "FRONTEND+",
+        "TIM I KARIJERA": "TEAM AND CAREER",
+        "SQL SERVER": "SQL SERVER",
+        "ARHITEKTURA I KVALITET": "ARCHITECTURE AND QUALITY",
+        "ANGULAR": "ANGULAR",
+        "BLAZOR": "BLAZOR"
+      },
+      "chapters": {
+        "0.1": {
+          "title": "How a computer works",
+          "subtitle": "bit, memory, CPU, program"
+        },
+        "0.2": {
+          "title": "Variables and types",
+          "subtitle": "int, double, string, bool, var, conversions"
+        },
+        "0.3": {
+          "title": "Conditions and loops",
+          "subtitle": "if, switch, for, while, foreach, break"
+        },
+        "0.4": {
+          "title": "Functions",
+          "subtitle": "parameters, return value, scope, pure functions"
+        },
+        "0.5": {
+          "title": "Arrays and lists",
+          "subtitle": "index, iteration, two pointers, sliding window"
+        },
+        "0.6": {
+          "title": "Recursion",
+          "subtitle": "base case, call stack, memoization"
+        },
+        "0.7": {
+          "title": "Big-O complexity",
+          "subtitle": "O(1), O(log n), O(n), O(n log n), O(n²)"
+        },
+        "0.8": {
+          "title": "Data structures",
+          "subtitle": "hash table, stack, queue, linked list, tree, graph, heap"
+        },
+        "0.9": {
+          "title": "Algorithms",
+          "subtitle": "sorting, binary search, BFS, DFS, dynamic programming"
+        },
+        "1": {
+          "title": "How a web application works",
+          "subtitle": "client, server, database, DNS, port, SPA, monolith"
+        },
+        "2": {
+          "title": "HTTP and REST",
+          "subtitle": "request, response, methods, status codes, REST, cookies, CORS"
+        },
+        "3": {
+          "title": "The .NET platform and tools",
+          "subtitle": "SDK, runtime, CLR, IL and JIT, project, NuGet, versions"
+        },
+        "4": {
+          "title": "C# basics",
+          "subtitle": "types, decimal, conditions, loops, methods, null, pattern matching"
+        },
+        "5": {
+          "title": "Object-oriented programming",
+          "subtitle": "class, encapsulation, inheritance, interface, struct, record, stack and heap"
+        },
+        "6": {
+          "title": "Collections, generics, LINQ",
+          "subtitle": "List, Dictionary, HashSet, generics, delegates, lambdas, LINQ"
+        },
+        "7": {
+          "title": "Exceptions, resources, async",
+          "subtitle": "try/catch, results instead of exceptions, GC, using, async/await, CancellationToken"
+        },
+        "8": {
+          "title": "ASP.NET Core",
+          "subtitle": "host, Program.cs, Kestrel, configuration, options, environments, logging, TimeProvider"
+        },
+        "9": {
+          "title": "Dependency Injection",
+          "subtitle": "registration, Singleton/Scoped/Transient, captive dependency, keyed services, HttpClientFactory"
+        },
+        "10": {
+          "title": "Middleware and filters",
+          "subtitle": "pipeline, ordering, custom middleware, Use/Run/Map, filters, endpoint filters"
+        },
+        "11": {
+          "title": "Web API",
+          "subtitle": "controllers and minimal APIs, routing, model binding, validation, DTOs, ProblemDetails, OpenAPI"
+        },
+        "12": {
+          "title": "SQL and EF Core",
+          "subtitle": "tables and keys, SQL, JOIN, EF Core, change tracker, N+1, migrations"
+        },
+        "13": {
+          "title": "Architecture and SOLID",
+          "subtitle": "layers, Clean Architecture, SOLID, rich and anemic models, patterns"
+        },
+        "14": {
+          "title": "Transactions and concurrency",
+          "subtitle": "ACID, lost update, FOR UPDATE, xmin, atomic UPDATE, deadlock, isolation, indexes"
+        },
+        "15": {
+          "title": "Security",
+          "subtitle": "authentication and authorization, cookies and JWT, CSRF, XSS, hashing, rate limiting, OAuth and OIDC"
+        },
+        "16": {
+          "title": "Integrations and background jobs",
+          "subtitle": "outbound calls, resilience, webhooks and HMAC, idempotency, outbox, background jobs"
+        },
+        "17": {
+          "title": "Testing",
+          "subtitle": "test pyramid, unit tests, test doubles, TimeProvider, WebApplicationFactory, Testcontainers"
+        },
+        "18": {
+          "title": ".NET in Zalihe",
+          "subtitle": "layers, stock movements and balances, locking, tenants, webhooks, SignalR, wc-auth, tests"
+        },
+        "19": {
+          "title": "Recap: .NET",
+          "subtitle": "quick questions and answers for the whole backend part, with chapter references"
+        },
+        "20": {
+          "title": "HTML, CSS and the DOM",
+          "subtitle": "structure, DOM, CSS (box model, flex, grid, cascade), events and how the browser paints"
+        },
+        "21": {
+          "title": "JavaScript",
+          "subtitle": "types and comparison, functions and closures, objects by reference, modules, event loop, Promises and async/await"
+        },
+        "22": {
+          "title": "TypeScript",
+          "subtitle": "types in the editor, not at runtime: interfaces, unions, narrowing, generics, utility types, strict"
+        },
+        "23": {
+          "title": "React basics",
+          "subtitle": "UI = f(state): components, JSX, props, state, render and commit, lists and keys, controlled inputs"
+        },
+        "24": {
+          "title": "Hooks",
+          "subtitle": "rules of hooks, useEffect and cleanup, useRef, memoization and the React Compiler, context, custom hooks"
+        },
+        "25": {
+          "title": "Server data",
+          "subtitle": "server and client state, TanStack Query (keys, staleTime, mutations, invalidation), polling, SSE, WebSocket, SignalR"
+        },
+        "26": {
+          "title": "Routing",
+          "subtitle": "History API, React Router 8: nested routes, Outlet, guards, params, lazy routes, server fallback"
+        },
+        "27": {
+          "title": "Forms and languages",
+          "subtitle": "controlled forms, validation in two places, React 19 Actions, accessible errors, i18n and Intl"
+        },
+        "28": {
+          "title": "Frontend architecture",
+          "subtitle": "generated API client, one wrapper around fetch, where each kind of state lives, performance, design tokens, accessibility"
+        },
+        "29": {
+          "title": "Build and tests",
+          "subtitle": "Vite in development and production, proxy, hashed file names, linting and tsc, Vitest, React Testing Library, MSW, E2E"
+        },
+        "30": {
+          "title": "React in Zalihe",
+          "subtitle": "concepts from chapters 20–29 in real code: providers, guards, orval, one form end to end, live updates, Zustand"
+        },
+        "31": {
+          "title": "Recap: React",
+          "subtitle": "the whole frontend part in one place: quick questions and answers, with chapter references"
+        },
+        "32": {
+          "title": "Linux and the terminal",
+          "subtitle": "file system, everyday commands, permissions, processes and signals, environment variables, bash scripts, SSH and cron"
+        },
+        "33": {
+          "title": "Networking",
+          "subtitle": "IP and ports, DNS records and TTL, TCP and UDP, NAT and firewalls, localhost in a container, TLS 1.3 and certificates"
+        },
+        "34": {
+          "title": "Git",
+          "subtitle": "commits as snapshots, the three places changes live, branches, merge and rebase, revert and reset, conflicts, pull requests, .gitignore and secrets"
+        },
+        "35": {
+          "title": "Docker",
+          "subtitle": "images and containers, two-stage Dockerfile, layers and cache, non-root user, volumes, basic commands"
+        },
+        "36": {
+          "title": "Docker Compose",
+          "subtitle": "services, network by name, depends_on and healthcheck, volumes and bind mounts, .env, ports, multiple compose files"
+        },
+        "37": {
+          "title": "Server and HTTPS",
+          "subtitle": "VPS and Compose, reverse proxy and TLS termination, forwarded headers, security headers, caching, basic server hardening"
+        },
+        "38": {
+          "title": "CI/CD and delivery",
+          "subtitle": "pipeline from push to server, GitHub Actions workflow, commit-tagged images, secrets and permissions, delivery strategies, zero-downtime migrations, rollback"
+        },
+        "39": {
+          "title": "Running in production",
+          "subtitle": "logs, metrics and traces, OpenTelemetry, health checks (live and ready), symptom-based alerts, backups and RPO/RTO, Twelve-Factor"
+        },
+        "40": {
+          "title": "DevOps in Zalihe",
+          "subtitle": "local development with Compose, three-stage Dockerfile, production Compose and Caddy, healthcheck without curl, CI/CD on every push, a server with two instances, backups including keys"
+        },
+        "41": {
+          "title": "Recap: DevOps",
+          "subtitle": "the whole DevOps part in one place: quick questions and answers, with chapter references"
+        },
+        "42": {
+          "title": "One sale through the whole system",
+          "subtitle": "one sale in Zalihe step by step: React, proxy, pipeline, service, transaction and locking, Hangfire, web store, SignalR"
+        },
+        "43": {
+          "title": "How to talk about your project",
+          "subtitle": "a two-minute project story, STAR answers, decisions and trade-offs you can defend, questions to expect, what to do when you don't know the answer"
+        },
+        "44": {
+          "title": "System design and scaling",
+          "subtitle": "approaching the task and estimating, vertical and horizontal, stateless, caching and stampedes, databases under load, CAP, message queues, Zalihe on multiple servers"
+        },
+        "45": {
+          "title": ".NET: pitfalls",
+          "subtitle": "async pitfalls, memory and GC, equality and collections, decimal and double, EF Core pitfalls, newer C# features"
+        },
+        "46": {
+          "title": "JavaScript and React: pitfalls",
+          "subtitle": "what does JavaScript print: event loop, var and let, this, copies, odds and ends; debounce and Promises on the whiteboard; React pitfalls: setters, stale closures, dependencies, keys, StrictMode"
+        },
+        "47": {
+          "title": "SQL and whiteboard tasks",
+          "subtitle": "JOINs and the common LEFT mistake, GROUP BY and HAVING, window functions, why a query is slow, Big O and structures, live and take-home tasks"
+        },
+        "48": {
+          "title": "The interview process and a prep plan",
+          "subtitle": "interview rounds, STAR stories from the project with commits, the question about AI tools, teamwork, English, a two-week prep plan"
+        },
+        "49": {
+          "title": "Glossary",
+          "subtitle": "every important term from the guide in one place, with chapter references"
+        },
+        "C1": {
+          "title": "Azure basics",
+          "subtitle": "resource group, App Service, database, Blob, Key Vault, Managed Identity"
+        },
+        "C2": {
+          "title": "Advanced GitHub Actions",
+          "subtitle": "jobs, needs, matrix, cache, secrets, environments, OIDC"
+        },
+        "C3": {
+          "title": "Redis in practice",
+          "subtitle": "cache-aside, TTL, HybridCache, rate limiting, Valkey"
+        },
+        "C4": {
+          "title": "Messaging: RabbitMQ",
+          "subtitle": "exchange, queue, ack, DLQ, idempotency, outbox, libraries"
+        },
+        "C5": {
+          "title": "Infrastructure as code",
+          "subtitle": "Terraform, OpenTofu, Bicep: plan, apply, state, modules"
+        },
+        "C6": {
+          "title": "Kubernetes basics",
+          "subtitle": "pod, deployment, service, ingress, probes, config"
+        },
+        "C7": {
+          "title": "Observability",
+          "subtitle": "logs, metrics, traces, OpenTelemetry, Grafana"
+        },
+        "C8": {
+          "title": "Aspire",
+          "subtitle": "AppHost, resources, dashboard, service discovery, deployment"
+        },
+        "AI1": {
+          "title": "AI coding assistants",
+          "subtitle": "Claude Code, Copilot, context, reviewing AI code"
+        },
+        "AI2": {
+          "title": "LLM APIs from .NET",
+          "subtitle": "Microsoft.Extensions.AI, tokens, streaming, structured output"
+        },
+        "AI3": {
+          "title": "RAG and vector search",
+          "subtitle": "embeddings, text chunking, pgvector, top-k"
+        },
+        "AI4": {
+          "title": "Tools and agents",
+          "subtitle": "tool calling, agent loop, MCP servers"
+        },
+        "AI5": {
+          "title": "Security and cost of AI features",
+          "subtitle": "prompt injection, data leaks, limits, caching, evaluation"
+        },
+        "P1": {
+          "title": "Clean code and refactoring",
+          "subtitle": "naming, small methods, guard clauses, code smells"
+        },
+        "P2": {
+          "title": "Design patterns",
+          "subtitle": "Strategy, Decorator, Factory, Adapter, Observer, Repository"
+        },
+        "P3": {
+          "title": "OWASP Top 10 in practice",
+          "subtitle": "the 2025 list and defenses in ASP.NET Core + React"
+        },
+        "P4": {
+          "title": "Performance and profiling",
+          "subtitle": "measure, then change: BenchmarkDotNet, dotnet-counters, EF, load testing"
+        },
+        "P5": {
+          "title": "Tailwind CSS and shadcn/ui",
+          "subtitle": "utility-first, design tokens, components, accessibility"
+        },
+        "P6": {
+          "title": "Playwright E2E",
+          "subtitle": "real browser, locators, auto-waiting, traces, CI"
+        },
+        "P7": {
+          "title": "Next.js basics",
+          "subtitle": "App Router, server and client components, rendering, when to use it"
+        },
+        "P8": {
+          "title": "Teamwork",
+          "subtitle": "Scrum, estimates, pull requests, code review, branches, commit messages"
+        },
+        "P9": {
+          "title": "Technical English",
+          "subtitle": "explaining code out loud, interview phrases, STAR in English"
+        },
+        "B1": {
+          "title": "SQL Server and T-SQL",
+          "subtitle": "differences from PostgreSQL, types, OUTPUT, MERGE, TRY/CATCH, isolation"
+        },
+        "B2": {
+          "title": "Execution plans and indexes",
+          "subtitle": "seek and scan, key lookup, INCLUDE, SARGable queries, parameter sniffing, Query Store"
+        },
+        "B3": {
+          "title": "ADO.NET and Dapper",
+          "subtitle": "SqlConnection, parameters, Dapper queries, multi-mapping, bulk, when Dapper and when EF Core"
+        },
+        "B4": {
+          "title": "Backend testing in depth",
+          "subtitle": "test doubles, NSubstitute, TimeProvider, TDD, Testcontainers, what not to mock"
+        },
+        "B5": {
+          "title": "gRPC and service-to-service communication",
+          "subtitle": ".proto contract, unary and streaming calls, deadlines, errors, JSON transcoding, resilience"
+        },
+        "B6": {
+          "title": "From .NET Framework to .NET",
+          "subtitle": "what changes, what no longer exists, gradual migration (strangler fig, YARP, System.Web adapters)"
+        },
+        "F1": {
+          "title": "Angular basics",
+          "subtitle": "CLI, components, templates, @if/@for, signals, input/output, DI, routing; comparison with React"
+        },
+        "F2": {
+          "title": "Angular: data, RxJS and forms",
+          "subtitle": "HttpClient, interceptors, httpResource, RxJS operators, Signal Forms and Reactive Forms, tests"
+        },
+        "F3": {
+          "title": "Blazor",
+          "subtitle": "Razor components, render modes, static SSR and streaming, forms, state, when Blazor and when React"
+        }
+      }
+    }
+  }
 }

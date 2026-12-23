@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { PublicQuestion, QuestionResult } from "../api";
 import { nextQuestion } from "../lib/quiz";
 import { QuestionCard } from "./QuestionCard";
+import { tr } from "../lib/i18n";
 
 /** Koliko izabrana opcija ostaje na ekranu pre sledećeg pitanja: dovoljno da se vidi šta je izabrano. */
 const ADVANCE_MS = 380;
@@ -60,12 +61,12 @@ export function QuestionRun({ questions, orders, answers, onAnswer, graded, subm
         <QuestionCard question={questions[current]} index={current} total={questions.length} order={orders[current] ?? []}
           picked={answers[current]} graded={undefined} onPick={pick} />
       </div>
-      <nav className="q-nav" aria-label="Pitanja">
-        <button type="button" className="btn" disabled={current === 0} onClick={() => go(current - 1)}>← Prethodno</button>
-        <span className="q-nav-count">Odgovoreno {answered} od {questions.length}</span>
+      <nav className="q-nav" aria-label={tr("Pitanja", "Questions")}>
+        <button type="button" className="btn" disabled={current === 0} onClick={() => go(current - 1)}>{tr("← Prethodno", "← Previous")}</button>
+        <span className="q-nav-count">{tr(`Odgovoreno ${answered} od ${questions.length}`, `Answered ${answered} of ${questions.length}`)}</span>
         {answered === questions.length
           ? submit
-          : <button type="button" className="btn" disabled={current === questions.length - 1} onClick={() => go(current + 1)}>Sledeće →</button>}
+          : <button type="button" className="btn" disabled={current === questions.length - 1} onClick={() => go(current + 1)}>{tr("Sledeće →", "Next →")}</button>}
       </nav>
     </>
   );

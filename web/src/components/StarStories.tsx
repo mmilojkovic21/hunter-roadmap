@@ -3,12 +3,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type StarStory, type StarStoryInput } from "../api";
 import { ErrorBox } from "./common";
 import { Window } from "./Window";
+import { tr } from "../lib/i18n";
 
 const PARTS = [
-  { key: "situation", letter: "S", label: "Situacija", hint: "Kontekst, kratko: projekat, problem." },
-  { key: "task", letter: "T", label: "Zadatak", hint: "Šta je trebalo postići." },
-  { key: "action", letter: "A", label: "Akcija", hint: "Šta si TI uradio, u prvom licu. Najviše vremena ide ovde." },
-  { key: "result", letter: "R", label: "Rezultat", hint: "Ishod, po mogućstvu sa brojem ili testom, i šta si naučio." },
+  { key: "situation", letter: "S", label: tr("Situacija", "Situation"), hint: tr("Kontekst, kratko: projekat, problem.", "Brief context: the project, the problem.") },
+  { key: "task", letter: "T", label: tr("Zadatak", "Task"), hint: tr("Šta je trebalo postići.", "What had to be achieved.") },
+  { key: "action", letter: "A", label: tr("Akcija", "Action"), hint: tr("Šta si TI uradio, u prvom licu. Najviše vremena ide ovde.", "What YOU did, in the first person. Spend most of the time here.") },
+  { key: "result", letter: "R", label: tr("Rezultat", "Result"), hint: tr("Ishod, po mogućstvu sa brojem ili testom, i šta si naučio.", "The outcome, ideally with a number or a test, and what you learned.") },
 ] as const;
 
 const EMPTY: StarStoryInput = { title: "", situation: "", task: "", action: "", result: "" };
@@ -47,16 +48,15 @@ export function StarStories() {
   }
 
   return (
-    <Window title="STAR priče" badge="i" className="stories">
+    <Window title={tr("STAR priče", "STAR stories")} badge="i" className="stories">
       <p className="muted stories-lead">
-        Odgovori na „opiši situaciju kad si…”: Situacija, Zadatak, Akcija, Rezultat. Pripremi 4–5 priča (tehnički problem, greška,
-        neslaganje, brzo učenje) i ispričaj svaku za oko minut.
+        {tr("Odgovori na „opiši situaciju kad si…”: Situacija, Zadatak, Akcija, Rezultat. Pripremi 4–5 priča (tehnički problem, greška, neslaganje, brzo učenje) i ispričaj svaku za oko minut.", "Answers to “tell me about a time when you…”: Situation, Task, Action, Result. Prepare 4–5 stories (a technical problem, a mistake, a disagreement, learning fast) and tell each one in about a minute.")}
       </p>
 
       {editing !== null ? (
         <form className="story-form" onSubmit={handleSubmit} noValidate>
           <label className="field">
-            <span className="win-label">Naslov</span>
+            <span className="win-label">{tr("Naslov", "Title")}</span>
             <input value={form.title} maxLength={120} required onChange={(e) => setForm({ ...form, title: e.target.value })} />
           </label>
           {PARTS.map((p) => (
@@ -72,17 +72,17 @@ export function StarStories() {
           {save.isError && <ErrorBox error={save.error} />}
           <div className="story-actions">
             <button type="submit" className="btn primary" disabled={save.isPending || !form.title.trim()}>
-              {save.isPending ? "Čuvam…" : "Sačuvaj priču"}
+              {save.isPending ? tr("Čuvam…", "Saving…") : tr("Sačuvaj priču", "Save story")}
             </button>
-            <button type="button" className="btn" onClick={() => setEditing(null)}>Odustani</button>
+            <button type="button" className="btn" onClick={() => setEditing(null)}>{tr("Odustani", "Cancel")}</button>
           </div>
         </form>
       ) : (
-        <button type="button" className="btn primary" onClick={() => edit(null)}>Nova priča</button>
+        <button type="button" className="btn primary" onClick={() => edit(null)}>{tr("Nova priča", "New story")}</button>
       )}
 
       {stories.isError && <ErrorBox error={stories.error} />}
-      {stories.data?.length === 0 && editing === null && <p className="muted">Još nema priča.</p>}
+      {stories.data?.length === 0 && editing === null && <p className="muted">{tr("Još nema priča.", "No stories yet.")}</p>}
       <ul className="story-list">
         {stories.data?.map((s) => (
           <li key={s.id}>
@@ -92,16 +92,16 @@ export function StarStories() {
                 {PARTS.map((p) => (
                   <div key={p.key}>
                     <dt><span className="story-letter">{p.letter}</span> {p.label}</dt>
-                    <dd>{s[p.key] || <span className="muted">(prazno)</span>}</dd>
+                    <dd>{s[p.key] || <span className="muted">{tr("(prazno)", "(empty)")}</span>}</dd>
                   </div>
                 ))}
               </dl>
               <div className="story-actions">
-                <button type="button" className="btn" onClick={() => edit(s)}>Izmeni</button>
+                <button type="button" className="btn" onClick={() => edit(s)}>{tr("Izmeni", "Edit")}</button>
                 {confirmDelete === s.id ? (
-                  <button type="button" className="btn story-delete" onClick={() => remove.mutate(s.id)}>Potvrdi brisanje</button>
+                  <button type="button" className="btn story-delete" onClick={() => remove.mutate(s.id)}>{tr("Potvrdi brisanje", "Confirm deletion")}</button>
                 ) : (
-                  <button type="button" className="btn" onClick={() => setConfirmDelete(s.id)}>Obriši</button>
+                  <button type="button" className="btn" onClick={() => setConfirmDelete(s.id)}>{tr("Obriši", "Delete")}</button>
                 )}
               </div>
             </details>

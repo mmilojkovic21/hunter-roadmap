@@ -71,7 +71,8 @@ public sealed record ChapterView(
     IReadOnlyList<CardDef> Cards, IReadOnlyList<PublicQuestion> Test, IReadOnlyList<SourceDef> Sources,
     IReadOnlyList<Step> Steps, IReadOnlyList<Step> Completed, ChapterStatus Status, int? BestPercent,
     int PassPct, string RegionTitle, string Level, string? PrevId, string? NextId, IReadOnlyList<int> StepXp,
-    IReadOnlyList<BoardTaskDef> BoardTasks);   // zadaci na tabli sa rešenjem: vežba, ne ocenjuje se
+    IReadOnlyList<BoardTaskDef> BoardTasks,    // zadaci na tabli sa rešenjem: vežba, ne ocenjuje se
+    string Language);                          // jezik sadržaja paketa; interfejs može biti na drugom
 
 /// <param name="QuestCompleted">Ovaj korak je završio dnevni zadatak (okidač za poruku sistema na klijentu).</param>
 public sealed record XpResult(int XpAwarded, LevelInfo Level, bool LevelUp, bool QuestCompleted);

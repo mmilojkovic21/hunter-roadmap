@@ -9,6 +9,8 @@ import { sfx } from "../lib/sfx";
 import { passwordRank, PASSWORD_RANKS } from "../lib/passwordRank";
 import { bowPull } from "../lib/bowPull";
 import { Logo } from "../components/Logo";
+import { LangSwitch } from "../components/LangSwitch";
+import { tr } from "../lib/i18n";
 
 /**
  * Prijava i Registracija (faza 3, stavka 2). Van Layout-a: bez menija, jer ništa drugo ne radi bez prijave.
@@ -67,7 +69,7 @@ function AuthForm({ mode }: { mode: "login" | "register" }) {
   async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (register && password !== repeat) {
-      fail("Lozinke se ne poklapaju.");
+      fail(tr("Lozinke se ne poklapaju.", "The passwords don't match."));
       return;
     }
     setPhase("checking");
@@ -78,14 +80,14 @@ function AuthForm({ mode }: { mode: "login" | "register" }) {
     try {
       if (register) {
         await api.register(email.trim(), password);
-        ok("Nalog napravljen");
+        ok(tr("Nalog napravljen", "Account created"));
       }
       await api.login(email.trim(), password);
-      ok("Identitet potvrđen");
+      ok(tr("Identitet potvrđen", "Identity confirmed"));
       queryClient.clear();
       // Isti upit koji Layout čita: sesija je stvarno otvorena, a Layout ga posle dobija iz keša.
       await queryClient.fetchQuery({ queryKey: ["me"], queryFn: api.me });
-      ok("Sesija otvorena");
+      ok(tr("Sesija otvorena", "Session opened"));
     } catch (err) {
       fail(err instanceof ApiError ? authErrorMessage(err.status, err.codes) : authErrorMessage(0, []));
       return;
@@ -113,11 +115,11 @@ function AuthForm({ mode }: { mode: "login" | "register" }) {
         </div>
         <div ref={shell} className={`auth-shell${denied > 0 ? " auth-denied" : ""}${phase === "checking" ? " auth-scanning" : ""}${phase === "leaving" ? " auth-leaving" : ""}`}>
           <i className="auth-beam" aria-hidden="true" />
-          <Window title={register ? "Registracija" : "Prijava"} level={1} glass>
+          <Window title={register ? tr("Registracija", "Sign up") : tr("Prijava", "Sign in")} level={1} glass>
             <p className="auth-lead">
               {register
-                ? "Novi lovac. Napredak, niz dana i podešavanja su samo tvoji."
-                : "Sistem čeka. Prijavi se da nastaviš gde si stao."}
+                ? tr("Novi lovac. Napredak, niz dana i podešavanja su samo tvoji.", "A new hunter. Your progress, streak and settings are yours alone.")
+                : tr("Sistem čeka. Prijavi se da nastaviš gde si stao.", "The system is waiting. Sign in to pick up where you left off.")}
             </p>
             <form className="auth-form" onSubmit={handleSubmit} noValidate hidden={register && phase !== "form" && phase !== "checking"}>
               <label className="field">
@@ -127,7 +129,7 @@ function AuthForm({ mode }: { mode: "login" | "register" }) {
               {/* Napomena je van <label>-a, da ne uđe u ime polja; sa poljem je vezuje aria-describedby. */}
               <div className="field">
                 <label className="field">
-                  <span className="win-label">Lozinka</span>
+                  <span className="win-label">{tr("Lozinka", "Password")}</span>
                   <input type="password" autoComplete={register ? "new-password" : "current-password"} required minLength={register ? 8 : undefined}
                     value={password} onChange={(e) => setPassword(e.target.value)} aria-describedby={register ? "pw-hint pw-rank" : undefined} />
                 </label>
@@ -137,21 +139,21 @@ function AuthForm({ mode }: { mode: "login" | "register" }) {
                       {PASSWORD_RANKS.map((r, i) => <i key={r} className={i < pw.segments ? "on" : ""} />)}
                     </div>
                     <div className="row between field-hint">
-                      <span id="pw-hint">Bar 8 znakova.</span>
-                      <span id="pw-rank" className="pw-rank">{pw.rank ? `Rang lozinke: ${pw.rank}` : password ? "Prekratka" : ""}</span>
+                      <span id="pw-hint">{tr("Bar 8 znakova.", "At least 8 characters.")}</span>
+                      <span id="pw-rank" className="pw-rank">{pw.rank ? tr(`Rang lozinke: ${pw.rank}`, `Password rank: ${pw.rank}`) : password ? tr("Prekratka", "Too short") : ""}</span>
                     </div>
                   </>
                 )}
               </div>
               {register && (
                 <label className="field">
-                  <span className="win-label">Ponovi lozinku</span>
+                  <span className="win-label">{tr("Ponovi lozinku", "Repeat password")}</span>
                   <input type="password" autoComplete="new-password" required value={repeat} onChange={(e) => setRepeat(e.target.value)} />
                 </label>
               )}
-              {error && <p className="auth-error" role="alert">[ SISTEM ] {error}</p>}
+              {error && <p className="auth-error" role="alert">{tr("[ SISTEM ]", "[ SYSTEM ]")} {error}</p>}
               <button type="submit" className="btn primary" disabled={busy || !email || !password}>
-                {busy ? "Provera…" : register ? "Napravi nalog" : "Prijavi se"}
+                {busy ? tr("Provera…", "Checking…") : register ? tr("Napravi nalog", "Create account") : tr("Prijavi se", "Sign in")}
               </button>
             </form>
 
@@ -160,19 +162,20 @@ function AuthForm({ mode }: { mode: "login" | "register" }) {
                 {checks.map((c) => <li key={c}><span>{c}</span><em>OK</em></li>)}
               </ul>
             )}
-            {(phase === "granted" || phase === "leaving") && (register ? <Awaken /> : <p className="auth-granted">PRISTUP ODOBREN</p>)}
+            {(phase === "granted" || phase === "leaving") && (register ? <Awaken /> : <p className="auth-granted">{tr("PRISTUP ODOBREN", "ACCESS GRANTED")}</p>)}
 
             {phase === "form" && (
               <p className="auth-switch">
                 {register ? (
-                  <>Već imaš nalog? <Link to="/login" state={location.state}>Prijavi se</Link></>
+                  <>{tr("Već imaš nalog?", "Already have an account?")} <Link to="/login" state={location.state}>{tr("Prijavi se", "Sign in")}</Link></>
                 ) : (
-                  <>Nemaš nalog? <Link to="/register" state={location.state}>Registruj se</Link></>
+                  <>{tr("Nemaš nalog?", "No account yet?")} <Link to="/register" state={location.state}>{tr("Registruj se", "Sign up")}</Link></>
                 )}
               </p>
             )}
           </Window>
         </div>
+        <LangSwitch />
       </main>
     </div>
   );
@@ -187,7 +190,7 @@ function Awaken() {
         <path className="awaken-rhomb" d="M48 4 92 48 48 92 4 48Z" />
         <text className="awaken-letter" x="48" y="63">E</text>
       </svg>
-      <p className="auth-granted awaken-text">[ SISTEM ] Postao si igrač. Rang E, nivo 1.</p>
+      <p className="auth-granted awaken-text">{tr("[ SISTEM ] Postao si igrač. Rang E, nivo 1.", "[ SYSTEM ] You have become a player. Rank E, level 1.")}</p>
     </div>
   );
 }

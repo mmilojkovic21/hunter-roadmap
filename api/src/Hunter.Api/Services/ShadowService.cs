@@ -1,4 +1,5 @@
 using Hunter.Api.Data;
+using Hunter.Core;
 using Hunter.Core.Progress;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,7 +9,7 @@ namespace Hunter.Api.Services;
 /// Vojska senki (faza 3, stavka 12): savladana poglavlja postaju senke (ShadowRules). Kartice senki ostaju u redu arene
 /// kao i ostale; ovde se vidi rang i snaga svake senke i koja poglavlja su spremna za izvlačenje.
 /// </summary>
-public sealed class ShadowService(HunterDb db, ArenaService arena, TimeProvider clock, TimeZoneInfo zone)
+public sealed class ShadowService(HunterDb db, PackCatalog catalog, ArenaService arena, TimeProvider clock, TimeZoneInfo zone)
 {
     private DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).DateTime);
 
@@ -23,7 +24,7 @@ public sealed class ShadowService(HunterDb db, ArenaService arena, TimeProvider 
             .GroupBy(a => a.ChapterId).Select(g => new { g.Key, Best = g.Max(a => a.Percent) }).ToDictionaryAsync(x => x.Key, x => x.Best, ct);
         var exercises = (await db.StepCompletions.AsNoTracking().Where(s => s.PackId == deck.PackId && s.Step == "Exercise")
             .Select(s => s.ChapterId).ToListAsync(ct)).ToHashSet();
-        var titles = await db.Chapters.AsNoTracking().Where(c => c.PackId == deck.PackId).ToDictionaryAsync(c => c.Id, c => c.Title, ct);
+        var titles = (await catalog.GetAsync(deck.PackId, ct))!.Chapters.ToDictionary(c => c.Id, c => c.Title);   // naslovi na jeziku zahteva
 
         var chapters = deck.Cards.GroupBy(c => c.ChapterId).Select(g => new ChapterFacts(g.Key, titles.GetValueOrDefault(g.Key, g.Key),
                 g.ToList(), g.Select(c => (IEnumerable<CardRatingEvent>)histories.GetValueOrDefault(c.Key, [])).ToList(),
@@ -58,12 +59,12 @@ public sealed class ShadowService(HunterDb db, ArenaService arena, TimeProvider 
 
     public async Task<(ShadowView? Shadow, string? Error)> ExtractAsync(string chapterId, CancellationToken ct)
     {
-        if (await LoadAsync(ct) is not { } loaded) return (null, "Nema aktivnog paketa.");
+        if (await LoadAsync(ct) is not { } loaded) return (null, Lang.Tr("Nema aktivnog paketa.", "There is no active pack."));
         var (deck, chapters, active) = loaded;
-        if (active.ContainsKey(chapterId)) return (null, "Ovo poglavlje je već senka.");
-        if (chapters.FirstOrDefault(c => c.ChapterId == chapterId) is not { } chapter) return (null, "Poglavlje nema kartice, pa ne može postati senka.");
+        if (active.ContainsKey(chapterId)) return (null, Lang.Tr("Ovo poglavlje je već senka.", "This chapter is already a shadow."));
+        if (chapters.FirstOrDefault(c => c.ChapterId == chapterId) is not { } chapter) return (null, Lang.Tr("Poglavlje nema kartice, pa ne može postati senka.", "This chapter has no cards, so it can't become a shadow."));
         if (!ShadowRules.IsReady(chapter.Best, chapter.ExerciseDone, chapter.Histories))
-            return (null, "Poglavlje još nije spremno: test bar 90%, vežba i sve kartice bar jednom na 7 dana.");
+            return (null, Lang.Tr("Poglavlje još nije spremno: test bar 90%, vežba i sve kartice bar jednom na 7 dana.", "This chapter isn't ready yet: it needs a test score of at least 90%, the exercise, and every card at a 7-day interval at least once."));
 
         var now = clock.GetUtcNow();
         db.Shadows.Add(new Shadow { PackId = deck.PackId, ChapterId = chapterId, ExtractedOn = Today, ExtractedAt = now });

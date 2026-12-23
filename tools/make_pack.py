@@ -36,7 +36,7 @@ pack = {
                    "pitanjima sa intervjua i izvorima.",
     "language": "sr-Latn",
     # Nova verzija: API pri startu ponovo uvozi paket samo kad se verzija promeni (PackImporter.SeedFromFolderAsync).
-    "version": "1.2.23",
+    "version": "1.3.0",
     "author": "Miljan",
     "passPct": manifest["passPct"],
     "xp": manifest["xp"],
@@ -73,6 +73,20 @@ for r in manifest["regions"]:
                     "cards": x["cards"], "test": x["test"], "sources": x["sources"],
                 })
     pack["regions"].append(region)
+
+# Prevod naziva (paket, statistike, regioni, nivoi, naslovi poglavlja). Sadržaj lekcija ostaje na jeziku paketa.
+# Sve mora biti prevedeno: nov region ili poglavlje bez prevoda bi u engleskom interfejsu iskočilo na srpskom.
+en = json.loads((Path(__file__).parent.parent / "content" / "fullstack-dotnet" / "en.json").read_text(encoding="utf-8"))
+wanted = {
+    "stats": {s["key"] for s in STATS},
+    "regions": {r["code"] for r in pack["regions"]},
+    "levels": {lvl["name"] for r in pack["regions"] for lvl in r["levels"]},
+    "chapters": {c["id"] for c in chapters},
+}
+for part, keys in wanted.items():
+    if keys != set(en[part]):
+        sys.exit(f"en.json, {part}: razlika u ključevima: {sorted(keys ^ set(en[part]))}")
+pack["translations"] = {"en": en}
 
 dst.mkdir(parents=True, exist_ok=True)
 (dst / "pack.json").write_text(json.dumps(pack, ensure_ascii=False, indent=2), encoding="utf-8")

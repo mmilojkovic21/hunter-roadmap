@@ -1,5 +1,6 @@
 using Hunter.Api.Data;
 using Hunter.Api.Services;
+using Hunter.Core;
 using Hunter.Core.Packs;
 using Hunter.Core.Progress;
 using Microsoft.AspNetCore.Antiforgery;
@@ -56,8 +57,8 @@ public static class Endpoints
         api.MapPost("/packs", async Task<Results<Ok<PackSummary>, ValidationProblem, BadRequest<string>>> (
             IFormFile file, PackImporter importer, ProgressService s, CancellationToken ct) =>
         {
-            if (file.Length is 0 or > PackReader.MaxZipBytes) return TypedResults.BadRequest("Fajl je prazan ili veći od 20 MB.");
-            if (!file.FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) return TypedResults.BadRequest("Očekuje se .zip paket.");
+            if (file.Length is 0 or > PackReader.MaxZipBytes) return TypedResults.BadRequest(Lang.Tr("Fajl je prazan ili veći od 20 MB.", "The file is empty or larger than 20 MB."));
+            if (!file.FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) return TypedResults.BadRequest(Lang.Tr("Očekuje se .zip paket.", "A .zip pack is expected."));
 
             await using var stream = file.OpenReadStream();
             var result = PackReader.FromZip(stream);
@@ -163,8 +164,8 @@ public static class Endpoints
             return error switch
             {
                 SimulationService.FinishError.NotFound => TypedResults.NotFound(),
-                SimulationService.FinishError.AlreadyFinished => TypedResults.Conflict("Simulacija je već završena."),
-                SimulationService.FinishError.WrongCount => TypedResults.BadRequest("Treba ocena za svaku karticu simulacije."),
+                SimulationService.FinishError.AlreadyFinished => TypedResults.Conflict(Lang.Tr("Simulacija je već završena.", "This simulation is already finished.")),
+                SimulationService.FinishError.WrongCount => TypedResults.BadRequest(Lang.Tr("Treba ocena za svaku karticu simulacije.", "Every simulation card needs a rating.")),
                 _ => TypedResults.Ok(report!),
             };
         });
@@ -221,10 +222,10 @@ public static class Endpoints
             await s.GetAsync(ct) is { } v ? TypedResults.Ok(v) : TypedResults.NotFound());
 
         api.MapPut("/inventory/title", async Task<Results<NoContent, BadRequest<string>>> (EquipTitleRequest body, InventoryService s, CancellationToken ct) =>
-            await s.EquipAsync(body.Key, ct) ? TypedResults.NoContent() : TypedResults.BadRequest("Ta titula još nije osvojena."));
+            await s.EquipAsync(body.Key, ct) ? TypedResults.NoContent() : TypedResults.BadRequest(Lang.Tr("Ta titula još nije osvojena.", "You haven't earned that title yet.")));
 
         api.MapPost("/inventory/focus-stone", async Task<Results<NoContent, Conflict<string>>> (InventoryService s, CancellationToken ct) =>
-            await s.UseFocusStoneAsync(ct) ? TypedResults.NoContent() : TypedResults.Conflict("Nema kamena fokusa ili je jedan već aktivan."));
+            await s.UseFocusStoneAsync(ct) ? TypedResults.NoContent() : TypedResults.Conflict(Lang.Tr("Nema kamena fokusa ili je jedan već aktivan.", "You have no focus stone, or one is already active.")));
 
         // A postponement token: today's penalty review moves to tomorrow and, unlike skipping, the streak stays.
         api.MapPost("/penalty/postpone", async Task<Results<Ok<PenaltySkipResult>, Conflict<string>>> (ProgressService s, CancellationToken ct) =>
@@ -242,8 +243,8 @@ public static class Endpoints
 
         api.MapPut("/settings", async Task<Results<Ok<SettingsView>, BadRequest<string>>> (SettingsView body, HunterDb db, CancellationToken ct) =>
         {
-            if (!Themes.Contains(body.Theme)) return TypedResults.BadRequest($"Nepoznata tema '{body.Theme}'.");
-            if (body.DailyGoalMinutes is < 10 or > 600) return TypedResults.BadRequest("Dnevni cilj mora biti 10–600 minuta.");
+            if (!Themes.Contains(body.Theme)) return TypedResults.BadRequest(Lang.Tr($"Nepoznata tema '{body.Theme}'.", $"Unknown theme '{body.Theme}'."));
+            if (body.DailyGoalMinutes is < 10 or > 600) return TypedResults.BadRequest(Lang.Tr("Dnevni cilj mora biti 10–600 minuta.", "The daily goal must be 10–600 minutes."));
             var s = await db.MySettingsAsync(ct);
             s.Theme = body.Theme;
             s.Glow = body.Glow;
@@ -268,14 +269,14 @@ public static class Endpoints
         story.UpdatedAt = clock.GetUtcNow();
     }
 
-    /// <summary>Title is required; every part has a length limit (the messages are shown in the UI, so they are Serbian).</summary>
+    /// <summary>Title is required; every part has a length limit (the messages are shown in the UI, so they follow its language).</summary>
     private static Dictionary<string, string[]>? ValidateStory(SaveStarStoryRequest b)
     {
         var errors = new Dictionary<string, string[]>();
-        if (string.IsNullOrWhiteSpace(b.Title)) errors["title"] = ["Naslov priče je obavezan."];
-        else if (b.Title.Trim().Length > StarStory.TitleMax) errors["title"] = [$"Naslov može imati najviše {StarStory.TitleMax} znakova."];
+        if (string.IsNullOrWhiteSpace(b.Title)) errors["title"] = [Lang.Tr("Naslov priče je obavezan.", "The story needs a title.")];
+        else if (b.Title.Trim().Length > StarStory.TitleMax) errors["title"] = [Lang.Tr($"Naslov može imati najviše {StarStory.TitleMax} znakova.", $"The title can have at most {StarStory.TitleMax} characters.")];
         foreach (var (field, value) in new[] { ("situation", b.Situation), ("task", b.Task), ("action", b.Action), ("result", b.Result) })
-            if (value?.Trim().Length > StarStory.PartMax) errors[field] = [$"Najviše {StarStory.PartMax} znakova."];
+            if (value?.Trim().Length > StarStory.PartMax) errors[field] = [Lang.Tr($"Najviše {StarStory.PartMax} znakova.", $"At most {StarStory.PartMax} characters.")];
         return errors.Count > 0 ? errors : null;
     }
 }

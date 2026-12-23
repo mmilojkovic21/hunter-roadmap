@@ -1,4 +1,5 @@
 using Hunter.Api.Data;
+using Hunter.Core;
 using Hunter.Core.Progress;
 using Microsoft.EntityFrameworkCore;
 
@@ -28,28 +29,28 @@ public sealed class InventoryService(HunterDb db, ProgressService progress, Time
 
         var items = new List<InventoryItemView>
         {
-            Title(InventoryCatalog.StreakTitle, "Onaj koji ne odustaje", "epic",
-                "Sedam dana zaredom učenja. Niz se gradi malim koracima, ne velikim danima.",
-                $"Niz od {InventoryRules.StreakDays} dana (najduži do sada: {streak}).", streak >= InventoryRules.StreakDays),
-            Title(InventoryCatalog.FirstGateTitle, "Prvi gate", "rare",
-                "Prvi region sa svim očišćenim poglavljima.", "Očisti sva poglavlja jednog regiona.", map.Regions.Any(r => r.Percent == 100)),
+            Title(InventoryCatalog.StreakTitle, Lang.Tr("Onaj koji ne odustaje", "The one who never gives up"), "epic",
+                Lang.Tr("Sedam dana zaredom učenja. Niz se gradi malim koracima, ne velikim danima.", "Seven days of learning in a row. A streak is built with small steps, not big days."),
+                Lang.Tr($"Niz od {InventoryRules.StreakDays} dana (najduži do sada: {streak}).", $"A {InventoryRules.StreakDays}-day streak (longest so far: {streak})."), streak >= InventoryRules.StreakDays),
+            Title(InventoryCatalog.FirstGateTitle, Lang.Tr("Prvi gate", "First gate"), "rare",
+                Lang.Tr("Prvi region sa svim očišćenim poglavljima.", "The first region with every chapter cleared."), Lang.Tr("Očisti sva poglavlja jednog regiona.", "Clear every chapter in one region."), map.Regions.Any(r => r.Percent == 100)),
         };
         foreach (var r in map.Regions)
-            items.Add(Title(InventoryCatalog.RegionTitle(r.Code), $"Vitez · {r.Title}", "legendary",
-                $"Boss regiona „{r.Title}” je pobeđen.", $"Pobedi boss test regiona „{r.Title}”.", r.Boss == BossState.Cleared));
+            items.Add(Title(InventoryCatalog.RegionTitle(r.Code), Lang.Tr($"Vitez · {r.Title}", $"Knight · {r.Title}"), "legendary",
+                Lang.Tr($"Boss regiona „{r.Title}” je pobeđen.", $"The boss of “{r.Title}” is defeated."), Lang.Tr($"Pobedi boss test regiona „{r.Title}”.", $"Beat the boss test of “{r.Title}”."), r.Boss == BossState.Cleared));
         foreach (var r in map.Regions)
         {
             var owned = r.Boss == BossState.Cleared;
-            items.Add(new InventoryItemView(InventoryCatalog.Badge(r.Code), "badge", owned ? $"Bedž · {r.Title}" : "?", "rare",
-                owned ? $"Region „{r.Title}” je očišćen do kraja, sa boss testom." : "", $"Pobedi boss test regiona „{r.Title}”.",
+            items.Add(new InventoryItemView(InventoryCatalog.Badge(r.Code), "badge", owned ? Lang.Tr($"Bedž · {r.Title}", $"Badge · {r.Title}") : "?", "rare",
+                owned ? Lang.Tr($"Region „{r.Title}” je očišćen do kraja, sa boss testom.", $"“{r.Title}” is fully cleared, boss test included.") : "", Lang.Tr($"Pobedi boss test regiona „{r.Title}”.", $"Beat the boss test of “{r.Title}”."),
                 owned, owned ? 1 : 0, false, null));
         }
-        items.Add(new InventoryItemView(InventoryCatalog.Token, "item", "Žeton odlaganja", "common",
-            "Pomera današnji kazneni zadatak na sutra, a niz dana ostaje. Koristi se u prozoru kaznenog zadatka.",
-            $"Jedan za svakih {InventoryRules.StreakDays} dana niza; najviše {InventoryRules.MaxTokens} kod sebe.",
+        items.Add(new InventoryItemView(InventoryCatalog.Token, "item", Lang.Tr("Žeton odlaganja", "Postponement token"), "common",
+            Lang.Tr("Pomera današnji kazneni zadatak na sutra, a niz dana ostaje. Koristi se u prozoru kaznenog zadatka.", "Moves today's penalty quest to tomorrow and keeps your streak. Use it in the penalty quest window."),
+            Lang.Tr($"Jedan za svakih {InventoryRules.StreakDays} dana niza; najviše {InventoryRules.MaxTokens} kod sebe.", $"One for every {InventoryRules.StreakDays} days of a streak; you can hold up to {InventoryRules.MaxTokens}."),
             tokens > 0, tokens, false, null));
-        items.Add(new InventoryItemView(InventoryCatalog.FocusStone, "item", "Kamen fokusa", "rare",
-            "Sledeći dodeljen slobodni poen vredi 2.", "Nagrada za svaki pobeđen boss test.",
+        items.Add(new InventoryItemView(InventoryCatalog.FocusStone, "item", Lang.Tr("Kamen fokusa", "Focus stone"), "rare",
+            Lang.Tr("Sledeći dodeljen slobodni poen vredi 2.", "The next free point you assign is worth 2."), Lang.Tr("Nagrada za svaki pobeđen boss test.", "A reward for every boss test you beat."),
             stones > 0, stones, false, stones > 0 ? "use" : null));
 
         return new InventoryView(items, active, InventoryRules.NextPointValue(facts.StonesUsed, doublePoints));

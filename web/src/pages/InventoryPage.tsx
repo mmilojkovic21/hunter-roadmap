@@ -7,16 +7,17 @@ import { useNewSince } from "../components/Fx";
 import { Window } from "../components/Window";
 import { pushToast } from "../lib/toasts";
 import { sfx } from "../lib/sfx";
+import { tr } from "../lib/i18n";
 
 const FILTERS: { key: ItemKind | null; label: string }[] = [
-  { key: null, label: "Sve" },
-  { key: "title", label: "Titule" },
-  { key: "badge", label: "Bedževi" },
-  { key: "item", label: "Predmeti" },
+  { key: null, label: tr("Sve", "All") },
+  { key: "title", label: tr("Titule", "Titles") },
+  { key: "badge", label: tr("Bedževi", "Badges") },
+  { key: "item", label: tr("Predmeti", "Items") },
 ];
 
-const RARITY: Record<Rarity, string> = { common: "obično", rare: "retko", epic: "epsko", legendary: "legendarno" };
-const KIND: Record<ItemKind, string> = { title: "Titula", badge: "Bedž", item: "Predmet" };
+const RARITY: Record<Rarity, string> = { common: tr("obično", "common"), rare: tr("retko", "rare"), epic: tr("epsko", "epic"), legendary: tr("legendarno", "legendary") };
+const KIND: Record<ItemKind, string> = { title: tr("Titula", "Title"), badge: tr("Bedž", "Badge"), item: tr("Predmet", "Item") };
 
 /** Sličica predmeta po ključu (InventoryCatalog na serveru); bedž regiona nosi oznaku svog regiona. */
 function Glyph({ item }: { item: InventoryItem }) {
@@ -44,7 +45,7 @@ export function InventoryPage() {
     mutationFn: api.equipTitle,
     onSuccess: (_, key) => {
       refresh();
-      pushToast(key ? "[ SISTEM ] Titula postavljena" : "[ SISTEM ] Titula skinuta");
+      pushToast(key ? tr("[ SISTEM ] Titula postavljena", "[ SYSTEM ] Title equipped") : tr("[ SISTEM ] Titula skinuta", "[ SYSTEM ] Title removed"));
     },
   });
   // Aktiviran kamen: kratka animacija u prozoru (kamen pulsira, zrak do oznake ×2) sa svojim zvukom.
@@ -53,7 +54,7 @@ export function InventoryPage() {
     mutationFn: api.useFocusStone,
     onSuccess: () => {
       refresh();
-      pushToast("[ SISTEM ] Kamen fokusa aktiviran", "gold", true);
+      pushToast(tr("[ SISTEM ] Kamen fokusa aktiviran", "[ SYSTEM ] Focus stone activated"), "gold", true);
       sfx("stone");
       setStoneFx((n) => n + 1);
     },
@@ -65,8 +66,8 @@ export function InventoryPage() {
   const freshCount = fresh.size;
   useEffect(() => {
     if (freshCount === 0) return;
-    pushToast(freshCount === 1 ? "[ ! ] Nov predmet u inventaru" : `[ ! ] ${freshCount} nova predmeta u inventaru`, "gold", true);
-    sfx("item");;
+    pushToast(freshCount === 1 ? tr("[ ! ] Nov predmet u inventaru", "[ ! ] New item in your inventory") : tr(`[ ! ] ${freshCount} nova predmeta u inventaru`, `[ ! ] ${freshCount} new items in your inventory`), "gold", true);
+    sfx("item");
   }, [freshCount]);
 
   if (inventory.isPending) return <Loading shape="tiles" />;
@@ -76,19 +77,19 @@ export function InventoryPage() {
 
   return (
     <div className="inventory">
-      <Window title="Inventar" level={1} glass>
-        <div className="arena-filter" role="group" aria-label="Vrsta">
+      <Window title={tr("Inventar", "Inventory")} level={1} glass>
+        <div className="arena-filter" role="group" aria-label={tr("Vrsta", "Type")}>
           {FILTERS.map((f) => (
             <button key={f.label} type="button" className="btn" aria-pressed={filter === f.key} onClick={() => setFilter(f.key)}>{f.label}</button>
           ))}
         </div>
         {stoneFx > 0 && <StoneActivated key={stoneFx} />}
-        {inventory.data.nextPointValue === 2 && <p className="inv-note" role="status">Kamen fokusa je aktivan: sledeći slobodni poen vredi 2.</p>}
+        {inventory.data.nextPointValue === 2 && <p className="inv-note" role="status">{tr("Kamen fokusa je aktivan: sledeći slobodni poen vredi 2.", "The focus stone is active: your next free point is worth 2.")}</p>}
         <ul className="inv-grid">
           {items.map((i) => (
             <li key={i.key}>
               <button type="button" className={`inv-slot rarity-${i.rarity}${i.owned ? "" : " locked"}${fresh.has(i.key) ? " fx-drop" : ""}`} aria-pressed={item?.key === i.key}
-                aria-label={`${KIND[i.kind]}: ${i.owned ? i.name : "neosvojeno"}`} onClick={() => setSelected(i.key)}>
+                aria-label={`${KIND[i.kind]}: ${i.owned ? i.name : tr("neosvojeno", "not earned")}`} onClick={() => setSelected(i.key)}>
                 <span className="inv-glyph" aria-hidden="true">{i.owned ? <Glyph item={i} /> : "?"}</span>
                 {i.kind === "item" && i.count > 0 && <span className="inv-count" aria-hidden="true">×{i.count}</span>}
                 {i.active && <span className="inv-active" aria-hidden="true">▸</span>}
@@ -99,7 +100,7 @@ export function InventoryPage() {
       </Window>
 
       {item && (
-        <Window title="Predmet" badge="i" className="inv-detail">
+        <Window title={tr("Predmet", "Item")} badge="i" className="inv-detail">
           <Detail item={item} busy={equip.isPending || stone.isPending}
             onEquip={() => equip.mutate(item.key)} onUnequip={() => equip.mutate(null)} onUse={() => stone.mutate()} />
           {equip.isError && <ErrorBox error={equip.error} />}
@@ -118,15 +119,15 @@ function Detail({ item, busy, onEquip, onUnequip, onUse }: {
       <span className={`inv-rarity rarity-${item.rarity}`}>{KIND[item.kind]} · {RARITY[item.rarity]}</span>
       <h2 className="inv-name">{item.owned ? item.name : "?"}</h2>
       {item.owned && item.description && <p>{item.description}</p>}
-      {item.kind === "item" && <p className="win-label">Kod sebe: {item.count}</p>}
+      {item.kind === "item" && <p className="win-label">{tr(`Kod sebe: ${item.count}`, `You have: ${item.count}`)}</p>}
       <div>
-        <span className="win-label">Kako se dobija</span>
+        <span className="win-label">{tr("Kako se dobija", "How to get it")}</span>
         <p className="muted">{item.howToGet}</p>
       </div>
-      {item.action === "equip" && <button type="button" className="btn primary" disabled={busy} onClick={onEquip}>Postavi titulu</button>}
-      {item.action === "unequip" && <button type="button" className="btn" disabled={busy} onClick={onUnequip}>Skini titulu</button>}
-      {item.action === "use" && <button type="button" className="btn primary" disabled={busy} onClick={onUse}>Aktiviraj kamen</button>}
-      {item.active && <p className="inv-note">Titula se prikazuje u prozoru STATUS.</p>}
+      {item.action === "equip" && <button type="button" className="btn primary" disabled={busy} onClick={onEquip}>{tr("Postavi titulu", "Equip title")}</button>}
+      {item.action === "unequip" && <button type="button" className="btn" disabled={busy} onClick={onUnequip}>{tr("Skini titulu", "Remove title")}</button>}
+      {item.action === "use" && <button type="button" className="btn primary" disabled={busy} onClick={onUse}>{tr("Aktiviraj kamen", "Activate stone")}</button>}
+      {item.active && <p className="inv-note">{tr("Titula se prikazuje u prozoru STATUS.", "The title is shown in the STATUS window.")}</p>}
     </div>
   );
 }

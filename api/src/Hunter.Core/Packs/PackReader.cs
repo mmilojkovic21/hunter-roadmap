@@ -17,7 +17,7 @@ public static class PackReader
         var packPath = Path.Combine(path, PackFileName);
         var chaptersPath = Path.Combine(path, ChaptersFileName);
         if (!File.Exists(packPath) || !File.Exists(chaptersPath))
-            return PackResult.Fail($"Folder mora da sadrži {PackFileName} i {ChaptersFileName}.");
+            return PackResult.Fail(Lang.Tr($"Folder mora da sadrži {PackFileName} i {ChaptersFileName}.", $"The folder must contain {PackFileName} and {ChaptersFileName}."));
 
         using var p = File.OpenRead(packPath);
         using var c = File.OpenRead(chaptersPath);
@@ -33,7 +33,7 @@ public static class PackReader
             var pack = archive.Entries.FirstOrDefault(e => e.Name == PackFileName);
             var chapters = archive.Entries.FirstOrDefault(e => e.Name == ChaptersFileName);
             if (pack is null || chapters is null)
-                return PackResult.Fail($"Zip mora da sadrži {PackFileName} i {ChaptersFileName}.");
+                return PackResult.Fail(Lang.Tr($"Zip mora da sadrži {PackFileName} i {ChaptersFileName}.", $"The zip must contain {PackFileName} and {ChaptersFileName}."));
 
             using var p = pack.Open();
             using var c = chapters.Open();
@@ -43,7 +43,7 @@ public static class PackReader
         // tries to seek past the end of a short file and throws ArgumentOutOfRangeException. Both mean "not a zip", not a 500.
         catch (Exception ex) when (ex is InvalidDataException or ArgumentOutOfRangeException)
         {
-            return PackResult.Fail("Fajl nije ispravan zip.");
+            return PackResult.Fail(Lang.Tr("Fajl nije ispravan zip.", "The file is not a valid zip."));
         }
     }
 
@@ -58,11 +58,11 @@ public static class PackReader
         }
         catch (JsonException ex)
         {
-            return PackResult.Fail($"Neispravan JSON: {ex.Message}");
+            return PackResult.Fail(Lang.Tr($"Neispravan JSON: {ex.Message}", $"Invalid JSON: {ex.Message}"));
         }
 
         if (pack is null || chapters is null)
-            return PackResult.Fail("Prazan pack.json ili chapters.json.");
+            return PackResult.Fail(Lang.Tr("Prazan pack.json ili chapters.json.", "pack.json or chapters.json is empty."));
 
         var loaded = new LoadedPack(pack, chapters);
         var errors = PackValidator.Validate(loaded);
