@@ -6,6 +6,7 @@ import { Flame, motionReduced } from "./Fx";
 import { sfx } from "../lib/sfx";
 import { Icon } from "./Icon";
 import { Window } from "./Window";
+import { Logo } from "./Logo";
 import {
   MENU, PHONE_TABS, isPenaltyActive, menuBadge, menuIndex, menuLabel, navDirection, newItemCount, pageTitle, swipeTarget,
   type MenuBadge, type MenuCounts, type MenuItem,
@@ -117,7 +118,7 @@ export function TopBar({ data, sysOpen, onSystem }: { data: MenuData; sysOpen: b
   return (
     <header className="topbar">
       <Link to="/" className="brand-mini" aria-label="Hunter Roadmap, status">
-        <span className="brand-mark" aria-hidden="true">H</span>
+        <Logo size={34} small />
         <span className="brand-name" aria-hidden="true">Hunter Roadmap</span>
       </Link>
       {s && (data.counts.penalty
